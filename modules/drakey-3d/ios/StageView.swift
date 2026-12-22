@@ -567,7 +567,11 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       return !m.keepsFront && f.z > f.x * 1.15 && (f.z > f.y * 0.3 || f.z > sd)
     }
     let feet = zip(zip(loaded, models), turns).map { foot($0.0, $0.1, turned: $1) }, gap: Float = loaded.count > 1 ? 0.03 : 0
-    let size = SIMD3(feet.reduce(0) { $0 + $1.x } + gap * Float(feet.count - 1), feet.map(\.y).max()!, feet.map(\.z).max()!)
+    // a big collection stands in two rows, the tall ones behind; the first of each row goes in the middle
+    let tallest = loaded.indices.sorted { feet[$0].y > feet[$1].y }, half = (loaded.count + 1) / 2
+    let rows = loaded.count > 5 ? [Array(tallest[..<half]), Array(tallest[half...])] : [Array(loaded.indices)]
+    let across = rows.map { r in r.reduce(Float(0)) { $0 + feet[$1].x } + gap * Float(r.count - 1) }, deep = rows.map { r in r.map { feet[$0].z }.max()! }
+    let size = SIMD3(across.max()!, feet.map(\.y).max()!, deep.reduce(0, +) + (rows.count > 1 ? gap : 0))
     let single = loaded.count == 1 ? models[0].mount : ""
     let wall = single == "wall" ? room.hang : nil, tree = ["tree", "treetop"].contains(single) ? room.tree : nil
     hanging = wall != nil
@@ -583,21 +587,25 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     room.named["plinth"]?.isEnabled = !onFloor
     // never into the wall behind
     let back = tree != nil ? -Float.infinity : wall != nil ? at.z : onFloor ? (room.wallZ ?? -.infinity) + 0.05 : surf.z - sd / 2 + 0.005
-    var order = [0]
-    for i in loaded.indices.dropFirst() { if i % 2 == 0 { order.insert(i, at: 0) } else { order.append(i) } }
-    var x = at.x - size.x / 2
-    for i in order {
-      let l = loaded[i], f = feet[i]
-      if l.holder.parent !== world { world.addChild(l.holder) }
-      l.holder.orientation = .init(ix: 0, iy: 0, iz: 0, r: 1)
-      l.turner.orientation = simd_quatf(angle: (turns[i] ? -.pi / 2 : 0) + models[i].turn * .pi / 180, axis: [0, 1, 0])
-      l.holder.position = [x + f.x / 2, at.y, wall != nil ? at.z + f.z / 2 : max(at.z, back + f.z / 2)]
-      x += f.x + gap
+    let first = rows.count > 1 ? max(at.z - size.z / 2, back) + deep[0] / 2 : at.z
+    for (n, row) in rows.enumerated() {
+      var order: [Int] = []
+      for (k, i) in row.enumerated() { if k % 2 == 0 { order.insert(i, at: 0) } else { order.append(i) } }
+      var x = at.x - across[n] / 2
+      let z = n == 0 ? first : first + (deep[0] + deep[1]) / 2 + gap
+      for i in order {
+        let l = loaded[i], f = feet[i]
+        if l.holder.parent !== world { world.addChild(l.holder) }
+        l.holder.orientation = .init(ix: 0, iy: 0, iz: 0, r: 1)
+        l.turner.orientation = simd_quatf(angle: (turns[i] ? -.pi / 2 : 0) + models[i].turn * .pi / 180, axis: [0, 1, 0])
+        l.holder.position = [x + f.x / 2, at.y, wall != nil ? at.z + f.z / 2 : max(z, back + f.z / 2)]
+        x += f.x + gap
+      }
     }
     home = loaded[0].holder.position
     base = at.y
-    let half = feet[0] / 2
-    own = (home - [half.x, 0, half.z], home + [half.x, feet[0].y, half.z])
+    let side = feet[0] / 2
+    own = (home - [side.x, 0, side.z], home + [side.x, feet[0].y, side.z])
     box = own
     if apartTo == 1 {   // room for the pieces where they're going
       spread(1)
@@ -608,6 +616,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     all = (low: zip(loaded, feet).reduce(box.low) { simd_min($0, $1.0.holder.position - [$1.1.x / 2, 0, $1.1.z / 2]) },
            high: zip(loaded, feet).reduce(box.high) { simd_max($0, $1.0.holder.position + [$1.1.x / 2, $1.1.y, $1.1.z / 2]) })
     row = all
+    if rows.count > 1 { box = all }   // look at the lot, not at the first
     setPlan(side: turns[0])
     placeProps(at: hanging || tree != nil ? SIMD3(surf.x, top, surf.z) : at, size: hanging || tree != nil ? .zero : size, onFloor: onFloor, surf: surf)
     light()

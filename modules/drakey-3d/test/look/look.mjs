@@ -8,6 +8,7 @@ const m = (slug, colour, ratio, i = by[slug]) => {
     mount: i.model.mount ?? '', keepsFront: !!i.model.keepsFront, lamps: i.model.lamps, glows: i.model.glows, colours: (i.paint[colour] ?? i.paint['']).map(c => [feed.palette[c]?.hex ?? '#D1D3D5', feed.palette[c]?.finish ?? 'basic']), pieces: i.model.pieces };
 };
 const esb = m('empire-state-building', 'Light Grey'), willis = m('willis-tower-colour', 'Full Colour');
+const EIGHT = ['merdeka-118', 'willis-tower-colour', 'one-wtc', 'burj-khalifa', 'the-shard', 'empire-state-building', 'the-gherkin', 'ryugyong-hotel'];
 writeFileSync(process.argv[2], JSON.stringify([
   { name: '01-office', models: [willis], place: 'office', things: ['can'] },
   { name: '02-living', models: [esb], place: 'living', things: ['can'] },
@@ -24,6 +25,9 @@ writeFileSync(process.argv[2], JSON.stringify([
   { name: '13-wall-lit', models: [m('empire-state-wall', 'Iron Gray Metallic')], place: 'living', dark: true },
   { name: '14-ryugyong-lit', models: [m('ryugyong-hotel', '')], place: 'living', dark: true },
   { name: '15-five-tallest', models: ['jeddah-tower', 'burj-khalifa', 'merdeka-118', 'shanghai-tower', 'one-wtc'].map(s => m(s, 'Silver', 2000)), place: 'office', things: ['can'] },
+  { name: '15a-shelf-of-eight', models: EIGHT.map(s => m(s, '', 1000)), place: 'office', things: ['can'] },
+  { name: '15b-shelf-of-ten', models: [...EIGHT, 'chrysler-building-colour', 'q1-tower'].map(s => m(s, '', 2000)), place: 'mantel' },
+  { name: '15c-shelf-of-ten-dark', models: [...EIGHT, 'chrysler-building-colour', 'q1-tower'].map(s => m(s, '', 2000)), place: 'bookcase', dark: true },
   { name: '16-from-behind', models: [m('burj-binghatti-colour', '')], place: 'living', view: 'back' },
   { name: '17-person-dark', models: [esb], place: 'living', things: ['person'], dark: true },
   { name: '18-bigger', models: [esb], place: 'office', things: ['can'], then: 1.5 },

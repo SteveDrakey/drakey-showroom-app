@@ -80,6 +80,7 @@ public class Drakey3DModule: Module {
       Prop("apart") { (view: Drakey3DView, apart: Bool) in view.stage.apart = apart }
       Prop("plan") { (view: Drakey3DView, plan: [Int]) in view.stage.plan = plan }
       Prop("rides") { (view: Drakey3DView, rides: Bool) in view.stage.rides = rides }
+      Prop("covered") { (view: Drakey3DView, covered: Double?) in view.stage.covered = Float(covered ?? 92) }
       OnViewDidUpdateProps { (view: Drakey3DView) in view.stage.refresh() }
       AsyncFunction("look") { (view: Drakey3DView, name: String) in view.stage.look(name) }
       AsyncFunction("show") { (view: Drakey3DView, point: [Double], normal: [Double]) in view.stage.show(point.vector, normal.vector) }

@@ -43,6 +43,8 @@ type Props = ViewProps & {
   measure?: string; lines?: boolean; apart?: boolean; plan?: number[];
   /** a slider up the side of a tall one */
   rides?: boolean;
+  /** how much of the bottom has something over it, in points: the model keeps clear of it. 92 unless said */
+  covered?: number;
   onState: (e: { nativeEvent: { state: ViewState } }) => void;
 };
 

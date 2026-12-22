@@ -32,7 +32,7 @@ export function Card({ item, note, onEdit }: { item: Item; note?: string; onEdit
             <Image source={item.image} style={styles.image} contentFit="cover" transition={150} recyclingKey={item.slug} />
             <View style={styles.body}>
               <Txt type="headline" numberOfLines={fontScale > 1.5 ? undefined : 2}>{item.name}</Txt>
-              <Txt type="footnote" dim>{real || range}</Txt>
+              <Txt type="footnote" dim numberOfLines={fontScale > 1.5 ? undefined : 1}>{real || range}</Txt>
               <Txt type="subheadline">{price}</Txt>
             </View>
           </Pressable>

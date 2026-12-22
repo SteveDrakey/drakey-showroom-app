@@ -29,7 +29,7 @@ export function MyShelf({ items, onOpen }: { items: Item[]; onOpen: () => void }
   return (
     <View style={styles.box}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {here && <Drakey3DView style={StyleSheet.absoluteFill} models={models} label={some.map(i => i.name).join(', ')} place={place} things={things} onState={e => setState(e.nativeEvent.state)} />}
+        {here && <Drakey3DView style={StyleSheet.absoluteFill} models={models} label={some.map(i => i.name).join(', ')} place={place} things={things} covered={14} onState={e => setState(e.nativeEvent.state)} />}
         {(state === 'loading' || !here) && <View style={styles.middle}><ActivityIndicator color="#ffffff" /></View>}
       </View>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onOpen} />

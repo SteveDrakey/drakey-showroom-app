@@ -1,6 +1,8 @@
+import { boughtWith } from './also';
 import { useCatalog, type Item } from './catalog';
 import { atScale } from './choice';
 import { usePrefs } from './prefs';
+import { tally } from './search';
 
 /** The scales the towers are sold at, biggest model first. */
 export const SCALES = [400, 600, 800, 1000, 1200, 2000, 3000];
@@ -16,6 +18,9 @@ const NOT_THERE: Record<string, [status: string, map: string]> = {
 export const status = (i: Item) => NOT_THERE[i.slug.replace(/-colour$/, '')];
 
 const th = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
+/** Something to collect towards. by and of: the list it opens. */
+export type Goal = { name: string; by: string; of: string; items: Item[]; have: number };
 
 export function useTowers() {
   const { items, bySlug } = useCatalog();
@@ -39,12 +44,31 @@ export function useTowers() {
       const rest = cards.filter(i => i.realHeight && !i.model.mount).sort((a, b) => near(a, item) - near(b, item));
       return [...new Set([...first, ...rest])].filter(i => !same(i, item) && !i.model.mount && atScale(i, 1000)).slice(0, 12);
     },
-    /** what would sit well with the ones they own: same city or a similar height, sold at their scale */
+    /** what people who bought this one also bought. Too few orders to say? Then its neighbours and nearest in height, and bought is false */
+    also: (item: Item): { bought: boolean; items: Item[] } => {
+      const real = boughtWith([item.slug, ...(item.variants ?? []).map(v => v.slug)]).flatMap(s => bySlug.get(s) ?? []);
+      const them = [...new Set(real)].filter(i => i.card && !same(i, item));
+      if (them.length > 1) return { bought: true, items: them };
+      const rest = item.realHeight && !item.model.mount
+        ? cards.filter(i => i.realHeight && !i.model.mount).sort((a, b) => near(a, item) - near(b, item))
+        : cards.filter(i => i.category === item.category);
+      return { bought: false, items: [...new Set([...them, ...rest])].filter(i => !same(i, item)).slice(0, 8) };
+    },
+    /** what would sit well with the ones they own: bought by people who have the same ones, then the same city or a similar height, sold at their scale */
     goesWith: () => {
       const mine = owned.flatMap(o => bySlug.get(o.slug) ?? []);
       if (!mine.length) return [];
+      const votes = new Map(tally(mine.flatMap(m => boughtWith([m.slug, ...(m.variants ?? []).map(v => v.slug)])), s => s));
       return cards.filter(i => !has.has(i.slug) && !mine.some(m => same(m, i)) && !i.model.mount && i.realHeight && (!scale || i.sizes.some(s => s.ratio === scale)))
-        .map(i => ({ i, by: Math.min(...mine.map(m => near(m, i))) })).sort((a, b) => a.by - b.by).slice(0, 10).map(x => x.i);
+        .map(i => ({ i, by: Math.min(...mine.map(m => near(m, i))) - (votes.get(i.slug) ?? 0) })).sort((a, b) => a.by - b.by).slice(0, 10).map(x => x.i);
+    },
+    /** sets to finish: the ten tallest, and the cities with a few. The ones they've started come first, nearest to done */
+    goals: (): Goal[] => {
+      const mine = owned.flatMap(o => bySlug.get(o.slug) ?? []), towers = cards.filter(i => i.category !== 'Christmas');
+      const set = (name: string, by: string, of: string, items: Item[]) => ({ name, by, of, items, have: items.filter(i => mine.some(m => same(m, i))).length });
+      const all = [set('The Ten Tallest', 'ten', 'The Ten Tallest', tallest(cards, 10)),
+        ...tally(towers, i => i.place?.city).filter(([, n]) => n > 2).map(([city]) => set(city, 'city', city, towers.filter(i => i.place?.city === city)))];
+      return all.sort((a, b) => Number(b.have > 0) - Number(a.have > 0) || b.have / b.items.length - a.have / a.items.length).slice(0, 5);
     },
   };
 }

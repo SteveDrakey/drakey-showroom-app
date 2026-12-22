@@ -6,7 +6,7 @@ import { C } from '@/lib/theme';
 
 import { Card } from './card';
 
-export function Grid({ items, note, ...rest }: { items: Item[]; ListHeaderComponent?: ReactElement; ListFooterComponent?: ReactElement; note?: (item: Item) => string | undefined; ListEmptyComponent?: ReactElement } & Pick<FlatListProps<Item>, 'refreshing' | 'onRefresh'>) {
+export function Grid({ items, note, onEdit, ...rest }: { items: Item[]; onEdit?: (item: Item) => void; ListHeaderComponent?: ReactElement; ListFooterComponent?: ReactElement; note?: (item: Item) => string | undefined; ListEmptyComponent?: ReactElement } & Pick<FlatListProps<Item>, 'refreshing' | 'onRefresh'>) {
   const { width, fontScale } = useWindowDimensions();
   const cols = Math.max(fontScale > 1.5 ? 1 : 2, Math.floor(width / 200 / Math.max(1, fontScale)));
   return (
@@ -19,7 +19,7 @@ export function Grid({ items, note, ...rest }: { items: Item[]; ListHeaderCompon
       numColumns={cols}
       keyExtractor={i => i.slug}
       // the width is set so the last row's cards don't stretch
-      renderItem={({ item }) => <View style={{ width: (width - 32 - 16 * (cols - 1)) / cols }}><Card item={item} note={note?.(item)} /></View>}
+      renderItem={({ item }) => <View style={{ width: (width - 32 - 16 * (cols - 1)) / cols }}><Card item={item} note={note?.(item)} onEdit={onEdit && (() => onEdit(item))} /></View>}
       columnWrapperStyle={styles.row}
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"

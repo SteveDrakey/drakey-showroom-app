@@ -22,9 +22,9 @@ export default function ListScreen() {
   const { by, of } = useLocalSearchParams<{ by: string; of: string }>();
   const router = useRouter();
   const { items } = useCatalog();
-  const [sort, setSort] = useState(by === 'tall' ? 'Tallest building' : 'Our order');
+  const [sort, setSort] = useState(by === 'tall' || by === 'ten' ? 'Tallest building' : 'Our order');
   const shown = useMemo(() => {
-    const some = items.filter(i => i.card && (by === 'all' || (by === 'new' ? newInShop(i) : by === 'tall' ? i.realHeight && !i.model.mount : by === 'scale' ? i.sizes.some(s => `1:${s.ratio}` === of) : (by === 'type' ? i.category : by === 'city' ? i.place?.city : i.place?.country) === of)));
+    const some = by === 'ten' ? tallest(items.filter(i => i.card), 10) : items.filter(i => i.card && (by === 'all' || (by === 'new' ? newInShop(i) : by === 'tall' ? i.realHeight && !i.model.mount : by === 'scale' ? i.sizes.some(s => `1:${s.ratio}` === of) : (by === 'type' ? i.category : by === 'city' ? i.place?.city : i.place?.country) === of)));
     const s = SORTS[sort];
     return s ? some.sort(s) : some;
   }, [items, by, of, sort]);

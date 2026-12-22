@@ -40,7 +40,8 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "site": "node scripts/site.mjs"
+    "site": "node scripts/site.mjs",
+    "also": "node scripts/also.mjs"
   },
   "private": true,
   "expo": {

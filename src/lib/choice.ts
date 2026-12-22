@@ -2,6 +2,7 @@ import type { NativeModel } from '@/modules/drakey-3d';
 
 import { SITE, useCatalog, type Item } from './catalog';
 import { usePrefs, type Pick } from './prefs';
+import { tally } from './search';
 
 type Size = Item['sizes'][number];
 
@@ -24,6 +25,22 @@ export function useChoice(item: Item) {
     pickColour: (colour: string) => pick(item.slug, { colour }),
     sizeLabel: (s: Size) => `${s.ratio ? `1:${s.ratio} · ` : ''}${len(s.cm)} ${measures(item, s)}`.trim(),
   };
+}
+
+/** How they most likely have one they're adding: as they've just picked it, else at the scale they collect, or the one most of theirs are. */
+export function useMine() {
+  const { picks, owned, scale } = usePrefs(), { bySlug } = useCatalog();
+  const usual = scale ?? Number(tally(owned, o => { const r = bySlug.get(o.slug)?.sizes.find(s => s.key === o.size)?.ratio; return r ? String(r) : null; })[0]?.[0]);
+  return (item: Item): Pick => {
+    const p = picks[item.slug];
+    return { size: p?.size ?? item.sizes.find(s => s.ratio === usual)?.key ?? (item.sizes.length === 1 ? item.sizes[0].key : undefined), colour: p?.colour ?? (item.colours.length === 1 ? item.colours[0] : undefined) };
+  };
+}
+
+/** A model in the words of a list: 1:1000 · Silver. */
+export function inWords(item: Item, as: Pick | undefined, len: (cm: number) => string) {
+  const s = item.sizes.find(x => x.key === as?.size);
+  return [s && (s.ratio ? `1:${s.ratio}` : len(s.cm)), as?.colour].filter(Boolean).join(' · ');
 }
 
 /** The scale a group stands at: the one they collect at, or the first model's. */

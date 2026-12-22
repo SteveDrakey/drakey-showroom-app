@@ -10,7 +10,7 @@ export function search(items: Item[], query: string) {
 }
 
 /** The values of one field and how many models have each, most first. */
-export function tally(items: Item[], of: (i: Item) => string | null | undefined) {
+export function tally<T>(items: T[], of: (i: T) => string | null | undefined) {
   const n = new Map<string, number>();
   for (const i of items) { const k = of(i); if (k) n.set(k, (n.get(k) ?? 0) + 1); }
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));

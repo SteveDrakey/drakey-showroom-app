@@ -5,6 +5,8 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 
 /** The most models that stand side by side. */
 export const MOST = 5;
+/** And of the ones they own, on their own shelf. */
+export const SHELF = 10;
 
 type Unit = 'cm' | 'in';
 type Value = { owned: Own[]; isOwned: (slug: string) => boolean; own: (slug: string, as: Pick | null) => void; scale: number | null; setScale: (n: number | null) => void; saved: string[]; isSaved: (slug: string) => boolean; toggle: (slug: string) => void; picks: Record<string, Pick>; pick: (slug: string, p: Pick) => void; unit: Unit; setUnit: (u: Unit) => void; place: string; setPlace: (id: string) => void; things: string[]; setThings: (ids: string[]) => void; len: (cm: number) => string };

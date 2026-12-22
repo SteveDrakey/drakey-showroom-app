@@ -8,7 +8,7 @@ import { Split } from '@/components/split';
 import { Stage } from '@/components/stage';
 import { useCatalog, type Item } from '@/lib/catalog';
 import { anyFive, atScale, tallAt, useGroupScale } from '@/lib/choice';
-import { MOST, usePrefs } from '@/lib/prefs';
+import { MOST, SHELF, usePrefs } from '@/lib/prefs';
 import { sharePicture } from '@/lib/share';
 import { roomSupported, type StageRef } from '@/modules/drakey-3d';
 
@@ -27,24 +27,24 @@ export default function TogetherScreen() {
 function Together({ all, mine }: { all: Item[]; mine: boolean }) {
   const router = useRouter();
   const { bySlug, items: every } = useCatalog();
-  const { owned, len } = usePrefs();
+  const { owned, len } = usePrefs(), most = mine ? SHELF : MOST;
   const [these, setThese] = useState(all);
   const [adding, setAdding] = useState(false);
   const [at, setAt] = useState<number | null>(null);
-  const [on, setOn] = useState(() => all.slice(0, MOST).map(i => i.slug));
+  const [on, setOn] = useState(() => all.slice(0, most).map(i => i.slug));
   const [tab, setTab] = useState(0);
   const [dark, setDark] = useState(false);
   const [mixed, setMixed] = useState(mine && owned.some(o => o.size));   // their shelf stands as they own it
   const view = useRef<StageRef>(null);
   const items = on.flatMap(s => bySlug.get(s) ?? []), own = useGroupScale(all), scale = at ?? own, ratio = mixed ? null : scale;
-  const some = these.length > on.length && these.length > MOST;
+  const some = these.length > on.length && these.length > most;
   const odd = ratio ? items.filter(i => !atScale(i, ratio)) : [];   // nobody's written down how big the real one is
   // the last one stays: an empty shelf isn't worth looking at
-  const toggle = (slug: string) => { const next = swap(on, slug); if (next.length) setOn(next); };
+  const toggle = (slug: string) => { const next = swap(on, slug, most); if (next.length) setOn(next); };
   const add = (item: Item) => { if (!these.some(i => i.slug === item.slug)) setThese([item, ...these]); toggle(item.slug); };
   return (
     <>
-      <Stack.Screen options={{ title: 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : 'Side by Side', headerTransparent: true, fullScreenGestureEnabled: false }} />
+      <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: true, fullScreenGestureEnabled: false }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button icon="dice" accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />
         <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />
@@ -65,7 +65,7 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
         {tab === 1 && !mixed && <Txt type="footnote" dim>How tall the tallest of these stands at each scale.</Txt>}
         {tab === 0 && some && <Txt type="footnote" dim>{`Showing ${on.length} of ${these.length}. Tap one to swap it in.`}</Txt>}
       </Split>
-      <Picker open={adding} title="Side by Side" note={`Up to ${MOST} at once, all at the same scale.`} on={on} onToggle={add} onClose={() => setAdding(false)} />
+      <Picker open={adding} title="Side by Side" note={`Up to ${most} at once, all at the same scale.`} on={on} onToggle={add} onClose={() => setAdding(false)} />
     </>
   );
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { money, priceOf, useCatalog, type Item } from '@/lib/catalog';
-import { ratioOf, useChoice } from '@/lib/choice';
+import { inWords, ratioOf, useChoice } from '@/lib/choice';
 import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
 import { shareModel, sharePicture } from '@/lib/share';
@@ -16,6 +16,7 @@ import { roomSupported, type StageRef, type View as Look } from '@/modules/drake
 import { drawingOf, useExplore } from './explore';
 import { GlassButton } from './glass';
 import { Choices } from './options';
+import { Shelf } from './shelf';
 import { Split } from './split';
 import { Stage } from './stage';
 import { Button, Empty, Txt } from './ui';
@@ -37,8 +38,8 @@ export const VIEWS: [Look, string][] = [['whole', 'Whole Model'], ['front', 'Fro
 function Model({ item }: { item: Item }) {
   const router = useRouter();
   const { bySlug } = useCatalog();
-  const { isSaved, toggle, owned: shelf, own, picks, pick } = usePrefs();
-  const { metres, rank } = useTowers();
+  const { isSaved, toggle, owned: shelf, own, picks, pick, len } = usePrefs();
+  const { metres, rank, also } = useTowers(), others = also(item);
   const view = useRef<StageRef>(null);
   const { size, colour, sizeLabel } = useChoice(item);
   const { place, things } = usePlace([item]);
@@ -58,13 +59,15 @@ function Model({ item }: { item: Item }) {
   const go = (pathname: '/details/[slug]' | '/photos/[slug]' | '/drawings/[slug]') => () => router.push({ pathname, params: { slug: item.slug } });
   const room = () => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } });
   const as = [size && (size.ratio ? `1:${size.ratio}` : sizeLabel(size)), colour].filter(Boolean).join(', ');
-  // the light in a lamp isn't part of what they'd buy
-  const [note, setNote] = useState(false);
+  // a word over the picture, for a few seconds. In the dark: the light in a lamp isn't part of what they'd buy
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => { setNote(dark ? item.model.lampNote : null); }, [dark, item]);
   useEffect(() => {
-    setNote(dark);
-    const t = setTimeout(() => setNote(false), 6000);
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 6000);
     return () => clearTimeout(t);
-  }, [dark]);
+  }, [note]);
+  const mine = () => { own(item.slug, { size: size?.key, colour }); setNote(['On your shelf', as].filter(Boolean).join(': ')); };
   // the website opens on the same view
   const link = () => {
     const q = new URLSearchParams({ v: '3d' });
@@ -88,15 +91,19 @@ function Model({ item }: { item: Item }) {
           <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="link" onPress={() => shareModel(item, link())}>Share a Link</Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Menu icon={owned ? 'checkmark.seal.fill' : saved ? 'heart.fill' : 'heart'} accessibilityLabel={owned ? 'You own this one' : saved ? 'On your wish list' : 'Own it or want it'}>
-          <Stack.Toolbar.MenuAction icon="checkmark.seal" isOn={!!owned} onPress={() => own(item.slug, owned ? null : { size: size?.key, colour })}>{owned ? 'I Own It' : ['I Own It', as].filter(Boolean).join(': ')}</Stack.Toolbar.MenuAction>
-          {owned && (owned.size !== size?.key || owned.colour !== colour) && <Stack.Toolbar.MenuAction icon="arrow.triangle.2.circlepath" onPress={() => own(item.slug, { size: size?.key, colour })}>{`Mine Is ${as}`}</Stack.Toolbar.MenuAction>}
-          <Stack.Toolbar.MenuAction icon="heart" isOn={saved} onPress={() => toggle(item.slug)}>On My Wish List</Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
+        {owned ? (
+          <Stack.Toolbar.Menu icon="checkmark.seal.fill" title={['On Your Shelf', inWords(item, owned, len)].filter(Boolean).join(': ')} accessibilityLabel="On your shelf">
+            {(owned.size !== size?.key || owned.colour !== colour) && <Stack.Toolbar.MenuAction icon="arrow.triangle.2.circlepath" onPress={mine}>{`Mine Is ${as}`}</Stack.Toolbar.MenuAction>}
+            <Stack.Toolbar.MenuAction icon="minus.circle" onPress={() => own(item.slug, null)}>Take It Off My Shelf</Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+        ) : <Stack.Toolbar.Button icon="checkmark.seal" accessibilityLabel="I own this one" onPress={mine} />}
+        {!owned && <Stack.Toolbar.Button icon={saved ? 'heart.fill' : 'heart'} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); if (!saved) pick(item.slug, { size: size?.key, colour }); }} />}
       </Stack.Toolbar>
-      <Split stage={
+      <Split more={others.items.length > 0 && (
+        <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />
+      )} stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides>
-          {note && !!item.model.lampNote && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{item.model.lampNote}</Txt></View>}
+          {note && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Txt></View>}
           <View pointerEvents="box-none" style={styles.over}>
             {item.photos.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Photos, ${item.photos.length}`} onPress={go('/photos/[slug]')} style={styles.photo}>

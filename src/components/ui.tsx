@@ -40,17 +40,19 @@ export function Choice({ label, on, onPress, before }: { label: string; on: bool
   );
 }
 
+/** A small round button that sits on a picture. */
+export function Disc({ label, symbol, on, onPress, style }: { label: string; symbol: Symbol; on?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.heart, pressed && styles.pressed, style]}>
+      <View style={styles.heartDisc}><SymbolView name={symbol} size={18} tintColor="#ffffff" /></View>
+    </Pressable>
+  );
+}
+
 export function Heart({ slug, name, style }: { slug: string; name: string; style?: StyleProp<ViewStyle> }) {
   const { isSaved, toggle } = usePrefs();
   const on = isSaved(slug);
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${on ? 'Remove' : 'Save'} ${name}`}
-      onPress={() => toggle(slug)} style={({ pressed }) => [styles.heart, pressed && styles.pressed, style]}>
-      <View style={styles.heartDisc}>
-        <SymbolView name={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} size={18} tintColor="#ffffff" />
-      </View>
-    </Pressable>
-  );
+  return <Disc label={`${on ? 'Remove' : 'Save'} ${name}`} symbol={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} on={on} onPress={() => toggle(slug)} style={style} />;
 }
 
 /** Nothing to show here: a symbol, what's going on, and what to do about it. */

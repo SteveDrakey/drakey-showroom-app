@@ -19,9 +19,9 @@ export function Segments({ names, at, onPick }: { names: string[]; at: number; o
   return SegmentsView && <SegmentsView names={names} at={at} onPick={e => onPick(e.nativeEvent.at)} style={styles.segments} />;
 }
 
-/** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. */
-export function Strip({ children }: { children: ReactNode }) {
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.strip}>{children}</ScrollView>;
+/** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. */
+export function Strip({ children, short }: { children: ReactNode; short?: boolean }) {
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView>;
 }
 
 const tick = () => void Haptics.selectionAsync().catch(() => {});

@@ -1,0 +1,143 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useState } from 'react';
+
+import type { Spot } from '@/modules/drakey-3d';
+
+import { feedItem } from './app-feed.js';
+import { SITE, useCatalog, type Change, type Design } from './catalog';
+
+/** A design they've opened. When they last looked: how many changes (seen) and answers from us (said) there were, and the 3D file. */
+export type Opened = { key: string; name: string; image: string; seen: number; said?: number; file?: string };
+type Raw = {
+  slug: string; name: string; subtitle?: string; in_shop?: { slug: string } | null; variants?: { slug: string }[]; history?: Change[]; done?: string[]; replies?: Design['replies'];
+  model: { slots: { default: string; hex?: string; translucent?: boolean }[] };
+};
+
+const LIST = 'designs';
+// a private link's last part: the design's name, then ten letters and numbers nobody could guess
+export const keyIn = (text: string) => /(?:^|concept\/|\s)([a-z0-9-]{3,80}-[0-9a-f]{10})(?![\w-])/.exec(text.trim())?.[1] ?? null;
+
+async function get(key: string): Promise<Raw | null> {
+  const res = await fetch(`${SITE}/c/${key}.json`, { cache: 'no-cache' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('The site isn’t answering');
+  const raw = await res.json().catch(() => null) as Raw | null;   // the site answers an unknown address with its home page
+  return raw?.slug === key ? raw : null;
+}
+
+/** Reads a design from the site, so every page can show it like any other model. */
+export function useOpenDesign() {
+  const { addDesign } = useCatalog();
+  return useCallback(async (key: string) => {
+    const raw = await get(key);
+    if (!raw) return null;
+    const add = (r: Raw) => {
+      const item = feedItem(r, SITE);
+      item.design = { subtitle: r.subtitle ?? '', inShop: r.in_shop?.slug ?? null, history: r.history ?? [], done: r.done ?? [], replies: r.replies ?? {} };
+      addDesign(item, Object.fromEntries(r.model.slots.map(s => [s.default, { hex: s.hex ?? '#D1D3D5', finish: s.translucent ? 'clear' : 'basic' }])));
+      return item;
+    };
+    // its other versions (one colour, two colours) are designs of their own
+    for (const v of raw.variants ?? []) if (v.slug !== key) void get(v.slug).then(r => r && add(r)).catch(() => {});
+    return add(raw);
+  }, [addDesign]);
+}
+
+/** How often we've answered: beside a comment, or in a conversation under it. */
+export const answers = (all: Comment[], d: Design) => all.filter(c => c.shop && c.parent).length + Object.keys(d.replies).length;
+const comments = async (key: string) => {
+  const res = await fetch(`${SITE}/api/comments?key=${key}`);
+  return res.ok ? (await res.json() as { comments: Comment[] }).comments : null;
+};
+
+export const opened = async (): Promise<Opened[]> => JSON.parse(await AsyncStorage.getItem(LIST) ?? '[]');
+
+/** Puts it at the top of the list, as seen. Gives back what had been seen before. */
+export async function remember(o: Partial<Opened> & { key: string }) {
+  const all = await opened(), old = all.find(x => x.key === o.key);
+  if (old || o.name) await AsyncStorage.setItem(LIST, JSON.stringify([{ ...old, ...o }, ...all.filter(x => x.key !== o.key)]));
+  return old;
+}
+
+/** The designs opened on this phone, and how much each has changed since. */
+export function useDesigns() {
+  const openDesign = useOpenDesign();
+  const { bySlug } = useCatalog();
+  const [list, setList] = useState<Opened[]>([]);
+  const [said, setSaid] = useState<Record<string, number>>({});
+  const reload = useCallback(async () => {
+    const all = await opened().catch(() => []);
+    setList(all);
+    await Promise.all(all.map(async o => {
+      const [item, said] = await Promise.all([openDesign(o.key), comments(o.key)]);
+      if (item?.design && said) setSaid(old => ({ ...old, [o.key]: answers(said, item.design!) }));
+    }).map(p => p.catch(() => {})));
+  }, [openDesign]);
+  const forget = async (key: string) => {
+    const left = (await opened()).filter(o => o.key !== key);
+    await AsyncStorage.setItem(LIST, JSON.stringify(left));
+    setList(left);
+  };
+  const news = (o: Opened) => {
+    const now = bySlug.get(o.key), n = (now?.design?.history.length ?? o.seen) - o.seen, back = (said[o.key] ?? 0) - (o.said ?? said[o.key] ?? 0);
+    return [n > 0 && `${n} new change${n > 1 ? 's' : ''}`, back > 0 && 'We’ve replied', n <= 0 && o.file && now && now.model.file !== o.file && 'The model’s been updated'].filter(Boolean).join(' · ');
+  };
+  return { list: list.map(o => ({ ...o, news: news(o) })), reload, forget };
+}
+
+export type Comment = {
+  id: string; created: string; edited?: string; text: string; name?: string; parent?: string; shop?: boolean; point: number[]; normal: number[];
+};
+
+/** The comments on a design, which everyone with its link can see. The site keeps them (api/comments.js). */
+export function useComments(key: string) {
+  const [all, setAll] = useState<Comment[] | null>(null);
+  // the site gives a comment's writer its delete key, once; it stays on this phone
+  const [mine, setMine] = useState<Record<string, string>>({});
+  const [name, setName] = useState('');
+  const [failed, setFailed] = useState(false);
+  const store = `comment-keys:${key}`;
+
+  const reload = useCallback(async () => {
+    const now = await comments(key).catch(() => null);
+    if (now) setAll(now);
+    setFailed(!now);
+  }, [key]);
+  useEffect(() => {
+    void reload().catch(() => {});
+    AsyncStorage.getItem(store).then(s => { if (s) setMine(JSON.parse(s)); }).catch(() => {});
+    AsyncStorage.getItem('comment-name').then(n => { if (n) setName(n); }).catch(() => {});
+  }, [reload, store]);
+
+  const send = async (method: 'POST' | 'PATCH' | 'DELETE', body: object) => {
+    const res = await fetch(`${SITE}/api/comments`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }) })
+      .catch(() => { throw new Error('No connection. Your words are still here: try again in a moment.'); });
+    const out = await res.json().catch(() => ({})) as { error?: string; comment?: Comment; secret?: string };
+    if (!res.ok) throw new Error(out.error ?? 'That didn’t work. Please try again in a minute.');
+    return out;
+  };
+  const keep = (next: Record<string, string>) => { setMine(next); void AsyncStorage.setItem(store, JSON.stringify(next)); };
+
+  /** on: where it is, or the comment it answers. model: the file it was looking at. */
+  const post = async (text: string, by: string, on: { spot: Spot; model: string } | { parent: string }) => {
+    const { comment, secret } = await send('POST', {
+      text, name: by, ...('parent' in on ? on : { point: on.spot.point, normal: on.spot.normal, area: on.spot.area?.[0], view: { cam: on.spot.cam, target: on.spot.target }, model: on.model }),
+    });
+    if (comment && all) setAll([...all, comment]);
+    else void reload();
+    if (comment && secret) keep({ ...mine, [comment.id]: secret });
+    setName(by.trim());
+    void AsyncStorage.setItem('comment-name', by.trim());
+  };
+  const edit = async (id: string, text: string) => {
+    const { comment } = await send('PATCH', { id, text, token: mine[id] });
+    if (comment) setAll(old => (old ?? []).map(c => (c.id === id ? comment : c)));
+  };
+  const remove = async (id: string) => {
+    await send('DELETE', { id, token: mine[id] });
+    setAll(old => (old ?? []).filter(c => c.id !== id));
+    const { [id]: _, ...rest } = mine;
+    keep(rest);
+  };
+  return { all, failed, mine, name, post, edit, remove, reload };
+}

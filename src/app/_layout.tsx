@@ -1,0 +1,39 @@
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Platform, useColorScheme } from 'react-native';
+
+import { CatalogProvider } from '@/lib/catalog';
+import { useClock } from '@/lib/clock';
+import { PrefsProvider } from '@/lib/prefs';
+
+const ios = Platform.OS === 'ios';
+const light = { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: '#855600', background: '#ffffff' } };
+const dark = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: '#e8b04b', background: ios ? '#000000' : '#111214', ...(ios ? {} : { card: '#111214' }) } };
+
+// a design opened from its link still has somewhere to go back to
+export const unstable_settings = { anchor: '(tabs)' };
+
+export default function Root() {
+  const scheme = useColorScheme(), clock = useClock();
+  return (
+    <ThemeProvider value={ios && scheme !== 'dark' ? light : dark}>
+      <CatalogProvider>
+        <PrefsProvider>
+          {!ios && <StatusBar style="light" />}
+          <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Browse', ...(ios && { statusBarStyle: clock ?? 'auto' }) }} />
+            <Stack.Screen name="concept/[key]" options={{ title: '', ...(ios && { headerTransparent: true, fullScreenGestureEnabled: false }) }} />
+            <Stack.Screen name="about" options={{ title: 'About', presentation: ios ? 'modal' : 'card' }} />
+            {/* half height first, so the model still shows behind */}
+            <Stack.Screen name="details/[slug]" options={{ title: '', presentation: ios ? 'formSheet' : 'card', sheetAllowedDetents: [0.55, 1], sheetGrabberVisible: true }} />
+            <Stack.Screen name="photos/[slug]" options={{ title: '', presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="drawings/[slug]" options={{ title: 'Drawings', presentation: 'fullScreenModal', gestureEnabled: false, statusBarStyle: 'light', headerTintColor: '#ffffff', headerStyle: { backgroundColor: '#1c1a17' }, headerTitleStyle: { color: '#ffffff' } }} />
+            <Stack.Screen name="real/[slug]" options={{ title: '', presentation: 'fullScreenModal', gestureEnabled: false, headerTransparent: true }} />
+            {/* full screen with a Close button: dragging turns the model, so it can't also swipe the screen away */}
+            <Stack.Screen name="view/[slug]" options={{ title: '', presentation: 'fullScreenModal', gestureEnabled: false }} />
+          </Stack>
+        </PrefsProvider>
+      </CatalogProvider>
+    </ThemeProvider>
+  );
+}

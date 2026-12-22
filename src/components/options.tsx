@@ -1,0 +1,190 @@
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource } from 'react-native';
+
+import { money, priceOf, useCatalog, type Item } from '@/lib/catalog';
+import { atScale, measures, useChoice } from '@/lib/choice';
+import { usePlace } from '@/lib/places';
+import { MOST, usePrefs } from '@/lib/prefs';
+import { SCALES, useTowers } from '@/lib/towers';
+import { C } from '@/lib/theme';
+import { SegmentsView } from '@/modules/drakey-3d';
+
+import { Picker } from './picker';
+import { Txt } from './ui';
+
+export function Segments({ names, at, onPick }: { names: string[]; at: number; onPick: (i: number) => void }) {
+  return SegmentsView && <SegmentsView names={names} at={at} onPick={e => onPick(e.nativeEvent.at)} style={styles.segments} />;
+}
+
+/** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. */
+export function Strip({ children }: { children: ReactNode }) {
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.strip}>{children}</ScrollView>;
+}
+
+const tick = () => void Haptics.selectionAsync().catch(() => {});
+
+export function Tile({ label, on, many, onPress, children }: { label: string; on: boolean; many?: boolean; onPress: () => void; children: ReactNode }) {
+  const { fontScale } = useWindowDimensions();
+  return (
+    <Pressable accessibilityRole={many ? 'checkbox' : 'button'} accessibilityState={many ? { checked: on } : { selected: on }} accessibilityLabel={label}
+      onPress={() => { tick(); onPress(); }} style={({ pressed }) => [styles.tile, { width: 84 * Math.max(1, fontScale) }, pressed && styles.pressed]}>
+      {children}
+      <Txt type="caption1" bold={on} style={styles.name}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+export function Picture({ source, on, many }: { source: ImageRequireSource | string; on: boolean; many?: boolean }) {
+  return (
+    <View style={[styles.ring, styles.square, { borderColor: on ? C.tint : 'transparent' }]}>
+      <Image source={source} style={styles.picture} contentFit="cover" />
+      {many && on && <View style={styles.check}><SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} size={20} tintColor={C.tint} /></View>}
+    </View>
+  );
+}
+
+export function Icon({ name, on }: { name: SFSymbol; on: boolean }) {
+  return <View style={[styles.ring, styles.square, styles.more, { borderColor: on ? C.tint : 'transparent' }]}><SymbolView name={name} size={30} tintColor={C.tint} /></View>;
+}
+
+export function Sizes({ item }: { item: Item }) {
+  const { unit, setUnit, len } = usePrefs();
+  const { size, colour, pickSize } = useChoice(item);
+  return (
+    <Strip>
+      {item.sizes.map(s => {
+        const on = s.key === size?.key, price = item.soon ? null : priceOf(item, s.key, colour);
+        return (
+          <Pressable key={s.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); pickSize(s.key); }}
+            style={({ pressed }) => [styles.ring, styles.size, { borderColor: on ? C.tint : 'transparent' }, pressed && styles.pressed]}>
+            <Txt type="headline">{s.ratio ? `1:${s.ratio}` : len(s.cm)}</Txt>
+            {(s.ratio || measures(item, s)) && <Txt type="footnote" dim>{[s.ratio && len(s.cm), measures(item, s)].filter(Boolean).join(' ')}</Txt>}
+            {price != null ? <Txt type="footnote" dim>{money(price)}</Txt> : !item.soon && Object.keys(item.prices).length > 0 && <Txt type="footnote" dim>Not in this colour</Txt>}
+          </Pressable>
+        );
+      })}
+      <Pressable accessibilityRole="button" onPress={() => { tick(); setUnit(unit === 'cm' ? 'in' : 'cm'); }} style={({ pressed }) => [styles.unit, pressed && styles.pressed]}>
+        <Txt type="subheadline" style={{ color: C.tint }}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Txt>
+      </Pressable>
+    </Strip>
+  );
+}
+
+/** The colours of the plastic, as bands of the disc when there's more than one. */
+export function Swatch({ item, colour, on }: { item: Item; colour: string; on: boolean }) {
+  const { palette } = useCatalog();
+  const bands = [...new Set((item.paint[colour] ?? item.paint[''] ?? []).map(n => palette[n]?.hex).filter(Boolean))].slice(0, 4);
+  return (
+    <View style={[styles.ring, styles.round, { borderColor: on ? C.tint : 'transparent' }]}>
+      <View style={styles.disc}>{bands.map(hex => <View key={hex} style={{ flex: 1, backgroundColor: hex }} />)}</View>
+    </View>
+  );
+}
+
+export function Colours({ item, onVersion }: { item: Item; onVersion: (slug: string) => void }) {
+  const { bySlug } = useCatalog();
+  const { colour, pickColour } = useChoice(item);
+  const others = (item.variants ?? []).filter(v => v.slug !== item.slug && bySlug.has(v.slug));
+  return (
+    <Strip>
+      {item.colours.length === 0 && <Tile label="As shown" on onPress={() => {}}><Swatch item={item} colour="" on /></Tile>}
+      {item.colours.map(c => <Tile key={c} label={c} on={c === colour} onPress={() => pickColour(c)}><Swatch item={item} colour={c} on={c === colour} /></Tile>)}
+      {others.map(v => <Tile key={v.slug} label={v.label} on={false} onPress={() => onVersion(v.slug)}><Swatch item={bySlug.get(v.slug)!} colour="" on={false} /></Tile>)}
+    </Strip>
+  );
+}
+
+export function Places({ items }: { items: Item[] }) {
+  const { place, places, pickPlace } = usePlace(items);
+  return <Strip>{places.map(p => <Tile key={p.id} label={p.name} on={p.id === place} onPress={() => pickPlace(p.id)}><Picture source={p.picture} on={p.id === place} /></Tile>)}</Strip>;
+}
+
+/** Any others, from the whole list. */
+function More({ onPress }: { onPress: () => void }) {
+  return <Tile label="More" on={false} onPress={onPress}><View style={[styles.square, styles.more]}><SymbolView name={{ ios: 'plus', android: 'add' }} size={26} tintColor={C.tint} /></View></Tile>;
+}
+
+/** Other buildings, to stand next to the ones on show. At most MOST are out at once. */
+export function Models({ items, on, onToggle, onMore }: { items: Item[]; on: string[]; onToggle: (slug: string) => void; onMore: () => void }) {
+  return <Strip><More onPress={onMore} />{items.map(i => <Tile key={i.slug} many label={i.name} on={on.includes(i.slug)} onPress={() => onToggle(i.slug)}><Picture many source={i.image} on={on.includes(i.slug)} /></Tile>)}</Strip>;
+}
+
+/** On, off, or in place of the last one when there's no more room. */
+export const swap = (on: string[], slug: string, most = MOST) => (on.includes(slug) ? on.filter(s => s !== slug) : [...on.slice(0, most - 1), slug]);
+
+/** The scale they all stand at, here. The one they collect at is set in Collection. */
+export function Scales({ at, mixed, onPick, onMixed, mine, tall }: { at: number; mixed: boolean; /** how tall the tallest would be */ tall: (n: number) => string; onPick: (n: number) => void; onMixed: () => void; mine: boolean }) {
+  const { scale } = usePrefs();
+  const tile = (name: string, note: string, on: boolean, go: () => void) => (
+    <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); go(); }}
+      style={({ pressed }) => [styles.ring, styles.size, { borderColor: on ? C.tint : 'transparent' }, pressed && styles.pressed]}>
+      <Txt type="headline">{name}</Txt>
+      <Txt type="footnote" dim>{note}</Txt>
+    </Pressable>
+  );
+  return (
+    <Strip>
+      {[...new Set([...SCALES, at])].sort((a, b) => b - a).map(n => tile(`1:${n}`, scale === n ? `${tall(n)}, yours` : tall(n), !mixed && at === n, () => onPick(n)))}
+      {tile('Mixed', mine ? 'As you own them' : 'As you picked them', mixed, onMixed)}
+    </Strip>
+  );
+}
+
+/** Everything about how it's shown. explore: the closer looks (explore.tsx). */
+export function Choices({ item, onVersion, explore }: { item: Item; onVersion: (slug: string) => void; explore: ReactNode }) {
+  const [tab, setTab] = useState(item.sizes.length ? 0 : 1);
+  return (
+    <>
+      <Segments names={[item.sizes.some(s => s.ratio) ? 'Scale' : 'Size', 'Colour', 'Place', 'Next to', 'Explore']} at={tab} onPick={setTab} />
+      {tab === 0 ? <Sizes item={item} /> : tab === 1 ? <Colours item={item} onVersion={onVersion} /> : tab === 2 ? <Places items={[item]} /> : tab === 3 ? <NextTo item={item} /> : explore}
+    </>
+  );
+}
+
+/** A few buildings at the same scale (if we know this one's), everyday things for size, then more buildings. */
+export function NextTo({ item }: { item: Item }) {
+  const { things, allThings, toggleThing } = usePlace([item]);
+  const { picks, pick } = usePrefs();
+  const { bySlug } = useCatalog();
+  const { rivals } = useTowers();
+  const [more, setMore] = useState(false);
+  const beside = picks[item.slug]?.beside ?? [];
+  // a wall piece hangs alone
+  const near = item.model.mount || !atScale(item, 1000) ? [] : rivals(item), others = [...beside.flatMap(s => (near.some(i => i.slug === s) ? [] : bySlug.get(s) ?? [])), ...near];
+  const toggle = (slug: string) => pick(item.slug, { beside: swap(beside, slug, MOST - 1) });
+  const tiles = (some: Item[]) => some.map(i => <Tile key={i.slug} many label={i.name} on={beside.includes(i.slug)} onPress={() => toggle(i.slug)}><Picture many source={i.image} on={beside.includes(i.slug)} /></Tile>);
+  return (
+    <>
+    <Strip>
+      {tiles(others.slice(0, 2))}
+      {allThings.map(t => <Tile key={t.id} many label={t.name} on={things.includes(t.id)} onPress={() => toggleThing(t.id)}><Picture many source={t.picture} on={things.includes(t.id)} /></Tile>)}
+      {tiles(others.slice(2))}
+      {others.length > 0 && <More onPress={() => setMore(true)} />}
+    </Strip>
+    <Picker open={more} title="Next to It" note={`Up to ${MOST - 1} others, at the same scale.`} on={beside} onToggle={i => i.slug !== item.slug && toggle(i.slug)} onClose={() => setMore(false)} />
+    </>
+  );
+}
+
+export function Things({ items }: { items: Item[] }) {
+  const { things, allThings, toggleThing } = usePlace(items);
+  return (
+    <Strip>
+      {allThings.map(t => <Tile key={t.id} many label={t.name} on={things.includes(t.id)} onPress={() => toggleThing(t.id)}><Picture many source={t.picture} on={things.includes(t.id)} /></Tile>)}
+    </Strip>
+  );
+}
+
+const styles = StyleSheet.create({
+  segments: { height: 36 }, bleed: { marginHorizontal: -16, flexGrow: 0 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
+  tile: { alignItems: 'center', gap: 4 }, name: { textAlign: 'center' }, pressed: { opacity: 0.6 },
+  ring: { borderWidth: 2.5, padding: 3, borderCurve: 'continuous' }, square: { width: 76, height: 76, borderRadius: 20 }, round: { width: 60, height: 60, borderRadius: 30, marginVertical: 4 },
+  picture: { flex: 1, borderRadius: 15, backgroundColor: C.soft }, check: { position: 'absolute', right: 2, bottom: 2, borderRadius: 10, backgroundColor: C.bg },
+  disc: { flex: 1, borderRadius: 26, overflow: 'hidden', flexDirection: 'row', borderWidth: StyleSheet.hairlineWidth, borderColor: C.dim },
+  size: { minWidth: 92, minHeight: 84, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.soft, justifyContent: 'center', gap: 1 },
+  more: { alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft, borderCurve: 'continuous' },
+  unit: { minHeight: 84, justifyContent: 'center', paddingHorizontal: 8 },
+});

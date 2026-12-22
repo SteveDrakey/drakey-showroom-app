@@ -1,0 +1,72 @@
+{
+ "rooms": [
+  {
+   "id": "studio",
+   "name": "Studio"
+  },
+  {
+   "id": "living",
+   "name": "Living room"
+  },
+  {
+   "id": "office",
+   "name": "Office desk"
+  },
+  {
+   "id": "bookcase",
+   "name": "Bookcase"
+  },
+  {
+   "id": "mantel",
+   "name": "Mantelpiece"
+  },
+  {
+   "id": "christmas",
+   "name": "Christmas"
+  }
+ ],
+ "props": [
+  {
+   "id": "can",
+   "name": "Drinks can",
+   "cm": 12.2,
+   "floor": false
+  },
+  {
+   "id": "mug",
+   "name": "Coffee mug",
+   "cm": 9.5,
+   "floor": false
+  },
+  {
+   "id": "phone",
+   "name": "Smartphone",
+   "cm": 14.7,
+   "floor": false
+  },
+  {
+   "id": "book",
+   "name": "Paperback",
+   "cm": 19.8,
+   "floor": false
+  },
+  {
+   "id": "cat",
+   "name": "Cat",
+   "cm": 26,
+   "floor": false
+  },
+  {
+   "id": "bottle",
+   "name": "Wine bottle",
+   "cm": 30,
+   "floor": false
+  },
+  {
+   "id": "person",
+   "name": "Person",
+   "cm": 175,
+   "floor": true
+  }
+ ]
+}

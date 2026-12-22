@@ -1,0 +1,287 @@
+import { Image } from 'expo-image';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+
+import { SITE, useCatalog, type Change, type Item } from '@/lib/catalog';
+import { ratioOf, useChoice } from '@/lib/choice';
+import { answers, remember, useComments, useOpenDesign, type Comment } from '@/lib/designs';
+import { usePrefs } from '@/lib/prefs';
+import { shareDesign, sharePicture } from '@/lib/share';
+import { C } from '@/lib/theme';
+import { roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
+
+import { useExplore } from './explore';
+import { GlassButton } from './glass';
+import { VIEWS } from './model-screen';
+import { Choices, Segments } from './options';
+import { Split } from './split';
+import { Stage } from './stage';
+import { Button, Empty, Offline, Txt } from './ui';
+
+/** A private design, still being worked on: turn it round, stand it in your room, say what should change, see what has. */
+export default function DesignScreen() {
+  const { key } = useLocalSearchParams<{ key: string }>();
+  const { bySlug } = useCatalog();
+  const open = useOpenDesign();
+  const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'offline'>('loading');
+  const [fresh, setFresh] = useState(0);
+  const load = useCallback(() => {
+    setState('loading');
+    open(key).then(async item => {
+      if (!item) return setState('gone');
+      const now = item.design!.history.length, old = await remember({ key, name: item.name, image: item.image, seen: now, file: item.model.file });
+      setFresh(old ? Math.max(now - old.seen, 0) : 0);
+      setState('ready');
+    }).catch(() => setState('offline'));
+  }, [key, open]);
+  useEffect(load, [load]);
+
+  const item = bySlug.get(key);
+  if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <Stack.Screen options={{ title: 'Your Design' }} />
+      {state === 'gone' ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="Check the link, or ask us for a new one. It may have been finished and put in the shop." />
+        : state === 'offline' ? <Offline onRetry={load} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
+    </View>
+  );
+}
+
+const FEW = 10;
+const day = (iso: string) => new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T12:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+/** about: said about all of it, or that they're happy with it. The site wants a spot for every comment, so those go on the top. */
+type Writing = { spot: Spot; about?: 'all' | 'happy' } | { answer: Comment } | { edit: Comment };
+
+function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item['design']>; fresh: number }) {
+  const router = useRouter();
+  const { pick } = useLocalSearchParams<{ pick?: string }>();
+  const { bySlug } = useCatalog();
+  const { picks } = usePrefs();
+  const { size, colour, sizeLabel } = useChoice(item);
+  const open = useOpenDesign();
+  const { all, failed, mine, name, post, edit, remove, reload } = useComments(item.slug);
+  const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
+  const view = useRef<StageRef>(null);
+  const [tab, setTab] = useState(fresh && design.history.length ? 1 : 0);
+  const [dark, setDark] = useState(false);
+  const { show, tiles } = useExplore(item, view);
+  const [picking, setPicking] = useState(false);
+  const [spot, setSpot] = useState<Spot | null>(null);   // tapped, not written about yet
+  const [writing, setWriting] = useState<Writing | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [showing, setShowing] = useState<number | null>(null);
+  const [closedToo, setClosedToo] = useState(false);
+  const [older, setOlder] = useState(false);
+
+  // back from another app: we may have changed it, or answered
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') { void open(item.slug).catch(() => {}); void reload().catch(() => {}); } });
+    return () => sub.remove();
+  }, [open, reload, item.slug]);
+  useEffect(() => { if (all) void remember({ key: item.slug, said: answers(all, design), seen: design.history.length, file: item.model.file }); }, [all, design, item]);
+  // "Comment" in their own room comes back here to tap the spot
+  useEffect(() => {
+    if (!pick) return;
+    setTab(0);
+    setPicking(true);
+    router.setParams({ pick: undefined });
+  }, [pick, router]);
+  const say = (about: 'all' | 'happy') => () => { void view.current?.top().then(spot => { if (spot) { stop(); setWriting({ spot, about }); } }); };
+
+  // numbered in the order they came, as on the website; closed ones step aside unless someone's answered since
+  const list = (all ?? []).filter(c => !c.parent).map((c, i) => {
+    const thread = (all ?? []).filter(r => r.parent === c.id), done = design.done.includes(c.id), no = !!design.replies[c.id]?.no;
+    return { c, n: i + 1, thread, done, no, closed: (done || no) && !(thread.length && !thread.at(-1)!.shop) };
+  });
+  const closed = list.filter(x => x.closed).length, shown = list.filter(x => closedToo || !x.closed);
+  const pins = tab !== 0 ? [] : [
+    ...shown.map(x => ({ id: x.c.id, label: x.done ? '✓' : String(x.n), closed: x.closed, point: x.c.point, normal: x.c.normal })),
+    ...(spot ? [{ id: 'new', label: '+', closed: false, point: spot.point, normal: spot.normal }] : []),
+  ];
+  const stop = () => { setPicking(false); setSpot(null); };
+  const go = (id: string) => {
+    if (id === 'new') { if (spot) setWriting({ spot }); return; }
+    const c = list.find(x => x.c.id === id)?.c;
+    setReading(reading === id ? null : id);
+    if (c && reading !== id) void view.current?.show(c.point, c.normal);
+  };
+  const ask = (id: string) => Alert.alert('Delete this comment?', 'It goes for everyone with the link.', [
+    { text: 'Keep', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: () => void remove(id).catch((e: Error) => Alert.alert('Not Deleted', e.message)) },
+  ]);
+  const lit = showing === null ? undefined : design.history[showing]?.mesh;
+
+  return (
+    <>
+      <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: true, fullScreenGestureEnabled: false }} />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu icon="rotate.3d" title="Look at It From" accessibilityLabel="Views">
+          {VIEWS.map(([id, label]) => <Stack.Toolbar.MenuAction key={id} onPress={() => void view.current?.look(id)}>{label}</Stack.Toolbar.MenuAction>)}
+        </Stack.Toolbar.Menu>
+        <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
+          <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="link" onPress={() => shareDesign(item.slug)}>Share the Private Link</Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
+      <Split stage={
+        <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides show={picking ? undefined : show} pins={pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
+          onPick={setSpot}>
+          <View pointerEvents="box-none" style={styles.over}>
+            <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
+            {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
+          </View>
+        </Stage>
+      }>
+        {/* only what's needed while they tap, so there's more of the model to tap on */}
+        {picking ? (
+          <>
+            <Txt type="headline" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>{spot ? 'This part? Tap again if not.' : 'Tap the Part You Mean'}</Txt>
+            {!spot && <Txt type="subheadline" dim style={{ textAlign: 'center' }}>You can still turn it. Two fingers move in closer.</Txt>}
+            {spot && <Button prominent symbol={{ ios: 'square.and.pencil', android: 'edit' }} label="Write About This Spot" onPress={() => setWriting({ spot })} />}
+            <Button symbol={{ ios: 'xmark', android: 'close' }} label="Cancel" onPress={stop} />
+          </>
+        ) : (
+          <>
+          <View>
+            <Txt type="title3" bold accessibilityRole="header">{item.name}</Txt>
+            {!!design.subtitle && <Txt type="subheadline" dim>{design.subtitle}</Txt>}
+          </View>
+          <Segments names={[`Comments${list.length - closed ? ` (${list.length - closed})` : ''}`, 'Changes', 'Scale & Colour']} at={tab} onPick={i => { setTab(i); stop(); }} />
+
+          {tab === 0 && (
+            <>
+              <Button prominent symbol={{ ios: 'plus.bubble', android: 'add_comment' }} label="Comment on a Spot" onPress={() => setPicking(true)} />
+              <View style={styles.words}>
+                <Word label="About All of It" onPress={say('all')} />
+                <Word label="I’m Happy With It" onPress={say('happy')} />
+              </View>
+              {all === null ? failed ? <Word label="The comments didn’t load. Try Again" onPress={() => void reload()} /> : <ActivityIndicator /> : !shown.length ? <Txt dim style={{ textAlign: 'center' }}>{closed ? 'Every comment has been dealt with.' : 'No comments yet. Something not right? Tap the button, then tap the model.'}</Txt> : null}
+              {shown.map(({ c, n, thread, done, no }) => {
+                const on = reading === c.id, ours = design.replies[c.id];
+                return (
+                  <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="Shows it on the model" onPress={() => go(c.id)} style={({ pressed }) => [styles.card, on && { borderColor: C.tint }, pressed && { opacity: 0.7 }]}>
+                    <Txt type="footnote" dim>{[`${n}`, c.name, day(c.created), c.edited && 'edited', done ? 'Done ✓' : no ? 'Not changing' : null].filter(Boolean).join(' · ')}</Txt>
+                    <Txt numberOfLines={on ? undefined : 3}>{c.text}</Txt>
+                    {ours && <Said who="Drakey3DPrints" text={ours.text} />}
+                    {(on ? thread : thread.slice(-1)).map(r => <Said key={r.id} who={r.shop ? 'Drakey3DPrints' : r.name || 'Someone'} text={r.text} onDelete={on && mine[r.id] ? () => ask(r.id) : undefined} />)}
+                    {on && (
+                      <View style={{ flexDirection: 'row', gap: 20 }}>
+                        <Word label="Reply" onPress={() => setWriting({ answer: c })} />
+                        {mine[c.id] && <Word label="Edit" onPress={() => setWriting({ edit: c })} />}
+                        {mine[c.id] && <Word label="Delete" bad onPress={() => ask(c.id)} />}
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+              {closed > 0 && <Word label={closedToo ? 'Hide the Closed Ones' : `Show ${closed} Closed`} onPress={() => setClosedToo(!closedToo)} />}
+            </>
+          )}
+
+          {tab === 1 && (design.history.length ? design.history.slice(0, older ? undefined : Math.max(FEW, fresh)).map((h, i) => (
+            <Changed key={i} change={h} isNew={i < fresh} on={showing === i} numbers={(h.answers ?? []).flatMap(id => list.find(x => x.c.id === id)?.n ?? [])}
+              onPress={h.mesh ? () => { setShowing(showing === i ? null : i); } : undefined} />
+          )) : <Txt dim style={{ textAlign: 'center' }}>No changes listed yet.</Txt>)}
+          {tab === 1 && !older && design.history.length > Math.max(FEW, fresh) && <Word label={`Show All ${design.history.length} Changes`} onPress={() => setOlder(true)} />}
+
+          {tab === 2 && <Choices item={item} onVersion={key => router.setParams({ key })} explore={tiles} />}
+
+          <Button label={design.inShop ? 'View on Etsy' : 'Ask Us on Etsy'} onPress={() => void Linking.openURL(item.url)} />
+          </>
+        )}
+      </Split>
+      <Write writing={writing} name={name} start={writing && 'edit' in writing ? writing.edit.text : writing && 'spot' in writing && writing.about === 'happy' ? `Happy with this one: ${[size && sizeLabel(size), colour].filter(Boolean).join(', ') || 'as shown'}.` : ''} onClose={() => { setWriting(null); stop(); }}
+        onPost={async (text, by) => {
+          if (!writing) return;
+          if ('edit' in writing) await edit(writing.edit.id, text);
+          else if ('answer' in writing) await post(text, by, { parent: writing.answer.id });
+          // the shop's side only sees where it was put, and that's the very top
+          else await post(writing.about === 'all' ? `About all of it: ${text}`.slice(0, 2000) : text, by, { spot: writing.spot, model: item.model.file });
+        }} />
+    </>
+  );
+}
+
+function Word({ label, bad, onPress }: { label: string; bad?: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress} style={({ pressed }) => [{ minHeight: 36, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Txt type="subheadline" bold style={{ color: bad ? '#e5484d' : C.tint }}>{label}</Txt></Pressable>;
+}
+
+function Said({ who, text, onDelete }: { who: string; text: string; onDelete?: () => void }) {
+  return (
+    <View style={styles.said}>
+      <Txt type="footnote" bold>{who}</Txt>
+      <Txt type="subheadline">{text}</Txt>
+      {onDelete && <Word label="Delete" bad onPress={onDelete} />}
+    </View>
+  );
+}
+
+/** One thing we changed, with its before and after picture. Tap to light it up on the model. */
+function Changed({ change, numbers, isNew, on, onPress }: { change: Change; numbers: number[]; isNew: boolean; on: boolean; onPress?: () => void }) {
+  return (
+    <Pressable disabled={!onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityHint={onPress && 'Lights it up on the model'} onPress={onPress} style={({ pressed }) => [styles.card, on && { borderColor: C.tint }, pressed && { opacity: 0.7 }]}>
+      <Txt type="footnote" dim>{[isNew ? 'New' : null, day(change.date), numbers.length ? `answers comment${numbers.length > 1 ? 's' : ''} ${numbers.join(', ')}` : null].filter(Boolean).join(' · ')}</Txt>
+      <Txt>{change.text}</Txt>
+      {change.pics?.map(p => <Pic key={p} src={p} />)}
+      {onPress && <View style={styles.see}><SymbolView name={{ ios: on ? 'lightbulb.fill' : 'lightbulb', android: 'lightbulb' }} size={15} tintColor={C.tint} /><Txt type="footnote" bold style={{ color: C.tint }}>{on ? 'Lit up: orange is new, red is gone' : 'Show it on the model'}</Txt></View>}
+    </Pressable>
+  );
+}
+
+function Pic({ src }: { src: string }) {
+  const [shape, setShape] = useState(16 / 9);
+  return <Image accessible accessibilityLabel="Before and after" source={SITE + src} style={{ width: '100%', aspectRatio: shape, borderRadius: 12, backgroundColor: C.soft }} contentFit="contain" onLoad={e => setShape(e.source.width / Math.max(e.source.height, 1))} />;
+}
+
+function Write({ writing, name, start, onClose, onPost }: { writing: Writing | null; name: string; start: string; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {
+  const closing = useRef(onClose);   // swiping it down asks too, once something's been written
+  return (
+    <Modal visible={!!writing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => closing.current()}>
+      {writing && <SafeAreaProvider><Form closing={closing} writing={writing} name={name} start={start} onClose={onClose} onPost={onPost} /></SafeAreaProvider>}
+    </Modal>
+  );
+}
+
+function Form({ closing, writing, name, start, onClose, onPost }: { closing: RefObject<() => void>; writing: Writing; name: string; start: string; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {
+  const [text, setText] = useState(start);
+  const [by, setBy] = useState(name);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const about = 'spot' in writing ? writing.about : undefined;
+  const close = () => (text.trim() && text !== start ? Alert.alert('Throw this away?', undefined, [{ text: 'Keep Writing', style: 'cancel' }, { text: 'Throw Away', style: 'destructive', onPress: onClose }]) : onClose());
+  useEffect(() => { closing.current = busy ? () => {} : close; });
+  const post = () => {
+    setBusy(true);
+    setError('');
+    onPost(text, by).then(onClose).catch((e: Error) => { setError(e.message); setBusy(false); });
+  };
+  return (
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: C.grouped }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, padding: 16, gap: 14 }}>
+        <View style={styles.bar}>
+          <Word label="Cancel" onPress={close} />
+          <Txt type="headline" accessibilityRole="header">{'answer' in writing ? 'Reply' : 'edit' in writing ? 'Edit Your Comment' : about === 'happy' ? 'Happy With It' : about ? 'About All of It' : 'Comment on This Spot'}</Txt>
+          {busy ? <ActivityIndicator /> : <View style={!text.trim() && { opacity: 0.4 }} pointerEvents={text.trim() ? 'auto' : 'none'}><Word label={'edit' in writing ? 'Save' : 'Post'} onPress={post} /></View>}
+        </View>
+        {'answer' in writing && <Txt type="subheadline" dim numberOfLines={3}>{writing.answer.text}</Txt>}
+        <TextInput autoFocus multiline maxLength={2000} value={text} onChangeText={setText} accessibilityLabel="Your comment" placeholder={'answer' in writing ? 'Write a reply' : about ? 'What do you think of it so far?' : 'What should change here? For example: this window should be taller.'}
+          placeholderTextColor={C.dim} style={[styles.input, { minHeight: 140, textAlignVertical: 'top' }]} />
+        {!('edit' in writing) && <TextInput value={by} onChangeText={setBy} maxLength={80} textContentType="name" autoComplete="name" accessibilityLabel="Your name, optional" placeholder="Your name (optional)" placeholderTextColor={C.dim} style={styles.input} />}
+        <Txt type="footnote" dim>Everyone with this private link can see it.</Txt>
+        {!!error && <Txt type="subheadline" accessibilityLiveRegion="assertive" style={{ color: '#e5484d' }}>{error}</Txt>}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  words: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', columnGap: 20 },
+  over: { position: 'absolute', right: 16, bottom: 36, flexDirection: 'row', gap: 10 },
+  card: { gap: 6, padding: 14, borderRadius: 18, borderCurve: 'continuous', backgroundColor: C.soft, borderWidth: 2, borderColor: 'transparent' },
+  said: { gap: 2, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: C.tint }, see: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  input: { backgroundColor: C.card, color: C.text, borderRadius: 16, borderCurve: 'continuous', padding: 14, fontSize: 17 },
+});

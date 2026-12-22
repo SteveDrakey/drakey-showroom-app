@@ -1,0 +1,178 @@
+<!doctype html><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/examples/jsm/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// Turns the website's rooms and everyday objects (src/rooms.js, src/props.js) into files the iPhone app can draw.
+// Format: 'DKR1', the length of the JSON, the JSON (padded to 4), then pictures, vertices (position, normal, uv as
+// 32-bit floats) and indices. One mesh for each material in each unit; a unit is furniture that hides together when it
+// gets between you and the model (the same grouping as the website, viewer.js blockUnits).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildRoom, ROOM_LIST } from '/src/rooms.js';
+import { buildProp, PROPS } from '/src/props.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+const V = THREE.Vector3, box3 = o => new THREE.Box3().setFromObject(o);
+const r4 = n => Math.round(n * 1e4) / 1e4, vec = v => [r4(v.x), r4(v.y), r4(v.z)];
+
+// pine needles by the thousand: three faces each are plenty
+const spike = src => {
+  src.computeBoundingBox();
+  const b = src.boundingBox, g = new THREE.ConeGeometry((b.max.x - b.min.x) / 2, b.max.y - b.min.y, 3, 1, true);
+  return g.translate(0, (b.max.y + b.min.y) / 2, 0);
+};
+
+// one drawable -> geometries in room space, each with its material
+function pieces(o) {
+  const out = [], mats = [].concat(o.material);
+  const add = (geo, matrix, m, tint) => {
+    let g = geo.index ? geo.toNonIndexed() : geo.clone();
+    if (m.flatShading || !g.attributes.normal) { g.deleteAttribute('normal'); g.computeVertexNormals(); }
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    g.applyMatrix4(matrix); g.clearGroups(); g.morphAttributes = {};
+    if (matrix.determinant() < 0) for (const a of Object.values(g.attributes)) {     // mirrored: turn the faces back round
+      for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) {
+        const t = a.array[(i + 1) * a.itemSize + k]; a.array[(i + 1) * a.itemSize + k] = a.array[(i + 2) * a.itemSize + k]; a.array[(i + 2) * a.itemSize + k] = t;
+      }
+    }
+    if (m.map) { const u = g.attributes.uv, r = m.map.repeat; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * r.x, u.getY(i) * r.y); }
+    out.push({ geo: g, m, tint });
+  };
+  if (o.isInstancedMesh) {
+    const geo = o.count > 400 && o.geometry.type.startsWith('Cone') || o.count > 400 && o.geometry.attributes.position.count < 60 ? spike(o.geometry) : o.geometry;
+    const M = new THREE.Matrix4(), c = new THREE.Color();
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, M);
+      if (o.instanceColor) o.getColorAt(i, c); else c.set('#ffffff');
+      add(geo, M.clone().premultiply(o.matrixWorld), mats[0], '#' + c.getHexString());
+    }
+  } else if (mats.length > 1) {
+    const flat = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+    for (const gr of o.geometry.groups) {
+      const g = new THREE.BufferGeometry();
+      for (const [k, a] of Object.entries(flat.attributes)) g.setAttribute(k, new THREE.BufferAttribute(a.array.slice(gr.start * a.itemSize, (gr.start + gr.count) * a.itemSize), a.itemSize));
+      add(g, o.matrixWorld, mats[gr.materialIndex]);
+    }
+  } else add(o.geometry, o.matrixWorld, mats[0]);
+  return out;
+}
+
+function units(group, special, level) {
+  const top = group.children.filter(o => !special.has(o) && !o.isLight);
+  const big = b => { const s = b.getSize(new V()); return Math.max(s.x, s.y, s.z) > 2.4; };
+  const items = top.map(o => { const box = box3(o).expandByScalar(0.02); return { o, box, big: big(box3(o)), keep: !!o.userData.keep || box3(o).max.y < level + 0.005 }; });
+  const parent = items.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  items.forEach((a, i) => items.forEach((b, j) => { if (j > i && !a.big && !b.big && !a.keep && !b.keep && a.box.intersectsBox(b.box)) parent[find(i)] = find(j); }));
+  const list = [], at = new Map();
+  items.forEach((it, i) => {
+    const flat = it.o.isMesh && it.o.geometry.type === 'PlaneGeometry';
+    // floors, rugs and walls never hide (a wall seen from behind isn't drawn anyway), nor does the tree
+    if (it.keep || (flat && (it.big || it.box.max.y < 0.05)) ) { at.set(it.o, -1); return; }
+    const r = find(i);
+    let u = list.find(x => x.r === r);
+    if (!u) list.push(u = { r, boxes: [] });
+    at.set(it.o, list.indexOf(u));
+    it.o.traverse(c => { if (c.isMesh) { const b = c.isInstancedMesh ? (c.computeBoundingBox(), c.boundingBox.clone().applyMatrix4(c.matrixWorld)) : box3(c); u.boxes.push([...vec(b.min), ...vec(b.max)]); } });
+  });
+  return { list, at };
+}
+
+async function pack(group, info, names) {
+  group.updateMatrixWorld(true);
+  const special = new Map(names), { list, at } = units(group, new Set(special.keys()), info.surface?.y ?? -1);
+  const mats = [], imgs = [], bins = new Map(), lights = [], blobs = [];
+  const imgOf = async map => {
+    let i = imgs.findIndex(x => x.src === map.image);
+    if (i < 0) {
+      const from = map.image, k = Math.min(1, 512 / Math.max(from.width, from.height)), c = document.createElement('canvas');
+      c.width = Math.round(from.width * k); c.height = Math.round(from.height * k);
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+      i = imgs.push({ src: from, data: new Uint8Array(await blob.arrayBuffer()) }) - 1;
+    }
+    return i;
+  };
+  const matOf = async (m, tint) => {
+    const c = m.color.clone(); if (tint) c.multiply(new THREE.Color(tint));
+    const e = m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() ? '#' + m.emissive.getHexString() : null;
+    const d = { color: '#' + c.getHexString(), rough: m.roughness ?? 1, metal: m.metalness ?? 0, map: m.map ? await imgOf(m.map) : -1,
+      glow: e, glowBy: e ? m.emissiveIntensity : 0, unlit: !!m.isMeshBasicMaterial, both: m.side !== THREE.FrontSide, clear: m.transmission ? 0.75 : 1 };
+    const key = JSON.stringify(d);
+    let i = mats.findIndex(x => x.key === key);
+    if (i < 0) i = mats.push({ key, d }) - 1;
+    return i;
+  };
+  for (const top of group.children) {
+    if (top.isLight) { lights.push({ at: vec(top.position), color: '#' + top.color.getHexString(), power: top.intensity, reach: top.distance }); continue; }
+    const name = special.get(top) || '', unit = name ? -1 : at.get(top);
+    const all = [];
+    top.traverse(o => { if (o.isMesh) all.push([o, special.get(o) || name]); });
+    for (const [o, n] of all) for (const p of pieces(o)) {
+      const key = `${n}|${n ? -1 : unit}|${await matOf(p.m, p.tint)}`;
+      (bins.get(key) || bins.set(key, []).get(key)).push(p.geo);
+    }
+  }
+  let size = 0;
+  const put = a => { const off = size; blobs.push(a); size += a.byteLength; const pad = (4 - size % 4) % 4; if (pad) { blobs.push(new Uint8Array(pad)); size += pad; } return off; };
+  const images = imgs.map(i => ({ at: put(i.data), size: i.data.length }));
+  const meshes = [];
+  for (const [key, geos] of bins) {
+    const [name, unit, material] = key.split('|'), g = mergeGeometries(geos), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv;
+    // weld: same corner, same normal, same uv
+    const seen = new Map(), v = [], idx = new Uint32Array(p.count);
+    for (let i = 0; i < p.count; i++) {
+      const a = [p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), t.getX(i), t.getY(i)].map(Math.fround), k = a.map(x => Math.round(x * 2e4)).join();
+      let j = seen.get(k); if (j === undefined) { seen.set(k, j = v.length / 8); v.push(...a); } idx[i] = j;
+    }
+    const b = new THREE.Box3().setFromBufferAttribute(p);
+    meshes.push({ name, unit: +unit, material: +material, verts: put(new Uint8Array(new Float32Array(v).buffer)), nv: v.length / 8, index: put(new Uint8Array(idx.buffer)), ni: idx.length, low: vec(b.min), high: vec(b.max) });
+  }
+  const json = new TextEncoder().encode(JSON.stringify({ ...info, materials: mats.map(m => m.d), images, meshes, units: list.map(u => u.boxes), lights }));
+  const pad = (4 - json.length % 4) % 4, out = new Uint8Array(8 + json.length + pad + size), dv = new DataView(out.buffer);
+  out.set([68, 75, 82, 49]); dv.setUint32(4, json.length + pad, true); out.set(json, 8); out.fill(32, 8 + json.length, 8 + json.length + pad);
+  let o = 8 + json.length + pad; for (const b of blobs) { out.set(b, o); o += b.byteLength; }
+  return out;
+}
+
+const num = o => o && Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [k, typeof v === 'number' ? r4(v) : v]));
+window.room = async id => {
+  const r = buildRoom(id), names = [];
+  if (r.plinth) names.push([r.plinth, 'plinth']);
+  if (r.hang?.board) names.push([r.hang.board, 'board']);
+  for (const o of [].concat(r.hang?.hide || [])) names.push([o, 'hide']);
+  if (r.tree) names.push([r.tree.star, 'star'], [r.tree.thread, 'thread']);
+  if (r.tree) r.tree.thread.visible = true;
+  return pack(r.group, { id, surface: num(r.surface), floor: num(r.floorAt), wallZ: r4(r.wallZ),
+    hang: r.hang && { ...num(r.hang), floor: num(r.hang.floor) ?? null }, tree: r.tree ? { hang: num(r.tree.hang), top: num(r.tree.top) } : null }, names);
+};
+window.prop = async id => { const g = new THREE.Group(); g.add(buildProp(id)); const p = PROPS.find(x => x.id === id); return pack(g, { id, onFloor: !!p.floor }, []); };
+window.lists = { rooms: ROOM_LIST, props: PROPS.map(({ id, name, size_cm, floor }) => ({ id, name, cm: size_cm, floor: !!floor })) };
+
+// reads a file back, the way the app does, and takes its picture: proves the format and makes the pickers' pictures
+window.picture = async (bytes, w, h, look) => {
+  const dv = new DataView(bytes.buffer), n = dv.getUint32(4, true), d = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + n))), base = 8 + n;
+  const texs = await Promise.all(d.images.map(async i => { const t = new THREE.Texture(await createImageBitmap(new Blob([bytes.slice(base + i.at, base + i.at + i.size)]), { imageOrientation: 'flipY' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; }));
+  const scene = new THREE.Scene(); let tris = 0;
+  for (const m of d.meshes) {
+    if (['board', 'thread'].includes(m.name)) continue;
+    const a = new THREE.InterleavedBuffer(new Float32Array(bytes.slice(base + m.verts, base + m.verts + m.nv * 32).buffer), 8), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(a, 3, 0)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(a, 3, 3)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(a, 2, 6));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes.slice(base + m.index, base + m.index + m.ni * 4).buffer), 1)); tris += m.ni / 3;
+    const x = d.materials[m.material], o = { color: x.color, map: x.map < 0 ? null : texs[x.map], side: x.both ? THREE.DoubleSide : THREE.FrontSide };
+    const mesh = new THREE.Mesh(g, x.unlit ? new THREE.MeshBasicMaterial(o) : new THREE.MeshStandardMaterial({ ...o, roughness: x.rough, metalness: x.metal, emissive: x.glow || '#000', emissiveIntensity: x.glowBy, transparent: x.clear < 1, opacity: x.clear }));
+    mesh.castShadow = !x.unlit; mesh.receiveShadow = true; scene.add(mesh);
+  }
+  const r = window.gl ||= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(w, h); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene.environment = window.env ||= new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
+  const s = d.surface, all = new THREE.Box3().setFromObject(scene), at = s ? new V(s.x, s.y + 0.18, s.z) : all.getCenter(new V());
+  const size = s ? 1.25 : all.getSize(new V()).length() * 0.98, sun = new THREE.DirectionalLight('#fff4e2', 2.8); sun.position.copy(at).add(new V(-0.9, 1.4, 0.8).multiplyScalar(2)); sun.target.position.copy(at);
+  Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.05, far: 10 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -4e-4; sun.shadow.normalBias = 0.02;
+  scene.add(sun, sun.target, new THREE.HemisphereLight('#fff8ee', '#6f665c', 0.3));
+  if (look.back) scene.background = new THREE.Color(look.back);
+  const cam = new THREE.PerspectiveCamera(22, w / h, 0.01, 50), dir = new V(...(look.dir || [-0.5, 0.3, 1])).normalize();
+  cam.position.copy(at).addScaledVector(dir, size * (look.zoom || 1) / 2 / Math.tan(11 * Math.PI / 180)); cam.lookAt(at); r.render(scene, cam);
+  return { url: r.domElement.toDataURL(look.back ? 'image/jpeg' : 'image/png', 0.88), tris: Math.round(tris), meshes: d.meshes.length, units: d.units.length };
+};
+window.ready = 1;
+</script>

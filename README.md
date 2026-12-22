@@ -1,0 +1,56 @@
+# Drakey Showroom, the app
+
+The iPhone app for [Drakey3DPrints' 3D showroom](https://print-showcase.drakey.co.uk): React Native, with Expo SDK 58, and Apple's RealityKit for the 3D. The app is for looking at a model in 3D where it
+might stand - a desk, a shelf, your own room - at its real size, then buying it on Etsy.
+
+© Drakey3DPrints. All rights reserved: the code is here to be read and built, not reused. The models aren't in this repo, and they're for
+looking at in the app and on the site, not for printing or passing on.
+
+- `src/app` - the screens. Three tabs, `(browse)`, `(saved)` (Collection: what you own, your wish list, designs in progress) and
+  `(search)`, each opening models inside itself so the tab bar stays. Over the tabs: `details/[slug]` (words, reviews and the
+  real building), `photos/[slug]`, `view/[slug]` (your own room), `concept/[key]` (a private design), `about`.
+- `src/components/together-screen.tsx` - several models side by side at one scale. `src/lib/towers.ts` ranks the real buildings
+  and picks what's worth standing next to what. The scale someone collects at is in `src/lib/prefs.tsx`.
+- `src/components/design-screen.tsx`, `src/lib/designs.ts` - a private design (`/concept/<key>` on the site): comments pinned on the
+  model, through the site's own `/api/comments`, and what's changed. Opens from its link pasted into Collection > In Progress,
+  or `drakeyshowroom://concept/<key>`. It's read with the site's own code (`src/lib/app-feed.js`).
+- `src/components/model-screen.tsx` - the model page on iPhone and iPad: the 3D (`stage.tsx`) with Size, Colour, Place and
+  Next to under it (`options.tsx`). Android has its own, `model-screen.android.tsx`, and shows the website's 3D view
+  (`site-view.tsx`, `src/lib/page.ts`), with AR in Chrome.
+- `modules/drakey-3d` - the 3D and AR on iPhone and iPad, with Apple's RealityKit (Swift). Needs iOS 18.
+  `StageView.swift` is the view: lights, camera, touch, and where things stand, following the website's `src/viewer.js`.
+  `PlaceFile.swift` reads the rooms and everyday objects. `ModelFile.swift` fetches the website's own model files, unlocks each with a key the site
+  gives out, and `DrakeyMesh.cpp` decodes them and works out the shading.
+- `scripts/places/export.py` - makes those rooms and objects from the website's (`src/rooms.js`, `src/props.js`). Run it again
+  when they change.
+- `scripts/site.mjs` - brings over what's shared with the website, which has a private repo of its own: the starting list of models
+  (`assets/catalog.json`), the code that reads a model (`src/lib/app-feed.js`) and the page behind Drawings (`assets/drawings.json`, from
+  `scripts/drawings/page.js`). Run `npm run site` with that repo beside this one, before a release or when any of those change.
+- `src/components/explore.tsx` - the Explore tab: drawings, measure, lines, take apart, how it prints, the real one (Apple's 3D map)
+  and instructions. Measuring and the rest are drawn by the native view (`StageView.swift`, "the closer looks").
+- `src/lib/catalog.tsx` - the list of models. It starts from `assets/catalog.json`, then uses the site's `/app.json` if there is
+  one. The names of the current 3D files come from the site's `/live.json`, so an updated model shows without an app update.
+- `plugins/release.js` - build number, and Android signing from the environment.
+
+`ios/` and `android/` are generated (`npx expo prebuild`) and not in git: change `app.json` or a plugin instead.
+
+## Looks
+Follow Apple's Human Interface Guidelines on iPhone and iPad: system colours (light and dark), SF Symbols, large titles,
+the 3D first with its choices in reach of a thumb, the tab bar always there, text that follows the phone's text size, 44 pt touch targets. Android keeps the shop's dark look.
+Colours are in `src/lib/theme.ts`, text styles and buttons in `src/components/ui.tsx`.
+
+## Releases
+`.github/workflows/release.yml` runs when the app changes on `main`, or from Actions > Phone apps, and sends the iPhone app to
+TestFlight. Android is off for now: `[android]` in the commit message builds a signed `.aab` / `.apk`. The build number is the run
+number plus 6; the version is in `app.json`. iPhone builds use Xcode 27 (Apple wants the iOS 27 SDK from April 2027).
+
+Two tests, each started by a push to its branch. Neither has a camera, so your own room needs a real phone:
+- `stage.yml` (branch `stage`): the 3D file reader, then just the iPhone's 3D view, photographed in every place
+  (`modules/drakey-3d/test/look`). `[phone]` in the commit message checks the camera code compiles too.
+- `look.yml` (branch `look`): the app on a simulated iPhone with a picture of every screen; `[explore]` in the commit message
+  does just a model's page and its Explore tab, `[dark]` adds dark mode. The built app is kept, so a change to the screens alone is quick.
+
+This repo is public, so anyone can see a run's log and download its pictures: never point a test at a private design.
+The signing keys are GitHub secrets, which logs and other people's copies of the repo don't get. Keep them out of the files.
+
+Local work needs Node 22: `npm ci`, then `npm run typecheck` and `npx expo-doctor`.

@@ -1,0 +1,21 @@
+# Just a model's page and its closer looks ([explore] in the commit message), then five at random.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- tapOn: "Search"
+- tapOn: "Buildings, cities, countries"
+- tapOn: { text: "Continue", optional: true }
+- inputText: "chrysler"
+- waitForAnimationToEnd: { timeout: 5000 }
+- tapOn: { text: "Chrysler Building.*", index: 0 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 30000 }
+- takeScreenshot: ${LOOK}-30-model
+- runFlow: { file: explore.yaml }
+- tapOn: { text: "Browse", optional: true }
+- scrollUntilVisible: { element: "Five at Random, Side by Side", timeout: 40000, optional: true }
+- tapOn: { text: "Five at Random, Side by Side", optional: true }
+- extendedWaitUntil: { visible: "Models", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 30000 }
+- takeScreenshot: ${LOOK}-42-five

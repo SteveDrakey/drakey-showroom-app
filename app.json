@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "Drakey Showroom",
+    "slug": "drakey-showroom",
+    "version": "2.0.0",
+    "scheme": "drakeyshowroom",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "uk.co.drakey.showroom",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "To show a model in your room at its real size.",
+        "NSPhotoLibraryAddUsageDescription": "To save a picture of your models, when you ask it to.",
+        "UIViewControllerBasedStatusBarAppearance": true
+      }
+    },
+    "android": {
+      "package": "uk.co.drakey.showroom",
+      "adaptiveIcon": {
+        "backgroundColor": "#15171A",
+        "foregroundImage": "./assets/adaptive.png"
+      },
+      "predictiveBackGestureEnabled": true,
+      "userInterfaceStyle": "dark",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/release.js",
+      "expo-font",
+      "expo-localization",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "18.0"
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          },
+          "android": {
+            "backgroundColor": "#111214",
+            "image": "./assets/splash.png",
+            "imageWidth": 120
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

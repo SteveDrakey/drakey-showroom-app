@@ -1,0 +1,73 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { GlassButton } from '@/components/glass';
+import { Models, Places, Scales, Segments, swap, Things } from '@/components/options';
+import { Split } from '@/components/split';
+import { Stage } from '@/components/stage';
+import { useCatalog, type Item } from '@/lib/catalog';
+import { anyFive, atScale, tallAt, useGroupScale } from '@/lib/choice';
+import { MOST, usePrefs } from '@/lib/prefs';
+import { sharePicture } from '@/lib/share';
+import { roomSupported, type StageRef } from '@/modules/drakey-3d';
+
+import { Picker } from './picker';
+import { Empty, Txt } from './ui';
+
+/** Several models side by side, at one scale so they're in proportion. these: which ones. mine: the ones they own. */
+export default function TogetherScreen() {
+  const { these, mine } = useLocalSearchParams<{ these: string; mine?: string }>();
+  const { bySlug } = useCatalog();
+  const items = (these ?? '').split(',').flatMap(s => bySlug.get(s) ?? []);
+  if (!items.length) return <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="No Models to Show" text="They may have been taken out of the shop." />;
+  return <Together all={items} mine={!!mine} />;
+}
+
+function Together({ all, mine }: { all: Item[]; mine: boolean }) {
+  const router = useRouter();
+  const { bySlug, items: every } = useCatalog();
+  const { owned, len } = usePrefs();
+  const [these, setThese] = useState(all);
+  const [adding, setAdding] = useState(false);
+  const [at, setAt] = useState<number | null>(null);
+  const [on, setOn] = useState(() => all.slice(0, MOST).map(i => i.slug));
+  const [tab, setTab] = useState(0);
+  const [dark, setDark] = useState(false);
+  const [mixed, setMixed] = useState(mine && owned.some(o => o.size));   // their shelf stands as they own it
+  const view = useRef<StageRef>(null);
+  const items = on.flatMap(s => bySlug.get(s) ?? []), own = useGroupScale(all), scale = at ?? own, ratio = mixed ? null : scale;
+  const some = these.length > on.length && these.length > MOST;
+  const odd = ratio ? items.filter(i => !atScale(i, ratio)) : [];   // nobody's written down how big the real one is
+  // the last one stays: an empty shelf isn't worth looking at
+  const toggle = (slug: string) => { const next = swap(on, slug); if (next.length) setOn(next); };
+  const add = (item: Item) => { if (!these.some(i => i.slug === item.slug)) setThese([item, ...these]); toggle(item.slug); };
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : 'Side by Side', headerTransparent: true, fullScreenGestureEnabled: false }} />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button icon="dice" accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />
+        <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />
+      </Stack.Toolbar>
+      <Split stage={
+        <Stage ref={view} items={items} on={these} dark={dark} ratio={ratio} mine={mine}>
+          <View pointerEvents="box-none" style={styles.over}>
+            <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
+            {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room"
+              onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: on[0], with: on.slice(1).join(), at: ratio ?? '', mine: mine ? '1' : '' } })} />}
+          </View>
+        </Stage>
+      }>
+        <Segments names={['Models', 'Scale', 'Place', 'Next to']} at={tab} onPick={setTab} />
+        {tab === 0 ? <Models items={these} on={on} onToggle={toggle} onMore={() => setAdding(true)} /> : tab === 1 ? <Scales at={scale} mixed={mixed} onPick={n => { setMixed(false); setAt(n); }} onMixed={() => setMixed(true)} mine={mine && owned.some(o => o.size)} tall={n => len(Math.max(...items.map(i => tallAt(i, n))))} />
+          : tab === 2 ? <Places items={these} /> : <Things items={these} />}
+        {odd.length > 0 && <Txt type="footnote" dim>{`Not to scale: ${odd.map(i => i.name).join(', ')}`}</Txt>}
+        {tab === 1 && !mixed && <Txt type="footnote" dim>How tall the tallest of these stands at each scale.</Txt>}
+        {tab === 0 && some && <Txt type="footnote" dim>{`Showing ${on.length} of ${these.length}. Tap one to swap it in.`}</Txt>}
+      </Split>
+      <Picker open={adding} title="Side by Side" note={`Up to ${MOST} at once, all at the same scale.`} on={on} onToggle={add} onClose={() => setAdding(false)} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({ over: { position: 'absolute', right: 16, bottom: 36, flexDirection: 'row', gap: 10 } });

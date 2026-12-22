@@ -1,0 +1,108 @@
+# Everything after the first screen is optional: a button that isn't there is a warning in the log, and the rest still gets its picture.
+# Taps through the app and takes a picture of each screen. LOOK names the pictures.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: ${LOOK}-01-browse
+- scrollUntilVisible: { element: "Tallest Buildings, see all .*", timeout: 20000, centerElement: true, optional: true }
+- takeScreenshot: ${LOOK}-02-browse-down
+- tapOn: { text: "Tallest Buildings, see all .*", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-03-tallest
+
+# side by side, at one scale
+- tapOn: { text: "Stand the 5 Tallest Side by Side", optional: true }
+- extendedWaitUntil: { visible: "In Your Room|Scale", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 30000 }
+- takeScreenshot: ${LOOK}-04-side-by-side
+- tapOn: { text: "Scale", optional: true }
+- tapOn: { text: "1:2000.*", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-05-scale
+- tapOn: { text: "Models", optional: true }
+- tapOn: { text: "More", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-05-more
+- tapOn: { text: "Done", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- tapOn: { text: "Back|Tallest Buildings", optional: true }
+
+# a model
+- tapOn: { text: "Jeddah Tower.*", index: 0, optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 30000 }
+- takeScreenshot: ${LOOK}-06-model
+- tapOn: { text: "Colour", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-07-colour
+- tapOn: { text: "Place", optional: true }
+- tapOn: { text: "Mantelpiece", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-08-place
+- tapOn: { text: "Next to", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-09-next-to
+- tapOn: { text: "Burj Khalifa.*", optional: true }
+- waitForAnimationToEnd: { timeout: 20000 }
+- swipe: { start: "35%, 35%", end: "60%, 33%" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-10-next-to-a-rival
+- tapOn: { text: "Turn room lights off", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-11-dark
+- tapOn: { text: "Views", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-12-views
+- tapOn: { text: "Top, Close Up", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Own it or want it", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-13-own
+- tapOn: { text: "I Own It.*", optional: true }
+- tapOn: { text: "Photos, .*", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-14-photos
+- tapOn: { text: "Close", optional: true }
+- tapOn: { text: "Jeddah Tower, Jeddah, rated.*", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-15-details
+- tapOn: { text: "Close", optional: true }
+
+- runFlow: { file: explore.yaml }
+
+# the collection
+- tapOn: { text: "Collection", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-16-collection
+- tapOn: { text: "Add Models I Own", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Burj Khalifa.*", optional: true }
+- tapOn: { text: "Shanghai Tower.*", optional: true }
+- takeScreenshot: ${LOOK}-16-tick
+- tapOn: { text: "Done", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-16-owned
+- tapOn: { text: "See My Shelf in 3D", optional: true }
+- extendedWaitUntil: { visible: "In Your Room|Scale", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 30000 }
+- takeScreenshot: ${LOOK}-16-shelf
+- tapOn: { text: "Back|Collection", optional: true }
+- tapOn: { text: "Wish List", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-17-wish-list
+- tapOn: { text: "In Progress", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-18-in-progress
+
+
+# last: typing takes over the tab bar
+- tapOn: { text: "Search", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-24-search
+- tapOn: { text: "Buildings, cities, countries", optional: true }
+- tapOn: { text: "Continue", optional: true }
+- inputText: "london"
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-25-search-london

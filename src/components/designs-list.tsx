@@ -1,0 +1,54 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useState } from 'react';
+import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { keyIn, useDesigns } from '@/lib/designs';
+import { C } from '@/lib/theme';
+
+import { Button, LINKS, Txt } from './ui';
+
+/** Private designs, opened with the link we send. */
+export function DesignsList() {
+  const router = useRouter();
+  const { list, reload, forget } = useDesigns();
+  const [link, setLink] = useState('');
+  const [wrong, setWrong] = useState(false);
+  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  const open = () => {
+    const key = keyIn(link);
+    setWrong(!key);
+    if (key) { setLink(''); Keyboard.dismiss();   // or it's back up over the list afterwards
+      router.push({ pathname: '/concept/[key]', params: { key } }); }
+  };
+  return (
+    <View style={{ gap: 20 }}>
+      <View style={{ gap: 10 }}>
+        <Txt dim>Having something made? Paste the private link we sent you to see it in 3D, stand it in your room and tell us what to change.</Txt>
+        <TextInput value={link} onChangeText={t => { setLink(t); setWrong(false); }} onSubmitEditing={open} returnKeyType="go" autoCapitalize="none" autoCorrect={false} keyboardType="url" clearButtonMode="while-editing"
+          accessibilityLabel="Your private link" placeholder="Paste your private link" placeholderTextColor={C.dim} style={styles.input} />
+        {wrong && <Txt type="footnote" accessibilityLiveRegion="polite" style={{ color: '#e5484d' }}>That isn’t one of our private links. They have /concept/ in them.</Txt>}
+        <Button label="Open Design" onPress={open} />
+      </View>
+      {list.map(d => (
+        <Pressable key={d.key} accessibilityRole="link" accessibilityLabel={[d.name, d.news].filter(Boolean).join(', ')} accessibilityHint="Press and hold to take it off this list"
+          onPress={() => router.push({ pathname: '/concept/[key]', params: { key: d.key } })}
+          onLongPress={() => Alert.alert(`Take ${d.name} off your list?`, 'The design stays where it is. You can open it again with its link.', [{ text: 'Keep', style: 'cancel' }, { text: 'Take Off', style: 'destructive', onPress: () => void forget(d.key) }])}
+          style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+          <Image source={d.image} style={styles.picture} contentFit="cover" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt type="headline">{d.name}</Txt>
+            <Txt type="subheadline" dim={!d.news} bold={!!d.news} style={d.news ? { color: C.tint } : undefined}>{d.news || 'Nothing new since you looked'}</Txt>
+          </View>
+          <SymbolView name={LINKS.next} size={14} tintColor={C.dim} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  input: { backgroundColor: C.soft, color: C.text, borderRadius: 16, borderCurve: 'continuous', padding: 14, fontSize: 17 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 }, picture: { width: 76, height: 76, borderRadius: 16, backgroundColor: C.soft },
+});

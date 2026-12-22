@@ -1,0 +1,12 @@
+{
+  "platforms": [
+    "apple"
+  ],
+  "apple": {
+    "modules": [
+      "Drakey3DModule",
+      "DrakeySegmentsModule",
+      "DrakeyMapModule"
+    ]
+  }
+}

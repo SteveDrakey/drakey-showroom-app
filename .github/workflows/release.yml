@@ -1,0 +1,111 @@
+name: Phone apps
+# iOS -> TestFlight, Android -> a signed .aab kept with the run (not sent to Google Play yet).
+# Runs when the app changes on main, or by hand (Actions > Phone apps > Run workflow). See README.md.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', '.maestro/**', 'modules/drakey-3d/test/**', 'scripts/**', '.github/workflows/stage.yml', '.github/workflows/look.yml']
+  workflow_dispatch:
+    inputs:
+      testflight: { description: Upload the iPhone app to TestFlight, type: boolean, default: true }
+permissions: { contents: read }
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use the iOS 27 SDK (Apple wants it from April 2027)
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app && xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Make the Xcode project
+        run: BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 6)) npx expo prebuild --platform ios     # builds 1 to 6 came from another repo
+      - name: Signing
+        env:
+          P12: ${{ secrets.IOS_DIST_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          kc="$RUNNER_TEMP/build.keychain-db"; pw="$(uuidgen)"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          echo "$P12" | base64 -D > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -k "$kc" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" login.keychain-db
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; echo "$PROFILE" | base64 -D > "$d/drakey.mobileprovision"
+          done
+          printf '%s' "$KEY" > "$RUNNER_TEMP/asc.p8"
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/build.log" | grep -E "error:|ARCHIVE" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Export and upload
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          DEST: ${{ (github.event_name == 'push' || inputs.testflight) && 'upload' || 'export' }}
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<X
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>$DEST</string>
+            <key>teamID</key><string>C9WUS469R7</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>uk.co.drakey.showroom</key><string>Drakey Showroom App Store</string></dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          X
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/out" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+      - name: Remove keys
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/dist.p12"
+          security delete-keychain "$RUNNER_TEMP/build.keychain-db" || true
+
+  # iPhone only for now: put [android] in the commit message to build this
+  android:
+    if: ${{ contains(github.event.head_commit.message, '[android]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - name: Build
+        env:
+          B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          export ANDROID_KEYSTORE="$RUNNER_TEMP/upload.keystore"
+          export BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 6))
+          npx expo prebuild --platform android --no-install
+          cd android && chmod +x gradlew && ./gradlew --no-daemon bundleRelease assembleRelease
+          rm -f "$RUNNER_TEMP/upload.keystore"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/*.apk
+          retention-days: 30

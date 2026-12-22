@@ -1,0 +1,110 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+
+import { usePrefs } from '@/lib/prefs';
+import { C } from '@/lib/theme';
+
+export type Symbol = SymbolViewProps['name'];
+
+// Apple's text styles at the standard size. The ramp makes each grow the way iOS grows it for larger text.
+const TYPE = {
+  title1: { fontSize: 28, lineHeight: 34 }, title2: { fontSize: 22, lineHeight: 28 }, title3: { fontSize: 20, lineHeight: 25 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' }, body: { fontSize: 17, lineHeight: 22 }, subheadline: { fontSize: 15, lineHeight: 20 },
+  footnote: { fontSize: 13, lineHeight: 18 }, caption1: { fontSize: 12, lineHeight: 16 },
+} as const;
+
+export function Txt({ type = 'body', bold, dim, style, ...rest }: TextProps & { type?: keyof typeof TYPE; bold?: boolean; dim?: boolean }) {
+  return <Text dynamicTypeRamp={type} {...rest} style={[TYPE[type], { color: dim ? C.dim : C.text }, bold && styles.bold, style]} />;
+}
+
+export function Button({ label, symbol, onPress, prominent, style }: { label: string; symbol?: Symbol; onPress: () => void; prominent?: boolean; style?: StyleProp<ViewStyle> }) {
+  const color = prominent ? C.onFill : C.tint;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={{ color: '#ffffff30' }}
+      style={({ pressed }) => [styles.button, { backgroundColor: prominent ? C.fill : C.soft }, pressed && styles.pressed, style]}>
+      {symbol && <SymbolView name={symbol} size={20} tintColor={color} />}
+      <Txt type="headline" style={[styles.label, { color }]}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+/** One of a set of choices. The picked one is outlined as well as coloured, so it doesn't rely on colour. */
+export function Choice({ label, on, onPress, before }: { label: string; on: boolean; onPress: () => void; before?: ReactNode }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
+      style={({ pressed }) => [styles.choice, { borderColor: on ? C.tint : 'transparent' }, pressed && styles.pressed]}>
+      {before}
+      <Txt type="subheadline" bold={on}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+export function Heart({ slug, name, style }: { slug: string; name: string; style?: StyleProp<ViewStyle> }) {
+  const { isSaved, toggle } = usePrefs();
+  const on = isSaved(slug);
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${on ? 'Remove' : 'Save'} ${name}`}
+      onPress={() => toggle(slug)} style={({ pressed }) => [styles.heart, pressed && styles.pressed, style]}>
+      <View style={styles.heartDisc}>
+        <SymbolView name={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} size={18} tintColor="#ffffff" />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Nothing to show here: a symbol, what's going on, and what to do about it. */
+export function Empty({ symbol, title, text, action, onAction }: { symbol: Symbol; title: string; text: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.empty}>
+      <SymbolView name={symbol} size={52} tintColor={C.dim} />
+      <Txt type="title2" bold style={styles.centre} accessibilityRole="header">{title}</Txt>
+      <Txt type="subheadline" dim style={styles.centre}>{text}</Txt>
+      {action && onAction && <Button label={action} onPress={onAction} style={{ marginTop: 12 }} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bold: { fontWeight: '600' }, centre: { textAlign: 'center' }, pressed: { opacity: 0.6 },
+  button: { minHeight: 50, borderRadius: 25, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  label: { textAlign: 'center', flexShrink: 1 },
+  choice: { minHeight: 44, flexDirection: 'row', gap: 8, borderRadius: 22, borderWidth: 2, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', backgroundColor: C.soft },
+  heart: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  heartDisc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,.65)' },
+  section: { gap: 8 }, sectionLabel: { paddingHorizontal: 16 }, box: { backgroundColor: C.card, borderRadius: 22, overflow: 'hidden' },
+  row: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 12, minHeight: 50, alignItems: 'center' },
+  rule: { position: 'absolute', left: 16, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: C.line },
+  empty: { flexGrow: 1, minHeight: 360, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 32 },
+});
+
+export function Offline({ onRetry }: { onRetry: () => void }) {
+  return <Empty symbol={{ ios: 'wifi.slash', android: 'wifi_off' }} title="No connection"
+    text="The 3D models load from the internet. Check your signal or Wi-Fi, then try again." action="Try again" onAction={onRetry} />;
+}
+
+export const LINKS: Record<'out' | 'next', Symbol> = {
+  out: { ios: 'arrow.up.right', android: 'open_in_new' }, next: { ios: 'chevron.right', android: 'chevron_right' },
+};
+
+/** iOS's inset grouped list: a heading, rounded rows, and a note underneath. */
+export function Section({ title, note, children }: { title?: string; note?: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      {title && <Txt type="headline" style={styles.sectionLabel} accessibilityRole="header">{title}</Txt>}
+      <View style={styles.box}>{children}</View>
+      {note && <Txt type="footnote" dim style={styles.sectionLabel}>{note}</Txt>}
+    </View>
+  );
+}
+
+export function Row({ label, detail, symbol = LINKS.next, last, onPress }: { label: string; detail?: string; symbol?: Symbol; last?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.soft }]}>
+      <Txt style={{ flex: 1 }}>{label}</Txt>
+      {detail && <Txt dim>{detail}</Txt>}
+      <SymbolView name={symbol} size={14} tintColor={C.dim} />
+      {!last && <View style={styles.rule} />}
+    </Pressable>
+  );
+}

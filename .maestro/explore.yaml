@@ -1,0 +1,47 @@
+# The closer looks on a model's page: from the Chrysler Building's page, all of Explore, then five at random.
+appId: uk.co.drakey.showroom
+---
+- tapOn: { text: "Explore", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-31-explore
+- tapOn: { text: "Measure", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-32-measure
+- tapOn: { text: "Lines", optional: true }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: ${LOOK}-33-lines
+# the slider up the tower's right-hand side
+- swipe: { start: "94%, 36%", end: "94%, 18%", duration: 900 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-34-up-the-tower
+- tapOn: { text: "Measure", optional: true }
+- tapOn: { text: "Lines", optional: true }
+- tapOn: { text: "How It Prints", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-35-how-it-prints
+- tapOn: { text: "How It Prints", optional: true }
+- tapOn: { text: "The Real One", optional: true }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-36-real
+- tapOn: { text: "Look around from the street", optional: true }
+- waitForAnimationToEnd: { timeout: 12000 }
+- takeScreenshot: ${LOOK}-37-street
+- tapOn: { text: "Done|Close|Dismiss", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Close", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Drawings", index: 0, optional: true }
+- waitForAnimationToEnd: { timeout: 25000 }
+- takeScreenshot: ${LOOK}-38-drawings
+- swipe: { start: "50%, 75%", end: "50%, 25%" }
+- waitForAnimationToEnd: { timeout: 12000 }
+- takeScreenshot: ${LOOK}-39-drawings-next
+- tapOn: { text: "Share, print or save it", optional: true }
+- waitForAnimationToEnd: { timeout: 12000 }
+- takeScreenshot: ${LOOK}-40-drawings-share
+# Apple's share sheet has no Close button: pull it down
+- swipe: { start: "50%, 62%", end: "50%, 97%", duration: 300 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-41-drawings-after
+- tapOn: { text: "Close", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }

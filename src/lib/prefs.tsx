@@ -1,0 +1,87 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
+import { getLocales } from 'expo-localization';
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+/** The most models that stand side by side. */
+export const MOST = 5;
+
+type Unit = 'cm' | 'in';
+type Value = { owned: Own[]; isOwned: (slug: string) => boolean; own: (slug: string, as: Pick | null) => void; scale: number | null; setScale: (n: number | null) => void; saved: string[]; isSaved: (slug: string) => boolean; toggle: (slug: string) => void; picks: Record<string, Pick>; pick: (slug: string, p: Pick) => void; unit: Unit; setUnit: (u: Unit) => void; place: string; setPlace: (id: string) => void; things: string[]; setThings: (ids: string[]) => void; len: (cm: number) => string };
+const Ctx = createContext<Value | null>(null);
+
+// what the phone is set to measure in, until they pick
+const guess = (): Unit => (getLocales()[0]?.measurementSystem === 'us' ? 'in' : 'cm');
+
+/** What's been picked for a model, shared by its page and your room. */
+export type Pick = { size?: string; colour?: string; place?: string; beside?: string[] };
+/** One that's already on their shelf, as they have it. */
+export type Own = { slug: string; size?: string; colour?: string };
+
+export function PrefsProvider({ children }: { children: ReactNode }) {
+  const [saved, setSaved] = useState<string[]>([]);
+  const [owned, setOwned] = useState<Own[]>([]);
+  // the scale they collect at: models open at it, and stand together at it
+  const [scale, setScaleState] = useState<number | null>(null);
+  const [picks, setPicks] = useState<Record<string, Pick>>({});
+  const [place, setPlaceState] = useState('office');
+  const [things, setThings] = useState(['can']);
+  const [unit, setUnitState] = useState<Unit>(guess);
+
+  useEffect(() => {
+    // whatever's been tapped before these arrive stays
+    AsyncStorage.getItem('saved').then(s => { if (s) setSaved(old => [...new Set([...old, ...JSON.parse(s) as string[]])]); }).catch(() => {});
+    AsyncStorage.getItem('owned').then(s => { if (s) setOwned(old => [...old, ...(JSON.parse(s) as Own[]).filter(o => !old.some(x => x.slug === o.slug))]); }).catch(() => {});
+    AsyncStorage.getItem('picks').then(s => { if (s) setPicks(old => ({ ...JSON.parse(s), ...old })); }).catch(() => {});
+    AsyncStorage.getItem('scale').then(s => { if (Number(s)) setScaleState(Number(s)); }).catch(() => {});
+    AsyncStorage.getItem('place').then(p => { if (p) setPlaceState(p); }).catch(() => {});
+    AsyncStorage.getItem('unit').then(u => { if (u === 'cm' || u === 'in') setUnitState(u); }).catch(() => {});
+  }, []);
+
+  const toggle = useCallback((slug: string) => {
+    void Haptics.selectionAsync().catch(() => {});
+    setSaved(old => {
+      const next = old.includes(slug) ? old.filter(s => s !== slug) : [slug, ...old];
+      void AsyncStorage.setItem('saved', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  /** Puts one on their shelf, in a size and colour, or takes it off with null. What they own they needn't wish for. */
+  const own = useCallback((slug: string, as: Pick | null) => {
+    void Haptics.selectionAsync().catch(() => {});
+    if (as) setSaved(old => {
+      if (!old.includes(slug)) return old;
+      const next = old.filter(s => s !== slug);
+      void AsyncStorage.setItem('saved', JSON.stringify(next));
+      return next;
+    });
+    setOwned(old => {
+      const mine = as && { slug, size: as.size, colour: as.colour };
+      const next = !mine ? old.filter(o => o.slug !== slug) : old.some(o => o.slug === slug) ? old.map(o => (o.slug === slug ? mine : o)) : [mine, ...old];
+      void AsyncStorage.setItem('owned', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const setScale = useCallback((n: number | null) => { setScaleState(n); void AsyncStorage.setItem('scale', String(n ?? '')); }, []);
+  const pick = useCallback((slug: string, p: Pick) => setPicks(old => {
+    const next = { ...old, [slug]: { ...old[slug], ...p } };
+    void AsyncStorage.setItem('picks', JSON.stringify(next));
+    return next;
+  }), []);
+  const setUnit = useCallback((u: Unit) => { setUnitState(u); void AsyncStorage.setItem('unit', u); }, []);
+
+  const setPlace = useCallback((id: string) => { setPlaceState(id); void AsyncStorage.setItem('place', id); }, []);
+
+  const value = useMemo(() => ({
+    owned, isOwned: (s: string) => owned.some(o => o.slug === s), own, scale, setScale,
+    saved, isSaved: (s: string) => saved.includes(s), toggle, picks, pick, unit, setUnit, place, setPlace, things, setThings,
+    len: (cm: number) => (unit === 'cm' ? `${+cm.toFixed(1)} cm` : `${+(cm / 2.54).toFixed(1)} in`),
+  }), [owned, own, scale, setScale, saved, toggle, picks, pick, unit, setUnit, place, setPlace, things]);
+  return <Ctx value={value}>{children}</Ctx>;
+}
+
+export function usePrefs() {
+  const v = use(Ctx);
+  if (!v) throw new Error('usePrefs needs PrefsProvider');
+  return v;
+}

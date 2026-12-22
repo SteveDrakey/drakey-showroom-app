@@ -1,0 +1,34 @@
+import Constants from 'expo-constants';
+import { Stack, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { Linking, Platform, ScrollView } from 'react-native';
+
+import { LINKS, Row, Section } from '@/components/ui';
+import { SITE, useCatalog } from '@/lib/catalog';
+import { C } from '@/lib/theme';
+
+export default function About() {
+  const router = useRouter();
+  const { shop } = useCatalog();
+  const page = (path: string) => () => void WebBrowser.openBrowserAsync(`${SITE}/${path}`);
+  return (
+    <>
+      {Platform.OS === 'ios' && (
+        <Stack.Toolbar placement="left">
+          <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
+        </Stack.Toolbar>
+      )}
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.grouped }}
+        contentContainerStyle={{ padding: 16, gap: 28, maxWidth: 700, width: '100%', alignSelf: 'center' }}>
+        <Section note="Orders and payments go through our Etsy shop, never this app.">
+          <Row label="Drakey 3D Prints on Etsy" symbol={LINKS.out} onPress={() => void Linking.openURL(shop)} />
+          <Row label="About us and questions" onPress={page('about')} last />
+        </Section>
+        <Section note={`Building names describe what each model shows. We aren’t affiliated with or endorsed by any building’s owners or architects.\n\nThe term “Etsy” is a trademark of Etsy, Inc. This application uses the Etsy API but is not endorsed or certified by Etsy, Inc.\n\nVersion ${Constants.expoConfig?.version ?? ''}`}>
+          <Row label="Privacy" onPress={page('privacy')} />
+          <Row label="Terms" onPress={page('terms')} last />
+        </Section>
+      </ScrollView>
+    </>
+  );
+}

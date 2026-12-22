@@ -9,7 +9,9 @@ looking at in the app and on the site, not for printing or passing on.
 - `src/app` - the screens. Three tabs, `(browse)`, `(saved)` (Collection: what you own, your wish list, designs in progress) and
   `(search)`, each opening models inside itself so the tab bar stays. Over the tabs: `details/[slug]` (words, reviews and the
   real building), `photos/[slug]`, `view/[slug]` (your own room), `concept/[key]` (a private design), `about`.
-- `src/components/together-screen.tsx` - several models side by side at one scale. `src/lib/towers.ts` ranks the real buildings
+- `src/app/(tabs)/(saved)/saved.tsx` - Collection: the models they own, standing in 3D (`my-shelf.tsx`) in the size and colour they have
+  (`mine.tsx`), sets to finish (`goals.tsx`), and a wish list to send. It's all kept on the phone and goes in its backup.
+- `src/components/together-screen.tsx` - several models side by side at one scale, or up to ten of their own in two rows. `src/lib/towers.ts` ranks the real buildings
   and picks what's worth standing next to what. The scale someone collects at is in `src/lib/prefs.tsx`.
 - `src/components/design-screen.tsx`, `src/lib/designs.ts` - a private design (`/concept/<key>` on the site): comments pinned on the
   model, through the site's own `/api/comments`, and what's changed. Opens from its link pasted into Collection > In Progress,
@@ -26,6 +28,8 @@ looking at in the app and on the site, not for printing or passing on.
 - `scripts/site.mjs` - brings over what's shared with the website, which has a private repo of its own: the starting list of models
   (`assets/catalog.json`), the code that reads a model (`src/lib/app-feed.js`) and the page behind Drawings (`assets/drawings.json`, from
   `scripts/drawings/page.js`). Run `npm run site` with that repo beside this one, before a release or when any of those change.
+- `scripts/also.mjs` - "People who bought this also bought": turns the shop's own order counts into a list for each model
+  (`assets/also.json`, `npm run also`). Only pairs that two or more people bought, and only the order they come in, never the numbers.
 - `src/components/explore.tsx` - the Explore tab: drawings, measure, lines, take apart, how it prints, the real one (Apple's 3D map)
   and instructions. Measuring and the rest are drawn by the native view (`StageView.swift`, "the closer looks").
 - `src/lib/catalog.tsx` - the list of models. It starts from `assets/catalog.json`, then uses the site's `/app.json` if there is
@@ -44,11 +48,12 @@ Colours are in `src/lib/theme.ts`, text styles and buttons in `src/components/ui
 TestFlight. Android is off for now: `[android]` in the commit message builds a signed `.aab` / `.apk`. The build number is the run
 number plus 6; the version is in `app.json`. iPhone builds use Xcode 27 (Apple wants the iOS 27 SDK from April 2027).
 
-Two tests, each started by a push to its branch. Neither has a camera, so your own room needs a real phone:
+Three runs, each started by a push to its branch. None has a camera, so your own room needs a real phone:
 - `stage.yml` (branch `stage`): the 3D file reader, then just the iPhone's 3D view, photographed in every place
-  (`modules/drakey-3d/test/look`). `[phone]` in the commit message checks the camera code compiles too.
+  (`modules/drakey-3d/test/look`). `[shelf]` does only the full shelves, `[closer]` the closer looks. `[phone]` in the commit message checks the camera code compiles too.
 - `look.yml` (branch `look`): the app on a simulated iPhone with a picture of every screen; `[explore]` in the commit message
   does just a model's page and its Explore tab, `[dark]` adds dark mode. The built app is kept, so a change to the screens alone is quick.
+- `store.yml` (branch `store`): the App Store's pictures, on a big iPhone and a big iPad. The words for its page are in `store/listing.json`.
 
 This repo is public, so anyone can see a run's log and download its pictures: never point a test at a private design.
 The signing keys are GitHub secrets, which logs and other people's copies of the repo don't get. Keep them out of the files.

@@ -1,0 +1,6 @@
+appId: uk.co.drakey.showroom
+---
+- openLink: "drakeyshowroom://${LINK}"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy|Next to", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 40000 }

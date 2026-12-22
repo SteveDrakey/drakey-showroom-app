@@ -1,0 +1,53 @@
+name: Phone apps - store
+# Takes the App Store's pictures (.maestro/store.yaml) on a big iPhone and a big iPad, the sizes Apple asks for.
+# Push to the branch store to run it. No keys, nothing is uploaded.
+on: { push: { branches: [store] } }
+permissions: { contents: read }
+concurrency: { group: store, cancel-in-progress: true }
+jobs:
+  pictures:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - uses: actions/cache/restore@v5
+        id: built
+        with:
+          path: DrakeyShowroom.app
+          key: look-27.2-${{ hashFiles('app.json', 'package-lock.json', 'plugins/**', 'modules/drakey-3d/ios/**', 'modules/drakey-3d/*.json') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform ios
+          xcodebuild build -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > build.log || { grep -E "(error|fatal error):" build.log | sort -u | awk 'NR<40'; tail -15 build.log; exit 1; }
+          mv dd/Build/Products/Release-iphonesimulator/DrakeyShowroom.app .
+      - uses: actions/cache/save@v5
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { path: DrakeyShowroom.app, key: "${{ steps.built.outputs.cache-primary-key }}" }
+      - name: Only the screens changed, so swap those in
+        if: steps.built.outputs.cache-hit == 'true'
+        run: npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js --bundle-output DrakeyShowroom.app/main.jsbundle --assets-dest DrakeyShowroom.app
+      - name: Pictures
+        env: { FLOW: store }
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          for kind in iphone ipad; do
+            [ $kind = ipad ] && want='iPad Pro 13-inch.*' || want='iPhone \d+ Pro Max'
+            ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py "$want") || { bad=1; continue; }
+            xcrun simctl bootstatus "$ID" -b
+            xcrun simctl ui "$ID" appearance light
+            xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ''
+            xcrun simctl install "$ID" DrakeyShowroom.app
+            bash .maestro/run.sh $kind --device "$ID" || bad=1
+            xcrun simctl shutdown "$ID"
+          done
+          exit ${bad:-0}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: store, path: shots, retention-days: 7 }

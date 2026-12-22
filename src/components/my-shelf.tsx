@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Item } from '@/lib/catalog';
@@ -18,10 +18,11 @@ export function MyShelf({ items, onOpen }: { items: Item[]; onOpen: () => void }
   const models = useNativeModels(some, { mine: true }), { place, things } = usePlace(some);
   const [state, setState] = useState<ViewState>('loading');
   // it's only there while this screen is, so there's never a second 3D view behind the one being used
-  const [here, setHere] = useState(false);
+  const [here, setHere] = useState(false), going = useRef<ReturnType<typeof setTimeout>>(undefined);
   useFocusEffect(useCallback(() => {
+    clearTimeout(going.current);
     setHere(true);
-    return () => { setTimeout(() => setHere(false), 500); };
+    return () => { going.current = setTimeout(() => setHere(false), 500); };   // once the next screen has slid over it
   }, []));
   const label = 'See My Shelf in 3D';
   if (!Drakey3DView || state === 'offline' || state === 'missing' || state === 'failed') return <Button prominent symbol={{ ios: 'square.grid.3x1.below.line.grid.1x2', android: 'compare' }} label={label} onPress={onOpen} />;

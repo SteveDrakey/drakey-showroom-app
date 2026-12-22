@@ -1,0 +1,34 @@
+# The App Store's pictures (.github/workflows/store.yml). Each page is opened by its link, so nothing depends on how far down a list it is.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: ${LOOK}-6-browse
+- tapOn: { text: "Collection" }
+- tapOn: { text: "Choose your scale" }
+- tapOn: { text: "1:2000" }
+- runFlow: { file: store-own.yaml, env: { SLUG: merdeka-118 } }
+- runFlow: { file: store-own.yaml, env: { SLUG: shanghai-tower } }
+- runFlow: { file: store-own.yaml, env: { SLUG: the-shard } }
+- runFlow: { file: store-own.yaml, env: { SLUG: one-wtc } }
+- runFlow: { file: store-own.yaml, env: { SLUG: ryugyong-hotel } }
+- runFlow: { file: store-own.yaml, env: { SLUG: the-gherkin } }
+- runFlow: { file: store-own.yaml, env: { SLUG: burj-khalifa } }
+- tapOn: { text: "Collection" }
+- extendedWaitUntil: { visible: "Sets to Finish|See My Shelf in 3D", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 30000 }
+- takeScreenshot: ${LOOK}-4-collection
+- tapOn: { text: "See My Shelf in 3D" }
+- extendedWaitUntil: { visible: "Next to", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 40000 }
+- takeScreenshot: ${LOOK}-3-shelf
+
+- runFlow: { file: store-open.yaml, env: { LINK: "together?these=jeddah-tower,burj-khalifa,merdeka-118,shanghai-tower,one-wtc" } }
+- takeScreenshot: ${LOOK}-2-side-by-side
+- runFlow: { file: store-open.yaml, env: { LINK: model/willis-tower-colour } }
+- takeScreenshot: ${LOOK}-1-model
+- runFlow: { file: store-open.yaml, env: { LINK: model/world-trade-center } }
+- tapOn: { text: "Turn room lights off" }
+- waitForAnimationToEnd: { timeout: 9000 }
+- takeScreenshot: ${LOOK}-5-lit

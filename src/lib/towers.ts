@@ -44,14 +44,14 @@ export function useTowers() {
       const rest = cards.filter(i => i.realHeight && !i.model.mount).sort((a, b) => near(a, item) - near(b, item));
       return [...new Set([...first, ...rest])].filter(i => !same(i, item) && !i.model.mount && atScale(i, 1000)).slice(0, 12);
     },
-    /** what people who bought this one also bought. Too few orders to say? Then its neighbours and nearest in height, and bought is false */
+    /** what people who bought this one also bought. Too few orders to say? Then its neighbours and the nearest in height or kind, and bought is false */
     also: (item: Item): { bought: boolean; items: Item[] } => {
       const real = boughtWith([item.slug, ...(item.variants ?? []).map(v => v.slug)]).flatMap(s => bySlug.get(s) ?? []);
       const them = [...new Set(real)].filter(i => i.card && !same(i, item));
       if (them.length > 1) return { bought: true, items: them };
       const rest = item.realHeight && !item.model.mount
         ? cards.filter(i => i.realHeight && !i.model.mount).sort((a, b) => near(a, item) - near(b, item))
-        : cards.filter(i => i.category === item.category);
+        : [...cards.filter(i => item.category !== 'Christmas' && i.category !== 'Christmas' && item.place?.city && i.place?.city === item.place.city), ...cards.filter(i => i.category === item.category)];
       return { bought: false, items: [...new Set([...them, ...rest])].filter(i => !same(i, item)).slice(0, 8) };
     },
     /** what would sit well with the ones they own: bought by people who have the same ones, then the same city or a similar height, sold at their scale */

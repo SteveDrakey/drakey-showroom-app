@@ -46,14 +46,12 @@ writeFileSync(process.argv[2], JSON.stringify([
   { name: '39-prints-wide', models: [m('st-peters-square', '')], place: 'living', plan: [2, 1, 2] },
   { name: '3a-apart', models: [m('st-peters-square', '')], place: 'living', apart: true },
   { name: '3b-apart-wall', models: [m('empire-state-wall', 'Iron Gray Metallic')], place: 'living', apart: true },
-  // one page slid over another, and back again: each as bright as the first, and still there (ONLY=4)
+  // one page slid over another, and back again: each as bright as the first, still there, and no flash on the way (ONLY=4; slides.mp4)
   { name: '40-page', models: [willis], place: 'office', page: 'push' },
   { name: '41-over-it', models: [esb], place: 'office', page: 'push' },
   { name: '42-over-that', models: [willis], place: 'living', page: 'push' },
   { name: '43-back', models: [], place: '', page: 'pop' },
   { name: '44-back-again', models: [], place: '', page: 'pop' },
-  { name: '45-sliding', models: [esb], place: 'living', page: 'push-slow' },
-  { name: '46-sliding-back', models: [], place: '', page: 'pop-slow' },
   { name: '47-after-the-camera', models: [esb], place: 'living', page: 'camera' },
   { name: '48-after-a-list', models: [], place: '', page: 'list' },
   { name: '49-changed-your-mind', models: [esb], place: 'living', page: 'cover' },

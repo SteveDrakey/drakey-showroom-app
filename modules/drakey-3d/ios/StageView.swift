@@ -409,7 +409,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       if stageIsCamera == true { stage.session.pause(); stage.session.delegate = nil }
       #endif
       stage.scene.anchors.removeAll()
-      stage.gestureRecognizers?.forEach(stage.removeGestureRecognizer)
+      for g in stage.gestureRecognizers ?? [] where !Self.theirs.contains(g) { stage.removeGestureRecognizer(g) }
       stage.removeFromSuperview()
     }
     stage = nil
@@ -419,6 +419,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// One 3D view does for every page, and another for the camera. They're handed from page to page and never let go of:
   /// when RealityKit loses one, whichever's on the screen goes dark, or stops drawing altogether (iOS 27; test/look, ONLY=4).
   private(set) static var views: [Bool: ARView] = [:]
+  /// the gestures RealityKit puts on them itself
+  private static var theirs: Set<UIGestureRecognizer> = []
   private static func view(_ camera: Bool, _ size: CGRect) -> ARView {
     if let view = views[camera] {
       (view.superview as? StageView)?.lend()
@@ -429,7 +431,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     #else
     let view = ARView(frame: size, cameraMode: camera ? .ar : .nonAR, automaticallyConfigureSession: false)
     #endif
-    StageLook.now.note?("made a 3D view, with \(view.gestureRecognizers?.count ?? 0) gestures of its own")
+    theirs.formUnion(view.gestureRecognizers ?? [])
+    StageLook.now.note?("made a 3D view")
     views[camera] = view
     return view
   }

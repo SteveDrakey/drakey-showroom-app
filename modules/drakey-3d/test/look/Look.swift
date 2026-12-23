@@ -91,11 +91,10 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
               for _ in 0..<150 { if let p = pages!.topViewController as? Page, p.state == "loading" || p.state == "" { try await Task.sleep(for: .milliseconds(200)) } else { break } }
               try await Task.sleep(for: .seconds(3))
             }
-            let new = Page(s.models.map(\.stage), s.place), slow = way.hasSuffix("slow")
-            if slow { w.layer.speed = 0.08 }   // to catch it half way
+            let new = Page(s.models.map(\.stage), s.place)
             switch way {
-            case "push", "push-slow": pages!.pushViewController(new, animated: true)
-            case "pop", "pop-slow": pages!.popViewController(animated: true)
+            case "push": pages!.pushViewController(new, animated: true)
+            case "pop": pages!.popViewController(animated: true)
             case "camera":   // a simulator has none, but it's a second 3D view all the same
               new.stage.camera = true
               pages!.pushViewController(new, animated: true)
@@ -119,13 +118,12 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
               new.stage.removeFromSuperview()
             default: break
             }
-            if slow { try await Task.sleep(for: .seconds(2)) } else { try await ready() }
+            try await ready()
             log += "\(s.name): \((pages!.topViewController as? Page)?.stage.health ?? "the first page")\n"
             // build.sh takes the picture
             try s.name.write(to: docs.appendingPathComponent("want"), atomically: true, encoding: .utf8)
             try log.write(to: docs.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
             for _ in 0..<400 where (try? String(contentsOf: docs.appendingPathComponent("got"), encoding: .utf8)) != s.name { try await Task.sleep(for: .milliseconds(200)) }
-            if slow { w.layer.speed = 1; try await ready() }
             continue
           }
           stage.frame = CGRect(x: 0, y: 60, width: page.view.bounds.width, height: s.wide == true ? 260 : 500)

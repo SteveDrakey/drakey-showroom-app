@@ -782,7 +782,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let view = fitFor ?? bounds.size, h = max(Float(view.height), 1), v = tan(eye.camera.fieldOfViewInDegrees * .pi / 360)
     var up = v * (1 - 2 * min(Float(safeAreaInsets.top) / h, 0.3)) * 0.92, down = v * (1 - 2 * min(covered / h, 0.3)) * 0.96
     let side = v * Float(view.width) / h * 0.92
-    if show != nil { up = v * max(1 - (Float(safeAreaInsets.top) + covered + Self.bar) / h, 0.35) * 0.94; down = up }
+    if show != nil { up = v * max(1 - (Float(safeAreaInsets.top) + Self.bar) / h, 0.35) * 0.94; down = up }
     let right = simd_normalize(simd_cross(-away, [0, 1, 0])), over = simd_cross(right, -away)
     var d: Float = 0
     for x in [low.x, high.x] { for y in [low.y, high.y] { for z in [low.z, high.z] {
@@ -792,13 +792,13 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     return max(d, 0.08)
   }
 
-  /// the room the printing buttons take
-  private static let bar: Float = 64
+  /// the room the printing buttons take, over the edge of the page's own. The buttons that are there otherwise make way (explore.tsx)
+  private static let bar: Float = 94
   /// The same look, with what it's looking at in the middle of what's left above the printing buttons.
   private func raised(_ s: Shot) -> Shot {
     guard show != nil, bounds.height > 0 else { return s }
     let away = SIMD3(sin(s.angle) * cos(s.tilt), sin(s.tilt), cos(s.angle) * cos(s.tilt)), over = simd_cross(simd_normalize(simd_cross(-away, [0, 1, 0])), -away)
-    let off = min((covered + Self.bar - Float(safeAreaInsets.top)) / Float(bounds.height), 0.4)
+    let off = (Self.bar - Float(safeAreaInsets.top)) / Float(bounds.height)
     return Shot(angle: s.angle, tilt: s.tilt, distance: s.distance, target: s.target - over * off * s.distance * tan(eye.camera.fieldOfViewInDegrees * .pi / 360))
   }
 
@@ -1469,7 +1469,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     show.bar.isHidden = !on
     show.slider.isHidden = !on
     guard on else { return }
-    let size = show.bar.sizeThatFits(CGSize(width: bounds.width - 32, height: 60)), foot = bounds.height - CGFloat(covered) - 6
+    let size = show.bar.sizeThatFits(CGSize(width: bounds.width - 32, height: 60)), foot = bounds.height - 36
     show.bar.frame = CGRect(x: (bounds.width - size.width) / 2, y: foot - size.height, width: size.width, height: size.height)
     let top = safeAreaInsets.top + 16, bottom = foot - size.height - 14, tall = min(max(bottom - top, 100), 260)
     show.slider.frame = CGRect(x: bounds.width - 46 - safeAreaInsets.right, y: (top + bottom - tall) / 2, width: 44, height: tall)

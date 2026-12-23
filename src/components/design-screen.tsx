@@ -142,10 +142,10 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
       <Split stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides show={picking ? undefined : show} pins={pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
           onPick={setSpot}>
-          <View pointerEvents="box-none" style={styles.over}>
+          {!(show.prints && !picking) && <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
-          </View>
+          </View>}
         </Stage>
       }>
         {/* only what's needed while they tap, so there's more of the model to tap on */}

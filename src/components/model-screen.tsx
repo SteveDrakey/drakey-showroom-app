@@ -9,6 +9,7 @@ import { inWords, ratioOf, useChoice } from '@/lib/choice';
 import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
 import { shareModel, sharePicture } from '@/lib/share';
+import { tipFor } from '@/lib/tips';
 import { C } from '@/lib/theme';
 import { status, useTowers } from '@/lib/towers';
 import { roomSupported, type StageRef, type View as Look } from '@/modules/drakey-3d';
@@ -19,6 +20,7 @@ import { Choices } from './options';
 import { Shelf } from './shelf';
 import { Split } from './split';
 import { Stage } from './stage';
+import { Tip } from './tip';
 import { Button, Empty, Txt } from './ui';
 
 /** The model, standing somewhere, with its choices underneath. Android has its own (model-screen.android.tsx). */
@@ -38,12 +40,12 @@ export const VIEWS: [Look, string][] = [['whole', 'Whole Model'], ['front', 'Fro
 function Model({ item }: { item: Item }) {
   const router = useRouter();
   const { bySlug } = useCatalog();
-  const { isSaved, toggle, owned: shelf, own, picks, pick, len } = usePrefs();
+  const { isSaved, toggle, owned: shelf, own, picks, pick, len, unit } = usePrefs();
   const { metres, rank, also } = useTowers(), others = also(item);
   const view = useRef<StageRef>(null);
   const { size, colour, sizeLabel } = useChoice(item);
   const { place, things } = usePlace([item]);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(false), [ready, setReady] = useState('');
   const { show, tiles } = useExplore(item, view), drawing = drawingOf(item);
   const big = useWindowDimensions().fontScale > 1.5;
   const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
@@ -102,8 +104,9 @@ function Model({ item }: { item: Item }) {
       <Split more={others.items.length > 0 && !show.prints && (
         <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />
       )} stage={
-        <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides>
+        <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides onReady={() => setReady(item.slug)}>
           {note && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Txt></View>}
+          <Tip id={item.slug} words={tipFor(item, unit)} when={ready === item.slug && !note && !dark && !show.prints && !show.measure && !show.lines && !show.apart} />
           {!show.prints && <View pointerEvents="box-none" style={styles.over}>
             {item.photos.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Photos, ${item.photos.length}`} onPress={go('/photos/[slug]')} style={styles.photo}>

@@ -52,6 +52,8 @@ function Model({ item }: { item: Item }) {
   const saved = isSaved(item.slug), owned = shelf.find(o => o.slug === item.slug), price = item.soon ? null : priceOf(item, size?.key, colour);
   // some see-through colours aren't sold in the small sizes
   const unsold = price == null && !item.soon && Object.keys(item.prices).length > 0;
+  // a big one's price isn't what it costs to have one at all
+  const least = price == null ? undefined : item.sizes.flatMap(s => { const p = priceOf(item, s.key, colour); return p != null && p < price ? [{ s, p }] : []; }).sort((a, b) => a.p - b.p)[0];
   // the other version of it, at the same scale and with the same things beside it
   const version = (to: string) => {
     const same = bySlug.get(to)?.sizes.find(s => s.ratio && s.ratio === size?.ratio);
@@ -135,7 +137,12 @@ function Model({ item }: { item: Item }) {
         <Choices item={item} onVersion={version} explore={tiles} />
         <View style={[styles.buy, big && styles.stacked]}>
           <View style={big ? undefined : { flex: 1 }}>
-            <Txt type={unsold ? 'headline' : 'title2'} bold>{price != null ? money(price) : item.soon ? 'Coming soon' : unsold ? 'Not sold in this colour at this size' : 'See Etsy'}</Txt>
+            <Txt type={unsold ? 'headline' : 'title2'} bold>{price != null ? money(price) : item.soon ? 'Coming soon' : unsold ? 'Not sold in this colour at this size' : 'See Etsy'}{price != null && size && item.sizes.length > 1 && <Txt type="subheadline" dim>{`  for ${len(size.cm)}`}</Txt>}</Txt>
+            {least && (
+              <Pressable accessibilityRole="button" accessibilityHint="Shows the smallest size" hitSlop={8} onPress={() => pick(item.slug, { size: least.s.key })} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                <Txt type="subheadline" bold style={{ color: C.tint }}>{`Smallest, ${len(least.s.cm)}, is ${money(least.p)}`}</Txt>
+              </Pressable>
+            )}
             {size?.days && !item.soon && !unsold && <Txt type="footnote" dim>Made in {size.days[0]}–{size.days.at(-1)} working days</Txt>}
           </View>
           <Button prominent label={item.soon ? 'Ask on Etsy' : 'Buy on Etsy'} onPress={() => void Linking.openURL(item.url)} />

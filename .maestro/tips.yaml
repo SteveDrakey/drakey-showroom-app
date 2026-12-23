@@ -10,6 +10,13 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-1-tip
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
 - takeScreenshot: ${LOOK}-2-tip-gone
+# a big one, with what the smallest costs under it
+- tapOn: { text: "1:1000.*", index: 0 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-2-big-price
+- tapOn: "Smallest, .*"
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-2-small-price
 - openLink: "drakeyshowroom://model/palais-de-justice-brussels"
 - tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }

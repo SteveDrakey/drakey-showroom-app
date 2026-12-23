@@ -104,7 +104,7 @@ export function Section({ title, note, children }: { title?: string; note?: stri
 
 export function Row({ label, detail, symbol = LINKS.next, last, onPress }: { label: string; detail?: string; symbol?: Symbol; last?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="link" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.soft }]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={[label, detail].filter(Boolean).join(', ')} onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.soft }]}>
       <Txt style={{ flex: 1 }}>{label}</Txt>
       {detail && <Txt dim>{detail}</Txt>}
       <SymbolView name={symbol} size={14} tintColor={C.dim} />

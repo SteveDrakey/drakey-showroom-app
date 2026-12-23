@@ -11,6 +11,13 @@ appId: uk.co.drakey.showroom
 # iOS asks about the first link only
 - openLink: "drakeyshowroom://model/merdeka-118"
 - tapOn: { text: "Open", optional: true }
+- runFlow:
+    when: { notVisible: "Buy on Etsy" }
+    commands:
+      # what's there instead, and once more
+      - takeScreenshot: ${LOOK}-stuck
+      - openLink: "drakeyshowroom://model/merdeka-118"
+      - tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
 - runFlow: { file: store-own.yaml, env: { SLUG: merdeka-118 } }
 - runFlow: { file: store-own.yaml, env: { SLUG: shanghai-tower } }

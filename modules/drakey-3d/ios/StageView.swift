@@ -780,7 +780,9 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// Far enough back that every corner fits (viewer.js, fitDistance), clear of the bars over the top and bottom.
   private func fit(_ low: SIMD3<Float>, _ high: SIMD3<Float>, _ away: SIMD3<Float>, _ at: SIMD3<Float>) -> Float {
     let view = fitFor ?? bounds.size, h = max(Float(view.height), 1), v = tan(eye.camera.fieldOfViewInDegrees * .pi / 360)
-    let up = v * (1 - 2 * min(Float(safeAreaInsets.top) / h, 0.3)) * 0.92, down = v * (1 - 2 * min(covered / h, 0.3)) * 0.96, side = v * Float(view.width) / h * 0.92
+    var up = v * (1 - 2 * min(Float(safeAreaInsets.top) / h, 0.3)) * 0.92, down = v * (1 - 2 * min(covered / h, 0.3)) * 0.96
+    let side = v * Float(view.width) / h * 0.92
+    if show != nil { up = v * max(1 - (Float(safeAreaInsets.top) + covered + Self.bar) / h, 0.35) * 0.94; down = up }
     let right = simd_normalize(simd_cross(-away, [0, 1, 0])), over = simd_cross(right, -away)
     var d: Float = 0
     for x in [low.x, high.x] { for y in [low.y, high.y] { for z in [low.z, high.z] {
@@ -788,6 +790,16 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       d = max(d, near + abs(simd_dot(p, right)) / side, near + (u >= 0 ? u / up : -u / down))
     } } }
     return max(d, 0.08)
+  }
+
+  /// the room the printing buttons take
+  private static let bar: Float = 64
+  /// The same look, with what it's looking at in the middle of what's left above the printing buttons.
+  private func raised(_ s: Shot) -> Shot {
+    guard show != nil, bounds.height > 0 else { return s }
+    let away = SIMD3(sin(s.angle) * cos(s.tilt), sin(s.tilt), cos(s.angle) * cos(s.tilt)), over = simd_cross(simd_normalize(simd_cross(-away, [0, 1, 0])), -away)
+    let off = min((covered + Self.bar - Float(safeAreaInsets.top)) / Float(bounds.height), 0.4)
+    return Shot(angle: s.angle, tilt: s.tilt, distance: s.distance, target: s.target - over * off * s.distance * tan(eye.camera.fieldOfViewInDegrees * .pi / 360))
   }
 
   /// Three-quarters from the front left and a little above; flat models from higher up.
@@ -802,7 +814,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     }
     let a = span(all), m = span(box), cap = (m.1 - m.0) / 3
     at += right * min(max((a.0 + a.1) / 2 - simd_dot(at, right), -cap), cap)
-    return Shot(angle: atan2(away.x, away.z), tilt: asin(away.y), distance: fit(all.low, all.high, away, at), target: at)
+    return raised(Shot(angle: atan2(away.x, away.z), tilt: asin(away.y), distance: fit(all.low, all.high, away, at), target: at))
   }
 
   /// Named views, for the menu and VoiceOver.
@@ -1402,11 +1414,17 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private var printed: Double?
 
   private func setPrint() {
-    guard prints, !camera, loaded.count == models.count, let l = loaded.first, let m = models.first, let home = l.parts.first?.entity.parent else { stopPrint(); if !prints { printed = nil }; return }
+    guard prints, !camera, loaded.count == models.count, let l = loaded.first, let m = models.first, let home = l.parts.first?.entity.parent else {
+      let was = show != nil
+      stopPrint()
+      if !prints { printed = nil; if was, framed, !camera { fly(whole(from: heading)) } }
+      return
+    }
     guard stage != nil else { return }
     let half = l.size / 2, low = l.middle - [half.x, 0, half.z]
     if show == nil {
       let new = PrintShow(l.parts.map { ($0.entity, $0.raw) }, low: low, high: low + l.size, real: m.scale * 1000, minutes: minutes, from: printed)
+      let back = printed != nil
       printed = nil
       home.addChild(new.body)
       new.fall = { [weak self] in self?.eye.convert(direction: [-1, 0, 0], to: home) ?? [-1, 0, 0] }
@@ -1414,6 +1432,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       new.onClose = { [weak self] in self?.come(close: $0) }
       for v in [new.bar, new.slider] as [UIView] { addSubview(v) }
       show = new
+      if framed, !back { fly(whole(from: heading)) }   // all of it, over the buttons
     }
     show?.resize(m.scale * 1000, minutes)
     let colours = l.parts.map { m.colours.indices.contains($0.slot) ? m.colours[$0.slot] : m.colours.first ?? StageColour() }, main = colours.first ?? StageColour()
@@ -1459,10 +1478,10 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// Down to the layer it's on, from above, to see each line; or back to all of it.
   private func come(close: Bool) {
     guard let show, framed else { return }
-    guard close else { fly(whole()); return }
+    guard close else { fly(whole(from: heading)); return }
     let l = show.layer, at = show.body.convert(position: l.middle, to: nil), half = eye.camera.fieldOfViewInDegrees * .pi / 360
     let narrow = min(half, atan(tan(half) * Float(bounds.width / max(bounds.height, 1))))
-    let to = Shot(angle: flight?.to.angle ?? angle, tilt: 0.8, distance: max(l.reach * (models.first?.scale ?? 0.001) / sin(narrow) * 1.15, reach.lowerBound), target: at)
+    let to = raised(Shot(angle: flight?.to.angle ?? angle, tilt: 0.8, distance: max(l.reach * (models.first?.scale ?? 0.001) / sin(narrow) * 1.15, reach.lowerBound), target: at))
     if show.slider.isTracking { jump(to) } else { fly(to, 0.9) }
   }
 

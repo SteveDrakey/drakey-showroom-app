@@ -29,14 +29,16 @@ final class PrintJob: @unchecked Sendable {
 
   /// Solid up to `under`, and the lines of the layers on top of that.
   func frame(_ under: Float, _ layers: [Int], _ low: Float, _ tall: Float, _ wide: Float) -> Frame {
+    let first = under <= low + tall * 0.01   // nothing under the first layer
     let shell: [(whole: Int, cut: Sheet)] = (0..<parts).map { n in
       let cut = Sheet()
+      if first { return (0, cut) }
       var whole = 0
       _ = dk_print_upto(job, n, under, &whole, &cut.raw)
       return (whole, cut)
     }
     let floor = Sheet()
-    _ = dk_print_floor(job, under, wide, &floor.raw)
+    if !first { _ = dk_print_floor(job, under, wide, &floor.raw) }
     return Frame(shell: shell, floor: floor, lines: layers.map { k in
       let l = Lines()
       _ = dk_print_layer(job, low + Float(k) * tall, tall, wide, 120_000, &l.raw)

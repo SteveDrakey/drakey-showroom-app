@@ -36,7 +36,7 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.2.app
           id=$(xcrun simctl list devices available -j | python3 .maestro/pick.py)
           xcrun simctl boot "$id" &
-          export ONLY=${{ contains(github.event.head_commit.message, '[closer]') && '3' || contains(github.event.head_commit.message, '[shelf]') && '15' || contains(github.event.head_commit.message, '[pages]') && '4' || '' }}
+          export ONLY=${{ contains(github.event.head_commit.message, '[closer]') && '3' || contains(github.event.head_commit.message, '[shelf]') && '15' || contains(github.event.head_commit.message, '[pages]') && '4' || contains(github.event.head_commit.message, '[print]') && '5' || '' }}
           PHONE=${{ contains(github.event.head_commit.message, '[phone]') && '1' || '' }} bash modules/drakey-3d/test/look/build.sh "$id"
       - uses: actions/upload-artifact@v7
         if: always()

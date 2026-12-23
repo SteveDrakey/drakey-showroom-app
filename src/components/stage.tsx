@@ -22,7 +22,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   /** comments on a design, and the change to light up on it */
   pins?: Pin[]; onPin?: (id: string) => void; picking?: boolean; onPick?: (spot: Spot) => void; change?: string;
   /** the closer looks (explore.tsx), and a slider up a tall one */
-  show?: { measure: string; lines: boolean; apart: boolean; plan: number[] }; rides?: boolean;
+  show?: { measure: string; lines: boolean; apart: boolean; plan: number[]; prints: boolean; minutes: number }; rides?: boolean;
   dark?: boolean; ratio?: number | null; mine?: boolean; ref?: Ref<StageRef>; children?: ReactNode }) {
   const { refresh } = useCatalog();
   const openDesign = useOpenDesign();
@@ -39,7 +39,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   return (
     <View style={styles.fill}>
       <Drakey3DView key={again} ref={ref} style={StyleSheet.absoluteFill} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
-        pins={pins} picking={picking} change={change} {...show} rides={rides} onPin={e => onPin?.(e.nativeEvent.id)} onPick={e => onPick?.(e.nativeEvent)}
+        pins={show?.prints ? [] : pins} picking={picking} change={change} {...show} rides={rides} onPin={e => onPin?.(e.nativeEvent.id)} onPick={e => onPick?.(e.nativeEvent)}
         onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'missing') { void refresh(); items.forEach(i => { if (i.design) void openDesign(i.slug).catch(() => {}); }); } }} />
       {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: clock === 'light' ? '#ffffff' : '#000000' } }} />}
       {state === 'loading' && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}

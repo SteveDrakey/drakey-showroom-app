@@ -43,4 +43,5 @@ yarn-error.*
 /android
 modules/drakey-3d/test/look/Look.app
 modules/drakey-3d/test/look/shots
-modules/drakey-3d/test/look/mesh.o
+modules/drakey-3d/test/look/*.o
+modules/drakey-3d/test/layers

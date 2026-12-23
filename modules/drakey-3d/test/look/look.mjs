@@ -55,4 +55,15 @@ writeFileSync(process.argv[2], JSON.stringify([
   { name: '47-after-the-camera', models: [esb], place: 'living', page: 'camera' },
   { name: '48-after-a-list', models: [], place: '', page: 'list' },
   { name: '49-changed-your-mind', models: [esb], place: 'living', page: 'cover' },
+  // being printed (ONLY=5): how far up, and close in to see the lines
+  { name: '50-prints-start', models: [willis], place: 'office', prints: 0.02 },
+  { name: '51-prints-half', models: [willis], place: 'office', things: ['can'], prints: 0.5 },
+  { name: '52-prints-lines', models: [willis], place: 'office', prints: 0.5, close: true },
+  { name: '53-prints-grey', models: [esb], place: 'office', prints: 0.7, close: true },
+  { name: '54-prints-first-lines', models: [m('chrysler-building-colour', '')], place: 'living', prints: 0.0005, close: true },
+  { name: '55-prints-flat', models: [m('wrigley-field', 'Light Grey')], place: 'living', prints: 0.4 },
+  { name: '56-prints-hollow', models: [m('world-trade-center', 'Light Grey')], place: 'studio', prints: 0.4, close: true },
+  { name: '57-prints-dense', models: [m('the-address-downtown-colour', '')], place: 'office', prints: 0.6 },
+  { name: '58-prints-running', models: [m('burj-khalifa', 'Silver', 1000)], place: 'living', prints: -1 },
+  { name: '59-prints-big-flat', models: [m('st-peters-square', '')], place: 'living', prints: 0.25, close: true },
 ].filter(s => s.models.every(Boolean) && s.name.startsWith(process.env.ONLY ?? ''))));

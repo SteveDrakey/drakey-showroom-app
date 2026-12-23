@@ -57,6 +57,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   var plan: [Int] = []
   /// a slider up the side of a tall one, to look up and down it
   var rides = false
+  /// being printed, line by line; and how many minutes a printer takes over it (0: we don't know)
+  var prints = false, minutes: Float = 0
   var onPin: (String) -> Void = { _ in }
   /// where they tapped, which way it faces, and where they were looking from: all in the file's own millimetres
   var onPick: (_ point: SIMD3<Float>, _ normal: SIMD3<Float>, _ from: SIMD3<Float>, _ at: SIMD3<Float>, _ area: Double) -> Void = { _, _, _, _, _ in }
@@ -138,7 +140,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     get {
       if camera { return anchor == nil || lost ? "Looking for a surface. Move your phone slowly over \(onWall ? "a wall" : "a table or the floor")." : "Standing in your room" }
       let sides = ["Front", "Front right", "Right side", "Back right", "Back", "Back left", "Left side", "Front left"]
-      return sides[((Int(((flight?.to.angle ?? angle) / (.pi / 4)).rounded()) % 8) + 8) % 8]
+      let side = sides[((Int(((flight?.to.angle ?? angle) / (.pi / 4)).rounded()) % 8) + 8) % 8]
+      return show.map { "\($0.words), \(side)" } ?? side
     }
     set {}
   }
@@ -151,7 +154,12 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
                   return true
                 }]
       }
-      return [("Front", "front"), ("Side", "side"), ("Back", "back"), ("Top", "top"), ("Whole model", "whole")].map { name, side in
+      let print = show.map { show in
+        [UIAccessibilityCustomAction(name: show.playing ? "Pause" : "Play") { [weak show] _ in show?.press(); return true },
+         UIAccessibilityCustomAction(name: show.close ? "Whole print" : "Line by line") { [weak show] _ in show?.change(); return true },
+         UIAccessibilityCustomAction(name: "Up a tenth") { [weak show] _ in show.map { $0.go(to: min(Float($0.at) / Float($0.layers) + 0.1, 1)) }; return true }]
+      } ?? []
+      return print + [("Front", "front"), ("Side", "side"), ("Back", "back"), ("Top", "top"), ("Whole model", "whole")].map { name, side in
         UIAccessibilityCustomAction(name: name) { [weak self] _ in self?.look(side); return true }
       }
     }
@@ -183,6 +191,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     apartTo = apart ? 1 : 0
     planShown = plan
     dress()
+    setPrint()
     if !camera {
       arrange()
       if resized {
@@ -199,6 +208,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   private func load() {
     loading?.cancel()
+    stopPrint()
     loaded.forEach { $0.holder.removeFromParent() }
     loaded = []
     if let anchor { stage?.scene.removeAnchor(anchor) }
@@ -226,7 +236,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
         self.onState(self.camera && self.refused ? "camera" : "ready")
         self.changeShown = nil
         self.linesShown = false
-        if !self.camera { self.setChange(); self.setLines(); self.layPins() }
+        if !self.camera { self.setChange(); self.setLines(); self.setPrint(); self.layPins() }
       } catch is CancellationError {
       } catch {
         guard !Task.isCancelled else { return }
@@ -347,7 +357,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
 
   /// The same finishes as the website (src/materials.js).
-  private static func plastic(_ c: StageColour, glows: Bool = false) -> RealityKit.Material {
+  static func plastic(_ c: StageColour, glows: Bool = false) -> RealityKit.Material {
     var m = PhysicallyBasedMaterial()
     var tint = UIColor(hex: c.hex == "#000000" ? "#4a4a4a" : c.hex)   // real black plastic still reflects a little
     if c.finish == "clear" {   // printed with infill: frosted, not glass, and it glows a little
@@ -868,7 +878,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
 
   fileprivate func step(_ c: CADisplayLink) {
-    let dt = Float(min(c.targetTimestamp - c.timestamp, 0.05)), moving = apartAt != apartTo
+    let dt = Float(min(c.targetTimestamp - c.timestamp, 0.05)), moving = apartAt != apartTo, printing = show?.step(dt) ?? false
     if moving {
       apartAt = apartTo > apartAt ? min(apartTo, apartAt + dt / 1.1) : max(apartTo, apartAt - dt / 1.1)
       spread(apartAt)
@@ -885,7 +895,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       tilt += drift.y * dt
       drift *= pow(0.03, dt)   // dies away in under a second, like a list
       aim()
-    } else if !moving {
+    } else if !moving, !printing {
       drift = .zero
       c.isPaused = true   // nothing's moving
     }
@@ -1064,6 +1074,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private func layPins() {
     layRuler()
     layRider()
+    layPrint()
     guard !camera, let file = loaded.first?.parts.first?.entity, file.scene != nil, bounds.width > 0 else { buttons.values.forEach { $0.isHidden = true }; return }
     for (id, b) in buttons where !pins.contains(where: { $0.id == id }) { b.removeFromSuperview(); buttons[id] = nil }
     if !picking, !pins.contains(where: { $0.id == "new" }), !lit.children.isEmpty { litTask?.cancel(); lit.children.removeAll() }
@@ -1358,7 +1369,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private var ride: (low: Float, high: Float) { let h = own.high.y - own.low.y; return (own.low.y + h * 0.2, own.high.y - h * 0.2) }
 
   private func layRider() {
-    let s = own.high - own.low, on = rides && !camera && framed && !hanging && !loaded.isEmpty && s.y > max(s.x, s.z) * 2.5 && apartTo == 0 && bounds.height > 0
+    let s = own.high - own.low, on = rides && !prints && !camera && framed && !hanging && !loaded.isEmpty && s.y > max(s.x, s.z) * 2.5 && apartTo == 0 && bounds.height > 0
     rider.isHidden = !on
     guard on else { return }
     if rider.superview == nil {
@@ -1379,6 +1390,74 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       let c = (own.low + own.high) / 2, far = flight?.to.distance ?? distance
       fly(Shot(angle: angle, tilt: min(tilt, 0.3), distance: far > close * 1.25 ? max(close, reach.lowerBound) : far, target: far > close * 1.25 ? [c.x, y, c.z] : [target.x, y, target.z]), 0.4)
     } else if flight != nil { flight?.to.target.y = y } else { target.y = y; aim() }
+  }
+
+  // MARK: being printed
+
+  private(set) var show: PrintShow?
+  private var showColours: [StageColour] = []
+
+  private func setPrint() {
+    guard prints, !camera, loaded.count == models.count, let l = loaded.first, let m = models.first, let home = l.parts.first?.entity.parent else { stopPrint(); return }
+    let half = l.size / 2, low = l.middle - [half.x, 0, half.z]
+    if show == nil {
+      let new = PrintShow(l.parts.map(\.raw), low: low, high: low + l.size, real: m.scale * 1000, minutes: minutes)
+      home.addChild(new.body)
+      new.onBuilding = { on in l.parts.forEach { $0.entity.isEnabled = !on } }
+      new.onWake = { [weak self] in self?.clock?.isPaused = false }
+      new.onClose = { [weak self] in self?.come(close: $0) }
+      for v in [new.bar, new.slider] as [UIView] { addSubview(v) }
+      show = new
+    }
+    show?.resize(m.scale * 1000, minutes)
+    let colours = l.parts.map { m.colours.indices.contains($0.slot) ? m.colours[$0.slot] : m.colours.first ?? StageColour() }, main = colours.first ?? StageColour()
+    guard colours != showColours else { layPrint(); return }
+    showColours = colours
+    // one mesh for all the lines, so each colour is a square of a picture
+    var lines = Self.plastic(main) as? PhysicallyBasedMaterial ?? PhysicallyBasedMaterial()
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let picture = UIGraphicsImageRenderer(size: CGSize(width: colours.count * 8, height: 8), format: format).image { c in
+      for (n, colour) in colours.enumerated() {
+        ((Self.plastic(colour) as? PhysicallyBasedMaterial)?.baseColor.tint ?? UIColor(hex: colour.hex)).setFill()
+        c.fill(CGRect(x: n * 8, y: 0, width: 8, height: 8))
+      }
+    }.cgImage
+    if let picture, let t = try? TextureResource(image: picture, withName: nil, options: .init(semantic: .color, mipmapsMode: .none)) { lines.baseColor = .init(tint: .white, texture: .init(t)) }
+    // the way down inside it, between the lines
+    var floor = Self.plastic(main) as? PhysicallyBasedMaterial ?? PhysicallyBasedMaterial()
+    floor.baseColor = .init(tint: floor.baseColor.tint.mixed(with: .black, 0.5))
+    floor.clearcoat = 0.0
+    show?.colour(colours.map { Self.plastic($0) }, lines: lines, floor: floor)
+    layPrint()
+  }
+
+  private func stopPrint() {
+    show?.stop()
+    show = nil
+    showColours = []
+  }
+
+  private func layPrint() {
+    guard let show else { return }
+    let on = framed && !camera && bounds.height > 0
+    show.bar.isHidden = !on
+    show.slider.isHidden = !on
+    guard on else { return }
+    let size = show.bar.sizeThatFits(CGSize(width: bounds.width - 32, height: 60)), foot = bounds.height - CGFloat(covered) - 6
+    show.bar.frame = CGRect(x: (bounds.width - size.width) / 2, y: foot - size.height, width: size.width, height: size.height)
+    let top = safeAreaInsets.top + 16, bottom = foot - size.height - 14, tall = min(max(bottom - top, 100), 260)
+    show.slider.frame = CGRect(x: bounds.width - 46 - safeAreaInsets.right, y: (top + bottom - tall) / 2, width: 44, height: tall)
+  }
+
+  /// Down to the layer it's on, from above, to see each line; or back to all of it.
+  private func come(close: Bool) {
+    guard let show, framed else { return }
+    guard close else { fly(whole()); return }
+    let l = show.layer, at = show.body.convert(position: l.middle, to: nil), half = eye.camera.fieldOfViewInDegrees * .pi / 360
+    let narrow = min(half, atan(tan(half) * Float(bounds.width / max(bounds.height, 1))))
+    let to = Shot(angle: flight?.to.angle ?? angle, tilt: 0.8, distance: max(l.reach * (models.first?.scale ?? 0.001) / sin(narrow) * 1.15, reach.lowerBound), target: at)
+    if show.slider.isTracking { jump(to) } else { fly(to, 0.9) }
   }
 
   /// The way you're looking, in the file's own directions: what the map needs to show the real one from the same side.

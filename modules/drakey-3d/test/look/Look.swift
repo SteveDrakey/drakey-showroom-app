@@ -18,6 +18,8 @@ struct Shot: Decodable {
   let measure: String?; let lines, apart, rides: Bool?; let plan: [Int]?; let ride: Float?
   /// push: opens as another page, sliding over the last as the app does. pop: goes back. Both are photographed off the screen, not by the 3D view
   let page: String?
+  /// being printed: how far up it's got (less than 0: let it run), and close in on the lines
+  let prints: Float?, close: Bool?
 }
 
 extension Shot.Model {
@@ -132,12 +134,34 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
           stage.pins = (s.pins ?? []).enumerated().map { StagePin(id: "\($0.offset)", label: $0.element.label, closed: $0.element.closed, point: SIMD3($0.element.point[0], $0.element.point[1], $0.element.point[2]), normal: SIMD3($0.element.normal[0], $0.element.normal[1], $0.element.normal[2])) }
           stage.change = s.change
           stage.picking = s.picking ?? false
-          stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.plan = s.plan ?? []; stage.rides = s.rides ?? false
+          stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.plan = s.plan ?? []; stage.rides = s.rides ?? false; stage.prints = false
           stage.onPick = { p, n, from, _, area in log += "  tapped \(p) facing \(n) from \(from), face \(area) mm2\n" }
           stage.refresh()
           for _ in 0..<150 where state == "loading" || state == "" { try await Task.sleep(for: .milliseconds(200)) }
           let took = Date().timeIntervalSince(start)
           try await Task.sleep(for: .milliseconds(2200))
+          if let p = s.prints {
+            let begin = Date()
+            stage.minutes = 754
+            stage.prints = true
+            stage.refresh()
+            for _ in 0..<200 where stage.show?.ready != true { try await Task.sleep(for: .milliseconds(100)) }
+            let ready = Date().timeIntervalSince(begin)
+            if p >= 0 {
+              stage.show?.go(to: p)
+              try await Task.sleep(for: .milliseconds(1200))
+              if s.close == true { stage.show?.change(); try await Task.sleep(for: .milliseconds(p < 0.01 ? 2600 : 4200)); if stage.show?.playing == true { stage.show?.press() } }
+              try await Task.sleep(for: .milliseconds(1200))
+            } else { try await Task.sleep(for: .seconds(12)) }
+            let made = stage.show?.made ?? (0, 0)
+            log += "\(s.name): ready in \(String(format: "%.1f", ready)) s, \(stage.show?.words ?? "nothing"), \(made.layers) worked out, \(String(format: "%.0f", made.seconds * 1000 / Double(max(made.layers, 1)))) ms each\n"
+            try log.write(to: docs.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
+            try s.name.write(to: docs.appendingPathComponent("want"), atomically: true, encoding: .utf8)
+            for _ in 0..<400 where (try? String(contentsOf: docs.appendingPathComponent("got"), encoding: .utf8)) != s.name { try await Task.sleep(for: .milliseconds(200)) }
+            stage.prints = false
+            stage.refresh()
+            continue
+          }
           if let p = s.pins?.first, s.tap != nil { stage.show(SIMD3(p.point[0], p.point[1], p.point[2]), SIMD3(p.normal[0], p.normal[1], p.normal[2])); try await Task.sleep(for: .milliseconds(1200)) }
           if s.apart == true { stage.apart = true; stage.refresh(); try await Task.sleep(for: .milliseconds(1800)); log += "  looking \(stage.bearing() ?? .zero)\n" }
           if let r = s.ride { stage.rideTo(r, start: true); try await Task.sleep(for: .milliseconds(900)) }

@@ -40,14 +40,16 @@ dk_print *dk_print_new(void);
 void dk_print_free(dk_print *print);
 /// One colour's worth of it (vertices as in dk_mesh). They're numbered in the order they're added.
 int dk_print_add(dk_print *print, const float *vertices, size_t vertexCount, const uint32_t *indices, size_t indexCount);
+/// Once they're all in, and before the rest of these.
+int dk_print_ready(dk_print *print);
 /// The part's triangles again, sorted so the first ones are finished first.
 const uint32_t *dk_print_order(const dk_print *print, size_t part);
 /// What's there once it's `h` high: how many of those indices are whole, and the rest of its triangles cut off level at h.
 int dk_print_upto(const dk_print *print, size_t part, float h, size_t *whole, dk_mesh *cut);
-/// The inside of it at h, filled in flat, in rows `pitch` deep.
-int dk_print_floor(const dk_print *print, float h, float pitch, dk_mesh *out);
-/// How much of the printing is done by each of `count` heights between low and high, 0 to 1.
-int dk_print_work(const dk_print *print, float low, float high, float wide, size_t count, float *out);
+/// The inside of it at h, filled in flat, for lines `wide` across.
+int dk_print_floor(const dk_print *print, float h, float wide, dk_mesh *out);
+/// How much of the printing is done by each of `count` heights up it, 0 to 1.
+int dk_print_work(const dk_print *print, float wide, size_t count, float *out);
 
 typedef struct {
   float *vertices;   // x y z nx ny nz u v: u is the part, from 0 to 1 across them all

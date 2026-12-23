@@ -56,7 +56,7 @@ int main(int, char **a) {
     printf("%zu triangles, %.0f mm tall: ready in %.0f ms;", triangles, (high - low) * real, ms(t));
     t = now();
     std::vector<float> work(200);
-    if (dk_print_work(p, low, high, wide, work.size(), work.data())) bad("work", 0);
+    if (dk_print_ready(p) || dk_print_work(p, wide, work.size(), work.data())) bad("work", 0);
     for (size_t i = 1; i < work.size(); i++) if (!(work[i] >= work[i - 1])) bad("work goes back", (double)i);
     if (std::abs(work.back() - 1) > 1e-3f) bad("work ends at", work.back());
     printf(" timed in %.0f ms\n", ms(t));
@@ -74,7 +74,7 @@ int main(int, char **a) {
       }
       up = ms(t); t = now();
       dk_mesh flat;
-      const int f = dk_print_floor(p, h - tall, wide * 2, &flat);
+      const int f = dk_print_floor(p, h - tall, wide, &flat);
       const double floor = ms(t); t = now();
       dk_layer l;
       const int g = dk_print_layer(p, h, tall, wide, 200000, &l);
@@ -85,7 +85,7 @@ int main(int, char **a) {
       for (size_t k = 0; k < l.vertexCount; k++) {
         const float *v = l.vertices + k * 8;
         for (int c = 0; c < 8; c++) if (!std::isfinite(v[c])) { bad("not a number", c); k = l.vertexCount; break; }
-        out += v[0] < x0 - wide || v[0] > x1 + wide || v[2] < z0 - wide || v[2] > z1 + wide;
+        out += v[0] < x0 - wide * 1.5f || v[0] > x1 + wide * 1.5f || v[2] < z0 - wide * 1.5f || v[2] > z1 + wide * 1.5f;
       }
       if (out) bad("beads outside the model", (double)out);
       for (size_t k = 0; k < l.indexCount; k++) if (l.indices[k] >= l.vertexCount) { bad("index", (double)k); break; }

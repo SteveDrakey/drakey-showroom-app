@@ -111,83 +111,151 @@ std::vector<P2> corners(const Line &l) {
   return out;
 }
 
-/// The outline of a layer, sorted into rows, to ask what's inside it.
-struct Rows {
-  std::vector<Cut> cuts;
-  std::vector<uint32_t> start, list;
-  float low = 0, tall = 1;
-  size_t rows = 1;
-
-  explicit Rows(std::vector<Cut> c) : cuts(std::move(c)) {
-    float hi = -std::numeric_limits<float>::infinity();
-    low = -hi;
-    for (const Cut &s : cuts) { low = std::min(low, std::min(s.a.z, s.b.z)); hi = std::max(hi, std::max(s.a.z, s.b.z)); }
-    if (cuts.empty()) { low = 0; hi = 1; }
-    rows = std::min<size_t>(std::max<size_t>(cuts.size() / 4, 16), 2048);
-    tall = std::max((hi - low) / (float)rows, 1e-6f);
-    start.assign(rows + 1, 0);
-    for (const Cut &s : cuts) for (size_t r = row(std::min(s.a.z, s.b.z)), e = row(std::max(s.a.z, s.b.z)); r <= e; r++) start[r + 1]++;
-    for (size_t r = 0; r < rows; r++) start[r + 1] += start[r];
-    list.resize(start[rows]);
-    std::vector<uint32_t> next(start.begin(), start.end() - 1);
-    for (uint32_t i = 0; i < cuts.size(); i++)
-      for (size_t r = row(std::min(cuts[i].a.z, cuts[i].b.z)), e = row(std::max(cuts[i].a.z, cuts[i].b.z)); r <= e; r++) list[next[r]++] = i;
+/// Ends that all but touch, joined up.
+void join(std::vector<Line> &lines, float near) {
+  std::vector<Line> open, out;
+  for (Line &l : lines) (l.closed ? out : open).push_back(std::move(l));
+  if (open.size() > 3000) { for (Line &l : open) out.push_back(std::move(l)); open.clear(); }
+  std::vector<bool> used(open.size(), false);
+  for (size_t i = 0; i < open.size(); i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    Line l = std::move(open[i]);
+    for (;;) {
+      size_t best = open.size();
+      float far = near;
+      for (size_t j = i + 1; j < open.size(); j++) {
+        if (used[j]) continue;
+        const float d = length(open[j].at.front() - l.at.back());
+        if (d < far) { far = d; best = j; }
+      }
+      if (l.at.size() > 3 && length(l.at.front() - l.at.back()) <= far) {
+        l.at.back() = l.at.front();
+        l.closed = true;
+        break;
+      }
+      if (best == open.size()) break;
+      used[best] = true;
+      l.at.back() = (l.at.back() + open[best].at.front()) * 0.5f;
+      l.at.insert(l.at.end(), open[best].at.begin() + 1, open[best].at.end());
+      l.part.insert(l.part.end(), open[best].part.begin(), open[best].part.end());
+    }
+    out.push_back(std::move(l));
   }
-  size_t row(float z) const { return (size_t)std::min(std::max((z - low) / tall, 0.0f), (float)(rows - 1)); }
+  lines = std::move(out);
+}
 
-  /// How many times the outline goes round a point: more than none is inside.
-  int round(P2 p) const {
-    if (cuts.empty()) return 0;
-    int w = 0;
-    const size_t r = row(p.z);
-    for (uint32_t i = start[r]; i < start[r + 1]; i++) {
-      const Cut &s = cuts[list[i]];
-      if ((s.a.z <= p.z) == (s.b.z <= p.z)) continue;
-      if (s.a.x + (s.b.x - s.a.x) * ((p.z - s.a.z) / (s.b.z - s.a.z)) < p.x) w += s.b.z > s.a.z ? 1 : -1;
-    }
-    return w;
+enum : uint8_t { EMPTY, SOLID, EDGE, UNSURE };
+
+/// A layer on squared paper: the outline drawn on it, and what's plastic between the lines.
+struct Paper {
+  long nx = 0, nz = 0;
+  float x0 = 0, z0 = 0, square = 1, height = 0;
+  std::vector<uint8_t> is;
+
+  uint8_t at(P2 p) const {
+    const float i = (p.x - x0) / square, j = (p.z - z0) / square;
+    return i >= 0 && j >= 0 && i < (float)nx && j < (float)nz ? is[(size_t)((long)j * nx + (long)i)] : (uint8_t)EMPTY;
   }
-  bool in(P2 p) const { return round(p) > 0; }
-
-  /// The stretches of the line at z that are inside. False when the outline has a hole in it there.
-  bool spans(float z, std::vector<std::pair<float, float>> &out, std::vector<std::pair<float, int>> &work) const {
-    out.clear();
-    work.clear();
-    if (cuts.empty()) return true;
-    const size_t r = row(z);
-    for (uint32_t i = start[r]; i < start[r + 1]; i++) {
-      const Cut &s = cuts[list[i]];
-      if ((s.a.z <= z) == (s.b.z <= z)) continue;
-      work.push_back({s.a.x + (s.b.x - s.a.x) * ((z - s.a.z) / (s.b.z - s.a.z)), s.b.z > s.a.z ? 1 : -1});
-    }
-    std::sort(work.begin(), work.end());
-    int w = 0;
-    float from = 0;
-    for (const auto &[x, d] : work) {
-      if (w <= 0 && w + d > 0) from = x;
-      if (w > 0 && w + d <= 0 && x > from) out.push_back({from, x});
-      w += d;
-    }
-    return w == 0;
+  bool in(P2 p) const { const uint8_t v = at(p); return v == SOLID || v == EDGE; }
+  /// What's on the outside of a stretch of outline, a square or two off.
+  uint8_t outside(const Cut &c) const {
+    const P2 mid = (c.a + c.b) * 0.5f, way = side(c.a, c.b) * square;
+    for (float k : {1.0f, 1.6f, 2.2f}) { const uint8_t v = at(mid + way * k); if (v != EDGE) return v; }
+    return EDGE;
   }
 };
 
-/// Stretches of a that aren't in b.
-void less(const std::vector<std::pair<float, float>> &a, const std::vector<std::pair<float, float>> &b, std::vector<std::pair<float, float>> &out) {
-  out.clear();
-  for (auto [from, to] : a) {
-    for (const auto &[x, y] : b) {
-      if (y <= from || x >= to) continue;
-      if (x > from) out.push_back({from, x});
-      from = std::max(from, y);
-      if (from >= to) break;
+/// near: layers worked out before, to settle what this one's own faces don't.
+Paper draw(const std::vector<Cut> &cuts, float height, float square, const std::vector<Paper> &near) {
+  Paper p;
+  p.height = height;
+  if (cuts.empty()) return p;
+  P2 lo = cuts[0].a, hi = lo;
+  for (const Cut &c : cuts) for (const P2 q : {c.a, c.b}) { lo = {std::min(lo.x, q.x), std::min(lo.z, q.z)}; hi = {std::max(hi.x, q.x), std::max(hi.z, q.z)}; }
+  p.square = square = std::max(square, std::max(hi.x - lo.x, hi.z - lo.z) / 1000);
+  p.x0 = lo.x - square * 2.5f;
+  p.z0 = lo.z - square * 2.5f;
+  p.nx = (long)((hi.x - lo.x) / square) + 6;
+  p.nz = (long)((hi.z - lo.z) / square) + 6;
+  const size_t n = (size_t)(p.nx * p.nz);
+  p.is.assign(n, EMPTY);
+  for (const Cut &c : cuts) {
+    const P2 d = c.b - c.a;
+    const int steps = (int)(length(d) / square * 2.5f) + 1;
+    for (int i = 0; i <= steps; i++) {
+      const P2 q = c.a + d * ((float)i / (float)steps);
+      p.is[(size_t)((long)((q.z - p.z0) / square) * p.nx + (long)((q.x - p.x0) / square))] = EDGE;
     }
-    if (from < to) out.push_back({from, to});
   }
-}
-void both(const std::vector<std::pair<float, float>> &a, const std::vector<std::pair<float, float>> &b, std::vector<std::pair<float, float>> &out) {
-  out.clear();
-  for (const auto &[x, y] : a) for (const auto &[u, v] : b) if (std::max(x, u) < std::min(y, v)) out.push_back({std::max(x, u), std::min(y, v)});
+  // every space between the lines gets a number. 1 is all round the outside
+  std::vector<uint32_t> number(n, 0), todo;
+  uint32_t many = 0;
+  for (size_t s = 0; s < n; s++) {
+    if (number[s] || p.is[s] == EDGE) continue;
+    number[s] = ++many;
+    todo.push_back((uint32_t)s);
+    while (!todo.empty()) {
+      const long i = todo.back(), x = i % p.nx, z = i / p.nx;
+      todo.pop_back();
+      auto go = [&](long k) { if (!number[(size_t)k] && p.is[(size_t)k] != EDGE) { number[(size_t)k] = many; todo.push_back((uint32_t)k); } };
+      if (x > 0) go(i - 1);
+      if (x + 1 < p.nx) go(i + 1);
+      if (z > 0) go(i - p.nx);
+      if (z + 1 < p.nz) go(i + p.nx);
+    }
+  }
+  // the faces round a space say whether it's plastic: their backs are to it
+  std::vector<float> yes(many + 1, 0), no(many + 1, 0);
+  for (const Cut &c : cuts) {
+    const float l = length(c.b - c.a);
+    const P2 way = side(c.a, c.b) * (square * 1.5f);
+    const int bits = std::min((int)(l / square / 3) + 1, 200);
+    for (int i = 0; i < bits; i++) {
+      const P2 q = c.a + (c.b - c.a) * (((float)i + 0.5f) / (float)bits);
+      for (int s : {-1, 1}) {
+        const P2 t = q + way * (float)s;
+        const long x = (long)((t.x - p.x0) / square), z = (long)((t.z - p.z0) / square);
+        if (x < 0 || z < 0 || x >= p.nx || z >= p.nz) continue;
+        const uint32_t k = number[(size_t)(z * p.nx + x)];
+        if (k) (s < 0 ? yes : no)[k] += l / (float)bits;
+      }
+    }
+  }
+  std::vector<uint8_t> what(many + 1, EDGE);
+  bool ask = false;
+  for (uint32_t k = 1; k <= many; k++) {
+    const float all = yes[k] + no[k];
+    what[k] = k == 1 ? EMPTY : all <= 0 ? SOLID : std::abs(yes[k] - no[k]) < all * 0.2f ? UNSURE : yes[k] > no[k] ? SOLID : EMPTY;
+    ask |= what[k] == UNSURE;
+  }
+  if (ask && !near.empty()) {
+    std::vector<uint32_t> size(many + 1, 0), seen(many + 1, 0);
+    for (uint32_t k : number) size[k]++;
+    std::vector<std::vector<P2>> spots(many + 1);
+    for (size_t s = 0; s < n; s++) {
+      const uint32_t k = number[s];
+      if (what[k] != UNSURE || seen[k]++ % (size[k] / 60 + 1)) continue;
+      spots[k].push_back({p.x0 + ((float)((long)s % p.nx) + 0.5f) * square, p.z0 + ((float)((long)s / p.nx) + 0.5f) * square});
+    }
+    std::vector<const Paper *> by;
+    for (const Paper &q : near) by.push_back(&q);
+    std::sort(by.begin(), by.end(), [&](const Paper *a, const Paper *b) { return std::abs(a->height - height) < std::abs(b->height - height); });
+    if (by.size() > 16) by.resize(16);
+    for (uint32_t k = 1; k <= many; k++) {
+      if (what[k] != UNSURE) continue;
+      for (const Paper *q : by) {
+        size_t full = 0, bare = 0;
+        for (const P2 s : spots[k]) { const uint8_t v = q->at(s); full += v == SOLID; bare += v == EMPTY; }
+        if ((full + bare) * 2 < spots[k].size()) continue;
+        what[k] = full >= bare ? SOLID : EMPTY;
+        break;
+      }
+      if (what[k] == UNSURE) what[k] = SOLID;
+    }
+  }
+  for (size_t s = 0; s < n; s++) if (p.is[s] != EDGE) p.is[s] = what[number[s]];
+  return p;
 }
 
 /// From one line to whichever's nearest, as a printer does to save time.
@@ -211,6 +279,9 @@ void nearest(std::vector<Line> &lines, P2 &from) {
 
 struct dk_print {
   std::vector<Part> parts;
+  std::vector<Paper> near;     // layers all the way up it, roughly
+  std::vector<float> work;     // how much there is to print at each of them, for a line as wide as 1
+  std::vector<float> round;
 
   std::vector<Cut> section(float h) const {
     std::vector<Cut> out;
@@ -303,22 +374,58 @@ int dk_print_upto(const dk_print *print, size_t part, float h, size_t *whole, dk
   } catch (const std::bad_alloc &) { return 4; }
 }
 
-int dk_print_floor(const dk_print *print, float h, float pitch, dk_mesh *out) {
-  *out = dk_mesh{};
-  if (!(pitch > 0)) return 1;
+int dk_print_ready(dk_print *print) {
+  float low = std::numeric_limits<float>::infinity(), high = -low;
+  P2 lo{low, low}, hi{high, high};
+  for (const Part &p : print->parts) for (size_t i = 0; i < p.v.size(); i += 6) {
+    low = std::min(low, p.v[i + 1]);
+    high = std::max(high, p.v[i + 1]);
+    lo = {std::min(lo.x, p.v[i]), std::min(lo.z, p.v[i + 2])};
+    hi = {std::max(hi.x, p.v[i]), std::max(hi.z, p.v[i + 2])};
+  }
+  if (!(high > low)) return 1;
   try {
-    const Rows in(print->section(h));
-    if (in.cuts.empty()) return 3;
-    const float deep = in.tall * (float)in.rows;
-    const size_t rows = (size_t)std::min(std::max(std::ceil(deep / pitch), 1.0f), 1200.0f);
-    const float step = deep / (float)rows;
-    std::vector<std::pair<float, float>> s;
-    std::vector<std::pair<float, int>> work;
+    const int many = 100;
+    std::vector<Paper> near;
+    for (int i = 0; i < many; i++) {
+      const float h = low + (high - low) * ((float)i + 0.5f) / (float)many;
+      const std::vector<Cut> cuts = print->section(h);
+      near.push_back(draw(cuts, h, std::max(hi.x - lo.x, hi.z - lo.z) / 220, {}));
+      const Paper &p = near.back();
+      float round = 0;
+      for (const Cut &c : cuts) { const uint8_t v = p.outside(c); if (v == EMPTY || v == EDGE) round += length(c.b - c.a); }
+      print->round.push_back(round);
+      print->work.push_back((float)std::count_if(p.is.begin(), p.is.end(), [](uint8_t v) { return v == SOLID || v == UNSURE; }) * p.square * p.square);
+    }
+    print->near = std::move(near);
+    return 0;
+  } catch (const std::bad_alloc &) { return 4; }
+}
+
+int dk_print_work(const dk_print *print, float wide, size_t count, float *out) {
+  if (!count || !(wide > 0) || print->work.empty()) return 1;
+  double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    const size_t k = std::min(i * print->work.size() / count, print->work.size() - 1);
+    sum += print->round[k] * 2 + print->work[k] * 0.12 / wide + wide * 60;   // two walls, a little fill, and the moves between
+    out[i] = (float)sum;
+  }
+  for (size_t i = 0; i < count; i++) out[i] = (float)(out[i] / sum);
+  return 0;
+}
+
+int dk_print_floor(const dk_print *print, float h, float wide, dk_mesh *out) {
+  *out = dk_mesh{};
+  if (!(wide > 0)) return 1;
+  try {
+    const Paper p = draw(print->section(h), h, wide * 0.6f, print->near);
     std::vector<float> v;
-    for (size_t r = 0; r < rows; r++) {
-      const float z = in.low + step * (float)r;
-      if (!in.spans(z + step / 2, s, work)) continue;
-      for (const auto &[a, b] : s) for (const auto &[x, y] : {P2{a, z}, P2{a, z + step}, P2{b, z + step}, P2{b, z}}) v.insert(v.end(), {x, h, y, 0, 1, 0});
+    for (long j = 0; j < p.nz; j++) for (long i = 0; i < p.nx; i++) {
+      const long from = i;
+      while (i < p.nx && p.is[(size_t)(j * p.nx + i)] == SOLID) i++;
+      if (i == from) continue;
+      const float a = p.x0 + (float)from * p.square, b = p.x0 + (float)i * p.square, z = p.z0 + (float)j * p.square, y = z + p.square;
+      for (const P2 q : {P2{a, z}, P2{a, y}, P2{b, y}, P2{b, z}}) for (float f : {q.x, h, q.z, 0.0f, 1.0f, 0.0f}) v.push_back(f);
     }
     if (v.empty()) return 3;
     out->vertexCount = v.size() / 6;
@@ -333,50 +440,25 @@ int dk_print_floor(const dk_print *print, float h, float pitch, dk_mesh *out) {
   } catch (const std::bad_alloc &) { return 4; }
 }
 
-int dk_print_work(const dk_print *print, float low, float high, float wide, size_t count, float *out) {
-  if (!count || !(high > low) || !(wide > 0)) return 1;
-  try {
-    double sum = 0;
-    for (size_t i = 0; i < count; i++) {
-      double round = 0, area = 0;
-      for (const Cut &c : print->section(low + (high - low) * ((float)i + 0.5f) / (float)count)) {
-        round += length(c.b - c.a);
-        area += ((double)c.b.x * c.a.z - (double)c.a.x * c.b.z) / 2;
-      }
-      sum += round * 2 + std::abs(area) * 0.12 / wide + wide * 60;   // two walls, a little fill, and the moves between
-      out[i] = (float)sum;
-    }
-    for (size_t i = 0; i < count; i++) out[i] = (float)(out[i] / sum);
-    return 0;
-  } catch (const std::bad_alloc &) { return 4; }
-}
-
 void dk_layer_free(dk_layer *l) { free(l->vertices); free(l->indices); free(l->path); *l = dk_layer{}; }
 
 static int layer(const dk_print *print, float h, float tall, float wide, size_t most, dk_layer *out) {
   const float at = h - tall / 2, tol = wide * 0.06f;
-  const Rows in(print->section(at));
-  if (in.cuts.empty()) return 3;
-  const Rows over(print->section(at + tall * 3)), under(print->section(at - tall * 3));
-  std::vector<std::pair<float, float>> a, b, c, d;
-  std::vector<std::pair<float, int>> work;
+  const std::vector<Cut> cuts = print->section(at);
+  if (cuts.empty()) return 3;
+  const float square = wide * 0.6f;
+  const Paper in = draw(cuts, at, square, print->near), over = draw(print->section(at + tall * 3), at + tall * 3, square, print->near), under = draw(print->section(at - tall * 3), at - tall * 3, square, print->near);
 
-  // a model with holes in its skin has no inside to speak of: then it's only its walls
-  int torn = 0;
-  for (int i = 0; i < 40; i++) torn += !in.spans(in.low + in.tall * (float)in.rows * ((float)i + 0.5f) / 40, a, work);
-  const bool sound = torn < 8;
-
-  // the outline: only where there's plastic one side and none on the other, so parts that run into each other print as one
+  // the outline: not where there's more plastic the other side of it, so parts that run into each other print as one
   std::vector<Cut> edge;
-  edge.reserve(in.cuts.size());
-  for (const Cut &s : in.cuts) {
-    const P2 mid = (s.a + s.b) * 0.5f, away = side(s.a, s.b) * (wide * 0.03f);
-    if (!sound || (!in.in(mid + away) && in.in(mid - away))) edge.push_back(s);
-  }
+  edge.reserve(cuts.size());
+  for (const Cut &s : cuts) if (in.outside(s) != SOLID) edge.push_back(s);
+  if (edge.empty()) return 3;
   std::vector<float> share(print->parts.size(), 0);
   for (const Cut &s : edge) share[s.part] += length(s.b - s.a);
   const uint8_t inside = (uint8_t)(std::max_element(share.begin(), share.end()) - share.begin());
   std::vector<Line> outline = chain(edge), walls[2], solid, fill;
+  join(outline, wide * 0.5f);
   for (Line &l : outline) {
     simplify(l, tol);
     if (l.at.size() < 2) continue;
@@ -388,8 +470,7 @@ static int layer(const dk_print *print, float h, float tall, float wide, size_t 
       for (size_t i = 0; i < l.at.size(); i++) {
         const P2 p = l.at[i] - m[i] * (wide * (0.5f + (float)w));
         // the second wall only goes where there's room for it
-        if (w && sound && !in.in(l.at[i] - m[i] * (wide * 2))) { one.closed = false; done(); continue; }
-        if (w && !sound) break;
+        if (w && !in.in(l.at[i] - m[i] * (wide * 2))) { one.closed = false; done(); continue; }
         if (one.at.size()) one.part.push_back(l.part[i - 1]);
         one.at.push_back(p);
       }
@@ -397,36 +478,43 @@ static int layer(const dk_print *print, float h, float tall, float wide, size_t 
     }
   }
 
-  if (sound) {
+  {
     // solid: anywhere that's bare three layers up or three layers down. Straight lines, corner to corner, the other way each time
-    const float half = std::sqrt(0.5f), turn = (long)std::floor(h / tall + 0.5f) % 2 ? half : -half;
-    auto spun = [&](const Rows &r) {
-      std::vector<Cut> s = r.cuts;
-      for (Cut &e : s) for (P2 *p : {&e.a, &e.b}) *p = {half * p->x + turn * p->z, -turn * p->x + half * p->z};
-      return Rows(std::move(s));
-    };
-    const Rows si = spun(in), so = spun(over), su = spun(under);
-    const float deep = si.tall * (float)si.rows, pitch = std::max(wide, deep / 1600);
+    const float half = std::sqrt(0.5f), turn = (long)std::floor(h / tall + 0.5f) % 2 ? half : -half, step = in.square;
+    auto real = [&](float x, float z) { return P2{half * x - turn * z, turn * x + half * z}; };
+    P2 lo{std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()}, hi{-lo.x, -lo.z};
+    for (const Cut &s : cuts) for (const P2 p : {s.a, s.b}) {
+      const P2 q{half * p.x + turn * p.z, -turn * p.x + half * p.z};
+      lo = {std::min(lo.x, q.x), std::min(lo.z, q.z)};
+      hi = {std::max(hi.x, q.x), std::max(hi.z, q.z)};
+    }
     bool flip = false;
-    for (float z = si.low + pitch / 2; z < si.low + deep; z += pitch) {
-      if (!si.spans(z, a, work) || a.empty()) continue;
-      if (so.spans(z, b, work) && su.spans(z, c, work)) { both(b, c, d); less(a, d, b); } else continue;
-      for (auto [x, y] : b) {
-        x += wide; y -= wide;
-        if (y - x < wide * 1.5f) continue;
-        Line l;
-        for (const P2 p : {P2{flip ? y : x, z}, P2{flip ? x : y, z}}) l.at.push_back({half * p.x - turn * p.z, turn * p.x + half * p.z});
-        l.part.push_back(inside);
-        solid.push_back(std::move(l));
+    for (float z = lo.z + wide / 2; z < hi.z; z += wide) {
+      float from = 0;
+      bool on = false, any = false;
+      for (float x = lo.x; x <= hi.x + step * 2; x += step) {
+        const P2 p = real(x, z);
+        const bool now = in.in(p) && !(over.in(p) && under.in(p));
+        if (now && !on) from = x;
+        if (on && !now && x - from > wide * 3.5f) {
+          const float a = from + wide, b = x - step - wide;
+          Line l;
+          l.at = {real(flip ? b : a, z), real(flip ? a : b, z)};
+          l.part.push_back(inside);
+          solid.push_back(std::move(l));
+          any = true;
+        }
+        on = now;
       }
-      flip = !flip;
+      if (any) flip = !flip;
     }
 
     // gyroid, 8 %: where sin x cos y + sin y cos z + sin z cos x crosses nothing
     const float period = wide / (0.08f * 2.44f) * 6.2831853f, step = period / 12, turnBy = 6.2831853f / period;
     float x0 = std::numeric_limits<float>::infinity(), x1 = -x0;
-    for (const Cut &s : in.cuts) { x0 = std::min(x0, std::min(s.a.x, s.b.x)); x1 = std::max(x1, std::max(s.a.x, s.b.x)); }
-    const long gx0 = (long)std::floor(x0 / step), gx1 = (long)std::ceil(x1 / step), gz0 = (long)std::floor(in.low / step), gz1 = (long)std::ceil((in.low + in.tall * (float)in.rows) / step);
+    float z0 = x0, z1 = x1;
+    for (const Cut &s : cuts) { x0 = std::min(x0, std::min(s.a.x, s.b.x)); x1 = std::max(x1, std::max(s.a.x, s.b.x)); z0 = std::min(z0, std::min(s.a.z, s.b.z)); z1 = std::max(z1, std::max(s.a.z, s.b.z)); }
+    const long gx0 = (long)std::floor(x0 / step), gx1 = (long)std::ceil(x1 / step), gz0 = (long)std::floor(z0 / step), gz1 = (long)std::ceil(z1 / step);
     const size_t nx = (size_t)(gx1 - gx0 + 1), nz = (size_t)(gz1 - gz0 + 1);
     if (nx < 4000 && nz < 4000 && nx * nz < 600000) {
       std::vector<float> g(nx * nz);
@@ -455,7 +543,7 @@ static int layer(const dk_print *print, float h, float tall, float wide, size_t 
           for (int k = 0; k < 2; k++) waves.push_back({up[k], down[mid == q[0] ? k : (k + 1) % 2], inside});
         }
       }
-      auto room = [&](P2 p) { return in.in(p) && over.in(p) && under.in(p); };
+      auto room = [&](P2 p) { return in.at(p) == SOLID && over.in(p) && under.in(p); };
       for (Line &l : chain(waves)) {
         Line one;
         auto done = [&] { if (one.at.size() > 1) fill.push_back(std::move(one)); one = Line{}; };

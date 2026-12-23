@@ -7,9 +7,9 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SITE, useCatalog, type Change, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
-import { answers, inShop, remember, useComments, useOpenDesign, type Comment } from '@/lib/designs';
+import { answers, designAt, inShop, isCode, remember, useComments, useOpenDesign, type Comment } from '@/lib/designs';
 import { usePrefs } from '@/lib/prefs';
-import { shareDesign, sharePicture } from '@/lib/share';
+import { shareCode, shareDesign, sharePicture } from '@/lib/share';
 import { C } from '@/lib/theme';
 import { roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
 
@@ -24,21 +24,29 @@ import { Button, Empty, Offline, Txt } from './ui';
 /** A private design, still being worked on: turn it round, stand it in your room, say what should change, see what has. */
 export default function DesignScreen() {
   const router = useRouter();
-  const { key } = useLocalSearchParams<{ key: string }>();
+  const { key: at } = useLocalSearchParams<{ key: string }>();
+  // or it's a four-digit code, and the site knows which design that is
+  const [known, setKnown] = useState<{ at: string; key: string } | null>(null);
+  const key = known?.at === at ? known.key : at;
   const { bySlug } = useCatalog();
   const [finished, setFinished] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
   const open = useOpenDesign();
   const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'offline'>('loading');
   const [fresh, setFresh] = useState(0);
   const load = useCallback(() => {
     setState('loading');
+    if (isCode(key)) return void designAt(key).then(got => {
+      if (got.key) return setKnown({ at, key: got.key });
+      setWhy(got.error ?? null); setState('gone');
+    }).catch(() => setState('offline'));
     open(key).then(async item => {
       if (!item) { setFinished(await inShop(key).catch(() => null)); return setState('gone'); }
       const now = item.design!.history.length, old = await remember({ key, name: item.name, image: item.image, seen: now, file: item.model.file });
       setFresh(old ? Math.max(now - old.seen, 0) : 0);
       setState('ready');
     }).catch(() => setState('offline'));
-  }, [key, open]);
+  }, [at, key, open]);
   useEffect(load, [load]);
 
   const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
@@ -47,7 +55,7 @@ export default function DesignScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Stack.Screen options={{ title: 'Your Design' }} />
-      {state === 'gone' && !sold ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="We don’t have a design at this link any more. Check it against our message, or ask us for a new one."
+      {state === 'gone' && !sold ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text={why ?? 'We don’t have a design at this link any more. Check it against our message, or ask us for a new one.'}
         action="Go to My Designs" onAction={() => router.dismissTo({ pathname: '/saved', params: { show: 'designs' } })} />
         : state === 'offline' ? <Offline onRetry={load} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
     </View>
@@ -128,6 +136,7 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
         <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
           <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="link" onPress={() => shareDesign(item.slug)}>Share the Private Link</Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="number" onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Split stage={

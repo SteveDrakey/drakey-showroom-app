@@ -4,7 +4,7 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { keyIn, useDesigns } from '@/lib/designs';
+import { isCode, keyIn, useDesigns } from '@/lib/designs';
 import { C } from '@/lib/theme';
 
 import { Button, LINKS, Txt } from './ui';
@@ -17,7 +17,7 @@ export function DesignsList() {
   const [wrong, setWrong] = useState(false);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const open = () => {
-    const key = keyIn(link);
+    const key = isCode(link.trim()) ? link.trim() : keyIn(link);
     setWrong(!key);
     if (key) { setLink(''); Keyboard.dismiss();   // or it's back up over the list afterwards
       router.push({ pathname: '/concept/[key]', params: { key } }); }
@@ -25,10 +25,10 @@ export function DesignsList() {
   return (
     <View style={{ gap: 20 }}>
       <View style={{ gap: 10 }}>
-        <Txt dim>Having something made? Open the private link we sent you, or paste it here. Every design you look at is kept below, with what’s changed since.</Txt>
-        <TextInput value={link} onChangeText={t => { setLink(t); setWrong(false); }} onSubmitEditing={open} returnKeyType="go" autoCapitalize="none" autoCorrect={false} keyboardType="url" clearButtonMode="while-editing"
-          accessibilityLabel="Your private link" placeholder="Paste your private link" placeholderTextColor={C.dim} style={styles.input} />
-        {wrong && <Txt type="footnote" accessibilityLiveRegion="polite" style={{ color: '#e5484d' }}>That isn’t one of our private links. They have /concept/ in them.</Txt>}
+        <Txt dim>Having something made? Open the private link we sent you, or type your 4-digit code here. Every design you look at is kept below, with what’s changed since.</Txt>
+        <TextInput value={link} onChangeText={t => { setLink(t); setWrong(false); }} onSubmitEditing={open} returnKeyType="go" autoCapitalize="none" autoCorrect={false} keyboardType="numbers-and-punctuation" clearButtonMode="while-editing"
+          accessibilityLabel="Your code or private link" placeholder="4-digit code or private link" placeholderTextColor={C.dim} style={styles.input} />
+        {wrong && <Txt type="footnote" accessibilityLiveRegion="polite" style={{ color: '#e5484d' }}>That isn’t a code or one of our private links. Codes are 4 numbers, and links have /concept/ in them.</Txt>}
         <Button label="Open Design" onPress={open} />
       </View>
       {list.map(d => (

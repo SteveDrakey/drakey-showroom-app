@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Spot } from '@/modules/drakey-3d';
@@ -16,6 +17,18 @@ type Raw = {
 const LIST = 'designs';
 // a private link's last part: the design's name, then ten letters and numbers nobody could guess
 export const keyIn = (text: string) => /(?:^|concept\/|\s)([a-z0-9-]{3,80}-[0-9a-f]{10})(?![\w-])/.exec(text.trim())?.[1] ?? null;
+
+export const isCode = (text: string) => /^\d{4}$/.test(text);
+
+/** A four-digit code for a design, or the design a code is for. */
+async function ask(body: { key: string } | { code: string }): Promise<{ key?: string; code?: string; until?: string; error?: string }> {
+  const res = await fetch(`${SITE}/api/code`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-drakey-app': Constants.expoConfig?.version ?? '0.0' }, body: JSON.stringify(body) });
+  const said = await res.json().catch(() => null) as { error?: string } | null;
+  if (!said || res.status >= 500) throw new Error('The site isn’t answering');
+  return said;
+}
+export const codeFor = (key: string) => ask({ key });
+export const designAt = (code: string) => ask({ code });
 
 async function get(key: string): Promise<Raw | null> {
   const res = await fetch(`${SITE}/c/${key}.json`, { cache: 'no-cache' });

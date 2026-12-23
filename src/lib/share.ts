@@ -1,9 +1,21 @@
-import { Platform, Share } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 
 import { money, SITE, type Item } from './catalog';
+import { codeFor } from './designs';
 import type { Pick } from './prefs';
 
 export const shareDesign = (key: string) => void Share.share({ url: `${SITE}/concept/${key}` }).catch(() => {});
+
+/** Four numbers to read out or send, instead of the long link. */
+export async function shareCode(key: string) {
+  const got = await codeFor(key).catch(() => null);
+  if (!got?.code) return Alert.alert('No Code Just Now', got?.error ?? 'Check your signal or Wi-Fi, then try again.');
+  const web = `${SITE.replace('https://', '')}/${got.code}`, day = new Date(got.until ?? Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  Alert.alert(got.code, `Type it in this app under Collection, My Designs, or go to ${web}. It works until ${day}.`, [
+    { text: 'Done', style: 'cancel' },
+    { text: 'Share', onPress: () => void Share.share({ message: `The code for your design is ${got.code}. Type it in our app under My Designs, or open https://${web}. It works until ${day}.` }).catch(() => {}) },
+  ]);
+}
 
 /** A picture of the models as they are on screen. */
 export async function sharePicture(view: { picture(): Promise<string | null> } | null) {

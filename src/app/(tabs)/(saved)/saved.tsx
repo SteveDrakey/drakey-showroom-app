@@ -47,7 +47,7 @@ export default function Collection() {
   // a wish is for the size and colour it was in when they hearted it; without one it's just the building
   const wish = (item: Item) => { const as = wants[item.slug] ?? asMine(item), price = as.size && !item.soon ? priceOf(item, as.size, as.colour ?? item.colours[0]) : null; return { item, as, price, words: inWords(item, as, len) }; };
   const wishes = tab === 1 ? want.map(wish) : [], sum = wishes.reduce((n, w) => n + (w.price ?? w.item.from ?? 0), 0), sure = wishes.every(w => w.price != null);
-  const asWished = (item: Item) => { const w = wish(item); return w.words ? [w.words, w.price != null && money(w.price)].filter(Boolean).join(' · ') : [item.from && `From ${money(item.from)}`, 'set size'].filter(Boolean).join(' · '); };
+  const asWished = (item: Item) => { const w = wish(item); return w.words ? [w.words, w.price != null && money(w.price)].filter(Boolean).join(' · ') : 'Set size and colour'; };
   const together = () => router.push({ pathname: '/together', params: { these: (tab ? items : high.map(x => x.i)).map(i => i.slug).join(), ...(!tab && { mine: '1' }) } });
   return (
     <>

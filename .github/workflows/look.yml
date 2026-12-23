@@ -21,12 +21,12 @@ jobs:
         id: built
         with:
           path: DrakeyShowroom.app
-          key: look-27.2-${{ hashFiles('app.json', 'package-lock.json', 'plugins/**', 'modules/drakey-3d/ios/**', 'modules/drakey-3d/*.json') }}
+          key: look-27.2-team-${{ hashFiles('app.json', 'package-lock.json', 'plugins/**', 'modules/drakey-3d/ios/**', 'modules/drakey-3d/*.json') }}
       - name: Build
         if: steps.built.outputs.cache-hit != 'true'
         run: |
           npx expo prebuild --platform ios
-          xcodebuild build -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- > build.log || { grep -E "(error|fatal error):" build.log | sort -u | awk 'NR<40'; tail -15 build.log; exit 1; }
+          xcodebuild build -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=C9WUS469R7 > build.log || { grep -E "(error|fatal error):" build.log | sort -u | awk 'NR<40'; tail -15 build.log; exit 1; }
           mv dd/Build/Products/Release-iphonesimulator/DrakeyShowroom.app .
       # kept now, not at the end: a tap that goes wrong shouldn't cost another build
       - uses: actions/cache/save@v5
@@ -43,6 +43,10 @@ jobs:
           curl -fsSL https://get.maestro.mobile.dev | bash
           xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" DrakeyShowroom.app
+          if [ "$FLOW" = links ]; then   # whose app it is, and what the phone made of our link file
+            otool -X -s __TEXT __entitlements DrakeyShowroom.app/DrakeyShowroom | cut -f2 | xxd -r -p 2>/dev/null | strings | head -20; codesign -dv DrakeyShowroom.app 2>&1 | grep -E "Identifier|Signature"
+            sleep 20; xcrun simctl spawn "$ID" swcutil show 2>&1 | grep -A12 -i drakey | head -30 || true
+          fi
           for look in light ${{ contains(github.event.head_commit.message, '[dark]') && 'dark' || '' }}; do
             xcrun simctl ui "$ID" appearance $look
             bash .maestro/run.sh iphone-$look --device "$ID" || { xcrun simctl io "$ID" screenshot shots/iphone-$look-stopped.png; bad=1; }

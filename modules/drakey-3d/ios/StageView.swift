@@ -161,6 +161,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       let print = show.map { show in
         [UIAccessibilityCustomAction(name: show.playing ? "Pause" : "Play") { [weak show] _ in show?.press(); return true },
          UIAccessibilityCustomAction(name: show.close ? "Whole print" : "Line by line") { [weak show] _ in show?.change(); return true },
+         UIAccessibilityCustomAction(name: "Stop watching it print") { [weak self] _ in self?.onStop(); return true },
          UIAccessibilityCustomAction(name: "Up a tenth") { [weak show] _ in show.map { $0.go(to: min(Float($0.at) / Float($0.layers) + 0.1, 1)) }; return true }]
       } ?? []
       return print + [("Front", "front"), ("Side", "side"), ("Back", "back"), ("Top", "top"), ("Whole model", "whole")].map { name, side in

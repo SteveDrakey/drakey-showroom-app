@@ -5,6 +5,7 @@ import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
 import { Shelf } from '@/components/shelf';
 import { Button } from '@/components/ui';
+import { WorkshopCard } from '@/components/workshop';
 import { newInShop, useCatalog } from '@/lib/catalog';
 import { anyFive } from '@/lib/choice';
 import { usePrefs } from '@/lib/prefs';
@@ -39,7 +40,9 @@ export default function Browse() {
       </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.bg }} contentContainerStyle={styles.page}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }} />}>
-        {shelves.map((s, i) => <Shelf key={s.of} title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} items={s.items} big={i === 0} onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />)}
+        {shelves.slice(0, 1).map(s => <Shelf key={s.of} title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} items={s.items} big onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />)}
+        <WorkshopCard />
+        {shelves.slice(1).map(s => <Shelf key={s.of} title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} items={s.items} onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />)}
         <Button symbol={{ ios: 'dice', android: 'casino' }} label="Five at Random, Side by Side" onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(i => i.slug).join() } })} style={{ marginHorizontal: 16 }} />
         <Button label={`See All ${cards.length} Models`} onPress={() => router.push({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} style={{ marginHorizontal: 16 }} />
       </ScrollView>

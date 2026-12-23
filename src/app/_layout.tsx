@@ -23,6 +23,7 @@ export default function Root() {
           <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Browse', ...(ios && { statusBarStyle: clock ?? 'auto' }) }} />
             <Stack.Screen name="concept/[key]" options={{ title: '', ...(ios && { headerTransparent: true, fullScreenGestureEnabled: false }) }} />
+            <Stack.Screen name="workshop" options={{ title: 'On Our Printers' }} />
             <Stack.Screen name="about" options={{ title: 'About', presentation: ios ? 'modal' : 'card' }} />
             {/* half height first, so the model still shows behind */}
             <Stack.Screen name="details/[slug]" options={{ title: '', presentation: ios ? 'formSheet' : 'card', sheetAllowedDetents: [0.55, 1], sheetGrabberVisible: true }} />

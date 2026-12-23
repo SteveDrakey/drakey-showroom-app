@@ -18,7 +18,7 @@ jobs:
       - run: npm init -y > /dev/null && npm i --no-save meshoptimizer && node mesh.test.mjs
   stage:
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: |

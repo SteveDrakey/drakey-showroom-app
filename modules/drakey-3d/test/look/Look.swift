@@ -87,7 +87,7 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
           if let way = s.page {
             if pages == nil { stage.removeFromSuperview(); w.rootViewController = tabs(); try await Task.sleep(for: .seconds(1)) }
             StageLook.now.note = { log += "  \($0)\n" }
-            func ready() async throws {
+            @MainActor func ready() async throws {
               for _ in 0..<150 { if let p = pages!.topViewController as? Page, p.state == "loading" || p.state == "" { try await Task.sleep(for: .milliseconds(200)) } else { break } }
               try await Task.sleep(for: .seconds(3))
             }
@@ -123,7 +123,8 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
             log += "\(s.name): \((pages!.topViewController as? Page)?.stage.health ?? "the first page")\n"
             // build.sh takes the picture
             try s.name.write(to: docs.appendingPathComponent("want"), atomically: true, encoding: .utf8)
-            for _ in 0..<60 where (try? String(contentsOf: docs.appendingPathComponent("got"), encoding: .utf8)) != s.name { try await Task.sleep(for: .milliseconds(200)) }
+            try log.write(to: docs.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
+            for _ in 0..<400 where (try? String(contentsOf: docs.appendingPathComponent("got"), encoding: .utf8)) != s.name { try await Task.sleep(for: .milliseconds(200)) }
             if slow { w.layer.speed = 1; try await ready() }
             continue
           }

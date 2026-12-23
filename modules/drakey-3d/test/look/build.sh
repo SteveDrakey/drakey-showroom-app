@@ -26,9 +26,9 @@ xcrun simctl install "$id" "$app"
 xcrun simctl launch "$id" uk.co.drakey.look
 docs="$(xcrun simctl get_app_container "$id" uk.co.drakey.look data)/Documents"
 # it asks for photos of the screen by name
-for _ in $(seq 400); do
+for _ in $(seq 1200); do
   sleep 0.5; w=$(cat "$docs/want" 2>/dev/null || true)
-  if [ -n "$w" ] && [ "$w" != "$(cat "$docs/got" 2>/dev/null || true)" ]; then xcrun simctl io "$id" screenshot "shots/$w.png" > /dev/null 2>&1 || true; printf %s "$w" > "$docs/got"; fi
+  if [ -n "$w" ] && [ "$w" != "$(cat "$docs/got" 2>/dev/null || true)" ]; then xcrun simctl io "$id" screenshot "shots/$w.png" > /dev/null 2>&1 || true; cp "$docs/log.txt" shots/ || true; printf %s "$w" > "$docs/got"; fi
   tail -1 "$docs/log.txt" 2>/dev/null | grep -q done && break
 done
 date +%T; cp "$docs"/* shots/ || true

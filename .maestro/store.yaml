@@ -8,6 +8,10 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Collection" }
 - tapOn: { text: "Choose your scale" }
 - tapOn: { text: "1:2000" }
+# iOS asks about the first link only
+- openLink: "drakeyshowroom://model/merdeka-118"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
 - runFlow: { file: store-own.yaml, env: { SLUG: merdeka-118 } }
 - runFlow: { file: store-own.yaml, env: { SLUG: shanghai-tower } }
 - runFlow: { file: store-own.yaml, env: { SLUG: the-shard } }

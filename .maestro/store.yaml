@@ -10,7 +10,10 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "1:2000" }
 # iOS asks about the first link only
 - openLink: "drakeyshowroom://model/merdeka-118"
+- extendedWaitUntil: { visible: "Open", timeout: 40000, optional: true }
 - tapOn: { text: "Open", optional: true }
+# the first 3D page starts Apple's 3D engine: up to 40 s on a simulator, which has no graphics chip
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 90000, optional: true }
 - runFlow:
     when: { notVisible: "Buy on Etsy" }
     commands:
@@ -18,7 +21,7 @@ appId: uk.co.drakey.showroom
       - takeScreenshot: ${LOOK}-stuck
       - openLink: "drakeyshowroom://model/merdeka-118"
       - tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 90000 }
 - runFlow: { file: store-own.yaml, env: { SLUG: merdeka-118 } }
 - runFlow: { file: store-own.yaml, env: { SLUG: shanghai-tower } }
 - runFlow: { file: store-own.yaml, env: { SLUG: the-shard } }

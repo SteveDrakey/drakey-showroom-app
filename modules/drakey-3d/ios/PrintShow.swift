@@ -55,11 +55,11 @@ final class PrintJob: @unchecked Sendable {
   /// coloured: its vertices carry which part they are as well
   init(coloured: Bool = false) { stride = coloured ? 32 : 24 }
 
-  func fill(_ v: UnsafePointer<Float>?, _ nv: Int, _ i: UnsafePointer<UInt32>?, _ ni: Int, _ box: BoundingBox, once: Bool = false) {
+  func fill(_ v: UnsafePointer<Float>?, _ nv: Int, _ i: UnsafePointer<UInt32>?, _ ni: Int, _ box: BoundingBox) {
     guard let v, let i, nv > 0, ni > 0 else { draw(0); return }
     self.box = box
     if mesh == nil || nv > room.vertices || ni > room.corners {
-      room = once ? (nv, ni) : (max(nv * 3 / 2, 2048), max(ni * 3 / 2, 6144))
+      room = (max(nv * 3 / 2, 2048), max(ni * 3 / 2, 6144))
       var d = LowLevelMesh.Descriptor()
       d.vertexCapacity = room.vertices
       d.indexCapacity = room.corners
@@ -91,8 +91,6 @@ final class PrintJob: @unchecked Sendable {
   /// goes where the model's own parts are
   let body = Entity()
   let bar = PrintBar(), slider = Rider()
-  /// there's something to see, so hide the model itself; or it's finished, so put it back
-  var onBuilding: (Bool) -> Void = { _ in }
   /// it's going again, so the clock has to run
   var onWake: () -> Void = {}
   /// come in to see the lines, or step back
@@ -106,26 +104,30 @@ final class PrintJob: @unchecked Sendable {
   private(set) var layers = 1, at: Double = 0
   private let low: SIMD3<Float>, high: SIMD3<Float>
   private var real: Float = 1, tall: Float = 1, wide: Float = 1, minutes: Float = 0
-  private var job: PrintJob?, making: Task<Void, Never>?, busy = false
+  private var job: PrintJob?, making: Task<Void, Never>?, busy = false, stopped = false
   private var work: [Float] = [], pace: [Float] = [], time: Float = 0, turn: Float = 0
-  private var shells: [(whole: Filled, cut: Filled)] = [], floor = Filled(), older: [Int: (drawn: Filled, lines: PrintJob.Lines)] = [:], spare: [Filled] = []
+  /// the model itself, drawn only as far as it's been printed: its triangles are put in the order they're finished
+  private let model: [(entity: ModelEntity, raw: LowLevelMesh, full: [LowLevelMesh.Part])]
+  private var cuts: [Filled] = [], floor = Filled(), older: [Int: (drawn: Filled, lines: PrintJob.Lines)] = [:], spare: [Filled] = []
   private var shown = (layer: -1, deep: -1), building = false
   private let nozzle = Entity(), tip = ModelEntity(mesh: .generateBox(size: 1), materials: [SimpleMaterial()])
   private var paint: (parts: [RealityKit.Material], lines: RealityKit.Material, floor: RealityKit.Material)?
   private var box: BoundingBox { BoundingBox(min: low, max: high) }
 
   /// real: millimetres printed for each one in the file. minutes: how long it takes a printer; 0 when that isn't known.
-  init(_ parts: [LowLevelMesh], low: SIMD3<Float>, high: SIMD3<Float>, real: Float, minutes: Float) {
+  /// from: where to start, 0 to 1.
+  init(_ parts: [(entity: ModelEntity, raw: LowLevelMesh)], low: SIMD3<Float>, high: SIMD3<Float>, real: Float, minutes: Float, from: Double? = nil) {
     (self.low, self.high) = (low, high)
+    model = parts.map { ($0.entity, $0.raw, Array($0.raw.parts)) }
     playing = !UIAccessibility.isReduceMotionEnabled
-    let all = parts.map { raw in
+    let all = parts.map { _, raw in
       var points: [Float] = [], corners: [UInt32] = []
       raw.withUnsafeBytes(bufferIndex: 0) { points = Array($0.bindMemory(to: Float.self).prefix(raw.descriptor.vertexCapacity * 6)) }
       raw.withUnsafeIndices { corners = Array($0.bindMemory(to: UInt32.self).prefix(raw.descriptor.indexCapacity)) }
       return (vertices: points, corners: corners)
     }
     resize(real, minutes)
-    if !playing { at = Double(layers / 2) }
+    if let from { at = Double(layers) * from; playing = false } else if !playing { at = Double(layers / 2) }
     makeNozzle()
     body.addChild(floor.entity)
     body.addChild(tip)
@@ -138,13 +140,11 @@ final class PrintJob: @unchecked Sendable {
       let made = await Task.detached(priority: .userInitiated) { PrintJob(all) }.value
       guard let self, !Task.isCancelled else { return }
       guard let made else { self.bar.say("This one won’t show", "Something’s up with its file"); self.playing = false; return }
-      for (n, p) in all.enumerated() {
-        let s = (whole: Filled(), cut: Filled())
-        s.whole.fill(p.vertices, p.vertices.count / 6, made.order(n), p.corners.count, self.box, once: true)
-        s.whole.draw(0)
-        self.shells.append(s)
-        self.body.addChild(s.whole.entity)
-        self.body.addChild(s.cut.entity)
+      for (n, p) in self.model.enumerated() {
+        if let order = made.order(n) { p.raw.replaceUnsafeMutableIndices { $0.copyMemory(from: UnsafeRawBufferPointer(start: order, count: all[n].corners.count * 4)) } }
+        let cut = Filled()
+        self.cuts.append(cut)
+        self.body.addChild(cut.entity)
       }
       self.job = made
       self.measure()
@@ -155,11 +155,19 @@ final class PrintJob: @unchecked Sendable {
   }
 
   func stop() {
+    stopped = true
     making?.cancel()
     body.removeFromParent()
     bar.removeFromSuperview()
     slider.removeFromSuperview()
-    onBuilding(false)
+    whole()
+  }
+
+  /// All of the model again.
+  private func whole() {
+    building = false
+    body.isEnabled = false
+    for p in model { p.raw.parts.replaceAll(p.full); p.entity.isEnabled = true }
   }
 
   /// A size picked while it's going: the same way up it, in that size's layers.
@@ -208,7 +216,7 @@ final class PrintJob: @unchecked Sendable {
   }
   private func colour() {
     guard let paint else { return }
-    for (s, m) in zip(shells, paint.parts) { s.whole.materials = [m]; s.cut.materials = [m] }
+    for (c, m) in zip(cuts, paint.parts) { c.materials = [m] }
     for l in older.values { l.drawn.materials = [paint.lines] }
     spare.forEach { $0.materials = [paint.lines] }
     floor.materials = [paint.floor]
@@ -304,7 +312,7 @@ final class PrintJob: @unchecked Sendable {
 
   /// Works out what's wanted now, one at a time; whatever's wanted by the time it's done comes next.
   private func ask() {
-    if at >= Double(layers) { if building { building = false; body.isEnabled = false; onBuilding(false) }; return }
+    if at >= Double(layers) { if building { whole() }; return }
     let k = Int(at) + 1, deep = close ? 3 : 0
     guard let job, !busy, shown != (k, deep) else { return }
     busy = true
@@ -314,6 +322,7 @@ final class PrintJob: @unchecked Sendable {
       let f = await Task.detached(priority: .userInitiated) { job.frame(under, want, l, t, w) }.value
       guard let self else { return }
       self.busy = false
+      guard !self.stopped else { return }
       guard t == self.tall else { self.ask(); return }   // another size since
       self.show(f, first, k)
       self.shown = (k, deep)
@@ -324,9 +333,10 @@ final class PrintJob: @unchecked Sendable {
   }
 
   private func show(_ f: PrintJob.Frame, _ first: Int, _ k: Int) {
-    for (s, new) in zip(shells, f.shell) {
-      s.whole.draw(new.whole)
-      s.cut.fill(new.cut.raw.vertices, new.cut.raw.vertexCount, new.cut.raw.indices, new.cut.raw.indexCount, box)
+    for ((p, cut), new) in zip(zip(model, cuts), f.shell) {
+      p.entity.isEnabled = new.whole > 0
+      if new.whole > 0, let one = p.full.first { p.raw.parts.replaceAll([.init(indexOffset: 0, indexCount: new.whole, topology: .triangle, materialIndex: one.materialIndex, bounds: one.bounds)]) }
+      cut.fill(new.cut.raw.vertices, new.cut.raw.vertexCount, new.cut.raw.indices, new.cut.raw.indexCount, box)
     }
     floor.fill(f.floor.raw.vertices, f.floor.raw.vertexCount, f.floor.raw.indices, f.floor.raw.indexCount, box)
     for (n, l) in older where n < first || n > k { l.drawn.draw(0); spare.append(l.drawn); older[n] = nil }
@@ -336,7 +346,7 @@ final class PrintJob: @unchecked Sendable {
       older[n] = (d, l)
     }
     for (n, l) in older where n < k { l.drawn.draw(l.lines.raw.indexCount) }
-    if !building { building = true; body.isEnabled = true; onBuilding(true) }
+    (building, body.isEnabled) = (true, true)
   }
 
   /// The nozzle, and the line it's half way along.

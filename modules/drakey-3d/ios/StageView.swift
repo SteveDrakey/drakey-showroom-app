@@ -403,6 +403,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
 
   private func tearDown() {
+    if let show { printed = show.at / Double(show.layers); stopPrint() }   // the model's own shape is shared with the next page
     if stageIsCamera == true { UIApplication.shared.isIdleTimerDisabled = false }
     looking?.invalidate()
     looking = nil
@@ -1396,14 +1397,17 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   private(set) var show: PrintShow?
   private var showColours: [StageColour] = []
+  /// how far it had got when another page came over this one, to carry on from
+  private var printed: Double?
 
   private func setPrint() {
-    guard prints, !camera, loaded.count == models.count, let l = loaded.first, let m = models.first, let home = l.parts.first?.entity.parent else { stopPrint(); return }
+    guard prints, !camera, loaded.count == models.count, let l = loaded.first, let m = models.first, let home = l.parts.first?.entity.parent else { stopPrint(); if !prints { printed = nil }; return }
+    guard stage != nil else { return }
     let half = l.size / 2, low = l.middle - [half.x, 0, half.z]
     if show == nil {
-      let new = PrintShow(l.parts.map(\.raw), low: low, high: low + l.size, real: m.scale * 1000, minutes: minutes)
+      let new = PrintShow(l.parts.map { ($0.entity, $0.raw) }, low: low, high: low + l.size, real: m.scale * 1000, minutes: minutes, from: printed)
+      printed = nil
       home.addChild(new.body)
-      new.onBuilding = { on in l.parts.forEach { $0.entity.isEnabled = !on } }
       new.onWake = { [weak self] in self?.clock?.isPaused = false }
       new.onClose = { [weak self] in self?.come(close: $0) }
       for v in [new.bar, new.slider] as [UIView] { addSubview(v) }

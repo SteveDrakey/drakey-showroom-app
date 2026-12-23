@@ -18,6 +18,7 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Collection" }
 - extendedWaitUntil: { visible: "Sets to Finish|See My Shelf in 3D", timeout: 20000, optional: true }
 - waitForAnimationToEnd: { timeout: 30000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 6000, optional: true }
 - takeScreenshot: ${LOOK}-4-collection
 - tapOn: { text: "See My Shelf in 3D" }
 - extendedWaitUntil: { visible: "Next to", timeout: 20000, optional: true }
@@ -25,6 +26,9 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-3-shelf
 
 - runFlow: { file: store-open.yaml, env: { LINK: "together?these=jeddah-tower,burj-khalifa,merdeka-118,shanghai-tower,one-wtc" } }
+- tapOn: { text: "Place" }
+- tapOn: { text: "Living room" }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
 - takeScreenshot: ${LOOK}-2-side-by-side
 - runFlow: { file: store-open.yaml, env: { LINK: model/willis-tower-colour } }
 - takeScreenshot: ${LOOK}-1-model

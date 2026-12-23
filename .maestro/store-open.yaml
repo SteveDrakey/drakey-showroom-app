@@ -1,6 +1,7 @@
 appId: uk.co.drakey.showroom
 ---
 - openLink: "drakeyshowroom://${LINK}"
-- tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "Buy on Etsy|Next to", timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 40000 }
+# nothing's called this: it's a pause, for the room's lights to come up
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }

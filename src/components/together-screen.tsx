@@ -21,7 +21,7 @@ export default function TogetherScreen() {
   const { bySlug } = useCatalog();
   const items = (these ?? '').split(',').flatMap(s => bySlug.get(s) ?? []);
   if (!items.length) return <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="No Models to Show" text="They may have been taken out of the shop." />;
-  return <Together all={items} mine={!!mine} />;
+  return <Together key={`${these}${mine}`} all={items} mine={!!mine} />;   // another link while this one's open starts afresh
 }
 
 function Together({ all, mine }: { all: Item[]; mine: boolean }) {

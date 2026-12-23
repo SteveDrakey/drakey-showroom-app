@@ -44,7 +44,8 @@ export default function DesignScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Stack.Screen options={{ title: 'Your Design' }} />
-      {state === 'gone' ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="Check the link, or ask us for a new one. It may have been finished and put in the shop." />
+      {state === 'gone' ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="It may have been finished and put in the shop. The website will know, or ask us for a new link."
+        action="Look on the Website" onAction={() => void Linking.openURL(`${SITE}/concept/${key}`)} />
         : state === 'offline' ? <Offline onRetry={load} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
     </View>
   );

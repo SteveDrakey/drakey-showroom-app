@@ -25,7 +25,7 @@ export function DesignsList() {
   return (
     <View style={{ gap: 20 }}>
       <View style={{ gap: 10 }}>
-        <Txt dim>Having something made? Paste the private link we sent you to see it in 3D, stand it in your room and tell us what to change.</Txt>
+        <Txt dim>Having something made? Open the private link we sent you, or paste it here. Every design you look at is kept below, with what’s changed since.</Txt>
         <TextInput value={link} onChangeText={t => { setLink(t); setWrong(false); }} onSubmitEditing={open} returnKeyType="go" autoCapitalize="none" autoCorrect={false} keyboardType="url" clearButtonMode="while-editing"
           accessibilityLabel="Your private link" placeholder="Paste your private link" placeholderTextColor={C.dim} style={styles.input} />
         {wrong && <Txt type="footnote" accessibilityLiveRegion="polite" style={{ color: '#e5484d' }}>That isn’t one of our private links. They have /concept/ in them.</Txt>}
@@ -39,7 +39,7 @@ export function DesignsList() {
           <Image source={d.image} style={styles.picture} contentFit="cover" />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt type="headline">{d.name}</Txt>
-            <Txt type="subheadline" dim={!d.news} bold={!!d.news} style={d.news ? { color: C.tint } : undefined}>{d.news || 'Nothing new since you looked'}</Txt>
+            <Txt type="subheadline" dim={!d.news} bold={!!d.news} style={d.news ? { color: C.tint } : undefined}>{d.news || (d.wrote ? `${d.wrote} comment${d.wrote > 1 ? 's' : ''} from you · nothing new` : 'Nothing new since you looked')}</Txt>
           </View>
           <SymbolView name={LINKS.next} size={14} tintColor={C.dim} />
         </Pressable>

@@ -116,7 +116,7 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Wish List", optional: true }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: ${LOOK}-17-wish-list
-- tapOn: { text: "In Progress", optional: true }
+- tapOn: { text: "My Designs", optional: true }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: ${LOOK}-18-in-progress
 

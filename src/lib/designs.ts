@@ -65,11 +65,14 @@ export function useDesigns() {
   const { bySlug } = useCatalog();
   const [list, setList] = useState<Opened[]>([]);
   const [said, setSaid] = useState<Record<string, number>>({});
+  const [wrote, setWrote] = useState<Record<string, number>>({});   // comments of theirs still on it
   const reload = useCallback(async () => {
     const all = await opened().catch(() => []);
     setList(all);
     await Promise.all(all.map(async o => {
-      const [item, said] = await Promise.all([openDesign(o.key), comments(o.key)]);
+      const [item, said, keys] = await Promise.all([openDesign(o.key), comments(o.key), AsyncStorage.getItem(`comment-keys:${o.key}`)]);
+      const own = JSON.parse(keys ?? '{}') as Record<string, string>;
+      if (said) setWrote(old => ({ ...old, [o.key]: said.filter(c => own[c.id]).length }));
       if (item?.design && said) setSaid(old => ({ ...old, [o.key]: answers(said, item.design!) }));
     }).map(p => p.catch(() => {})));
   }, [openDesign]);
@@ -82,7 +85,7 @@ export function useDesigns() {
     const now = bySlug.get(o.key), n = (now?.design?.history.length ?? o.seen) - o.seen, back = (said[o.key] ?? 0) - (o.said ?? said[o.key] ?? 0);
     return [n > 0 && `${n} new change${n > 1 ? 's' : ''}`, back > 0 && 'We’ve replied', n <= 0 && o.file && now && now.model.file !== o.file && 'The model’s been updated'].filter(Boolean).join(' · ');
   };
-  return { list: list.map(o => ({ ...o, news: news(o) })), reload, forget };
+  return { list: list.map(o => ({ ...o, news: news(o), wrote: wrote[o.key] ?? 0 })), reload, forget };
 }
 
 export type Comment = {

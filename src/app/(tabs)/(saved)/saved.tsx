@@ -63,7 +63,7 @@ export default function Collection() {
         onEdit={!tab ? setEditing : undefined}
         ListHeaderComponent={ios ? (
           <View style={{ gap: 14 }}>
-            <Segments names={['I Own', 'Wish List', 'In Progress']} at={tab} onPick={setTab} />
+            <Segments names={['I Own', 'Wish List', 'My Designs']} at={tab} onPick={setTab} />
             {!tab && mine.length > 0 && (
               <>
                 <MyShelf items={high.map(x => x.i)} onOpen={together} />

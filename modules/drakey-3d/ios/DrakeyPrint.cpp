@@ -106,7 +106,7 @@ std::vector<P2> corners(const Line &l) {
     P2 b = !last ? side(l.at[i], l.at[i + 1]) : l.closed ? side(l.at[0], l.at[1]) : a;
     const P2 m = a + b;
     const float k = dot(m, m);
-    out[i] = k < 0.5f ? b : m * (2 / k);   // no longer than twice as far, round a point
+    out[i] = k < 1 ? b : m * (2 / k);   // no longer than twice as far, round a point
   }
   return out;
 }

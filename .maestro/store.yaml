@@ -50,3 +50,9 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Turn room lights off" }
 - waitForAnimationToEnd: { timeout: 9000 }
 - takeScreenshot: ${LOOK}-5-lit
+- runFlow: { file: store-open.yaml, env: { LINK: model/chrysler-building } }
+- tapOn: { text: "Explore" }
+- tapOn: { text: "Watch It Print" }
+# the whole print takes half a minute: catch it part of the way up
+- extendedWaitUntil: { visible: "a pause", timeout: 16000, optional: true }
+- takeScreenshot: ${LOOK}-7-printing

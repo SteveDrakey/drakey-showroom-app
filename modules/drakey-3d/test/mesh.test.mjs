@@ -88,7 +88,15 @@ for (const slug of pick) {
     return { want, e };
   });
   const whole = [];   // every part of it, for how it prints
-  for (const m of j.meshes) for (const p of m.primitives) {
+  // where each part stands in the file: moved and sized by its node, and by the ones that is in (none of the site's are turned)
+  const place = new Map(), visit = (n, k, t) => {
+    const node = j.nodes[n], s = node.scale ?? [1, 1, 1], d = node.translation ?? [0, 0, 0], K = k.map((v, c) => v * s[c]), T = t.map((v, c) => v + k[c] * d[c]);
+    check(!node.rotation && !node.matrix, `node ${n} is turned`);
+    if (node.mesh !== undefined) place.set(node.mesh, { K, T });
+    for (const c of node.children ?? []) visit(c, K, T);
+  };
+  for (const n of j.scenes[j.scene ?? 0].nodes) visit(n, [1, 1, 1], [0, 0, 0]);
+  for (const [mi, m] of j.meshes.entries()) for (const p of m.primitives) {
     const A = j.accessors[p.attributes.POSITION], I = j.accessors[p.indices], V = views[A.bufferView], X = views[I.bufferView];
     const xyz = new Float32Array(A.count * 3), dv = new DataView(V.want.buffer);
     for (let i = 0; i < A.count; i++) for (let c = 0; c < 3; c++) {
@@ -101,7 +109,10 @@ for (const slug of pick) {
     const ms = Math.round(performance.now() - t);
     if (r.code !== 0) { check(false, `crease ${r.code} ${r.err.slice(0, 300)}`); continue; }
     const [nv, ni] = r.err.split(' ').map(Number), f = new Float32Array(r.out.buffer, r.out.byteOffset, nv * 6), ix = new Uint32Array(r.out.buffer, r.out.byteOffset + nv * 24, ni);
-    whole.push({ nv, ni, bytes: r.out, f });
+    {
+      const { K, T } = place.get(mi), g = Float32Array.from(f, (v, i) => (i % 6 < 3 ? v * K[i % 6] + T[i % 6] : v));
+      whole.push({ nv, ni, f: g, bytes: Buffer.concat([Buffer.from(g.buffer), r.out.subarray(nv * 24)]) });
+    }
     if (PRINT) continue;
     // a tap finds the same first triangle as working it out the long way
     const mid = [0, 1, 2].map(c => { let a = Infinity, b = -Infinity; for (let i = c; i < f.length; i += 6) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } return [(a + b) / 2, b - a]; });

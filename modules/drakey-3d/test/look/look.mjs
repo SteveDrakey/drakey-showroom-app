@@ -46,4 +46,12 @@ writeFileSync(process.argv[2], JSON.stringify([
   { name: '39-prints-wide', models: [m('st-peters-square', '')], place: 'living', plan: [2, 1, 2] },
   { name: '3a-apart', models: [m('st-peters-square', '')], place: 'living', apart: true },
   { name: '3b-apart-wall', models: [m('empire-state-wall', 'Iron Gray Metallic')], place: 'living', apart: true },
+  // one page opened on top of another, and closed again: the room's light has to stay (ONLY=4)
+  { name: '40-first-page', models: [esb], place: 'living' },
+  { name: '41-over-it-no-fix', models: [willis], place: 'living', over: true, relight: false },
+  { name: '42-over-that-no-fix', models: [esb], place: 'living', over: true, relight: false },
+  { name: '43-back-no-fix', models: [willis], place: 'living', back: true, relight: false },
+  { name: '44-over-it', models: [esb], place: 'living', over: true },
+  { name: '45-over-that', models: [willis], place: 'living', over: true },
+  { name: '46-back', models: [esb], place: 'living', back: true },
 ].filter(s => s.models.every(Boolean) && s.name.startsWith(process.env.ONLY ?? ''))));

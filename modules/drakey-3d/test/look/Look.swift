@@ -16,6 +16,8 @@ struct Shot: Decodable {
   let name: String; let models: [Model]; let place: String; let things: [String]?; let dark: Bool?; let view: String?; let look: [Float]?; let wide: Bool?
   let pins: [Pin]?; let change: URL?; let turn: Float?; let tap: [CGFloat]?; let then: Float?; let picking: Bool?
   let measure: String?; let lines, apart, rides: Bool?; let plan: [Int]?; let ride: Float?
+  /// over: opens as another page on top, as the app does. back: closes that page. relight: false to do without the fix for what that does to the light
+  let over, back, relight: Bool?
 }
 
 final class LookScene: UIResponder, UIWindowSceneDelegate {
@@ -32,13 +34,17 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
       var log = ""
       do {
         let shots = try JSONDecoder().decode([Shot].self, from: Data(contentsOf: Bundle.main.url(forResource: "look", withExtension: "json")!))
-        let stage = StageView(frame: .zero)
+        var stage = StageView(frame: .zero), under: [StageView] = []
         var state = ""
         stage.onState = { state = $0 }
         page.view.addSubview(stage)
         for s in shots {
           let start = Date()
           if let l = s.look { StageLook.now = StageLook(sun: l[0], sky: l[1], fill: l[2], spot: l[3], lamp: l[4]) } else { StageLook.now = StageLook() }
+          StageLook.now.relight = s.relight ?? true
+          var going: StageView?
+          if s.over == true { going = stage; under.append(stage); stage = StageView(frame: .zero); state = ""; stage.onState = { state = $0 } }
+          if s.back == true { going = stage; stage = under.removeLast(); state = "" }
           stage.frame = CGRect(x: 0, y: 60, width: page.view.bounds.width, height: s.wide == true ? 260 : 500)
           stage.models = s.models.map { m in
             StageModel(slug: m.slug, url: m.url, scale: m.scale, turn: m.turn, crease: m.crease, mount: m.mount, keepsFront: m.keepsFront, lamps: m.lamps.map { SIMD3($0[0], $0[1], $0[2]) }, glows: m.glows,
@@ -50,7 +56,9 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
           stage.picking = s.picking ?? false
           stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.plan = s.plan ?? []; stage.rides = s.rides ?? false
           stage.onPick = { p, n, from, _, area in log += "  tapped \(p) facing \(n) from \(from), face \(area) mm2\n" }
+          if stage.superview == nil { page.view.addSubview(stage) }
           stage.refresh()
+          if let going { try await Task.sleep(for: .milliseconds(500)); going.removeFromSuperview() }   // when the new page has slid across
           for _ in 0..<150 where state == "loading" || state == "" { try await Task.sleep(for: .milliseconds(200)) }
           let took = Date().timeIntervalSince(start)
           try await Task.sleep(for: .milliseconds(2200))

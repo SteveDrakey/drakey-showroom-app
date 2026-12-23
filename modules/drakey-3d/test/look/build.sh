@@ -24,7 +24,7 @@ codesign -s - "$app"
 xcrun simctl bootstatus "$id" -b > /dev/null
 date +%T
 xcrun simctl install "$id" "$app"
-if [ "$ONLY" = 4 ] || [ "$ONLY" = 5 ]; then xcrun simctl io "$id" recordVideo --codec h264 shots/slides.mp4 > /dev/null 2>&1 & film=$!; sleep 3; fi   # to see the pages slide
+if [[ "$ONLY" = [456] ]]; then xcrun simctl io "$id" recordVideo --codec h264 shots/slides.mp4 > /dev/null 2>&1 & film=$!; sleep 3; fi   # to see the pages slide
 xcrun simctl launch "$id" uk.co.drakey.look
 docs="$(xcrun simctl get_app_container "$id" uk.co.drakey.look data)/Documents"
 # it asks for photos of the screen by name

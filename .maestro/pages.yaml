@@ -1,0 +1,24 @@
+# One 3D page over another, and back again: every room should be as bright as the first ([pages] on the branch look).
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- openLink: "drakeyshowroom://model/willis-tower-colour"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Willis Tower, .*", timeout: 30000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
+- takeScreenshot: ${LOOK}-1-willis-first
+- openLink: "drakeyshowroom://model/empire-state-building"
+- extendedWaitUntil: { visible: "Empire State Building, .*", timeout: 30000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
+- takeScreenshot: ${LOOK}-2-empire-over-it
+- swipe: { start: "50%, 78%", end: "50%, 58%" }
+- tapOn: { text: "One Vanderbilt.*|432 Park Avenue.*", index: 0 }
+- extendedWaitUntil: { visible: "a pause", timeout: 14000, optional: true }
+- takeScreenshot: ${LOOK}-3-tapped
+- tapOn: { text: "Back|Browse", index: 0, optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-4-back
+- tapOn: { text: "Back|Browse", index: 0, optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-5-back-again

@@ -30,7 +30,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: store-own.yaml, env: { SLUG: the-gherkin } }
 - runFlow: { file: store-own.yaml, env: { SLUG: burj-khalifa } }
 - tapOn: { text: "Collection" }
-- extendedWaitUntil: { visible: "Sets to Finish|See My Shelf in 3D", timeout: 20000, optional: true }
+- extendedWaitUntil: { visible: "Sets to Collect|See My Shelf in 3D", timeout: 20000, optional: true }
 - waitForAnimationToEnd: { timeout: 30000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 6000, optional: true }
 - takeScreenshot: ${LOOK}-4-collection

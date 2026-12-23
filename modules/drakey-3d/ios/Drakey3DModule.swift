@@ -65,7 +65,7 @@ public class Drakey3DModule: Module {
     }
 
     View(Drakey3DView.self) {
-      Events("onState", "onPin", "onPick")
+      Events("onState", "onPin", "onPick", "onStop")
       Prop("models") { (view: Drakey3DView, models: [ModelSpec]) in view.stage.models = models.map(\.stage) }
       Prop("label") { (view: Drakey3DView, label: String) in view.stage.name = label }
       Prop("place") { (view: Drakey3DView, place: String) in view.stage.place = place }

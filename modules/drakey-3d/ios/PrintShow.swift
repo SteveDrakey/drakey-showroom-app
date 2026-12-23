@@ -518,13 +518,21 @@ final class PrintJob: @unchecked Sendable {
 
 /// Play, how far it's got, and how close to look.
 final class PrintBar: UIView {
-  let play = UIButton(type: .system), speed = UIButton(type: .system)
+  let play = UIButton(type: .system), speed = UIButton(type: .system), stop = UIButton(type: .system)
   private let words = UILabel(), more = UILabel(), glass = UIVisualEffectView()
 
   override init(frame: CGRect) {
     super.init(frame: frame)
     overrideUserInterfaceStyle = .dark
-    if #available(iOS 26, *) { glass.effect = UIGlassEffect() } else { glass.effect = UIBlurEffect(style: .systemThinMaterialDark) }
+    // dark enough to read over a pale desk
+    if #available(iOS 26, *) {
+      let dark = UIGlassEffect()
+      dark.tintColor = UIColor.black.withAlphaComponent(0.55)
+      glass.effect = dark
+    } else {
+      glass.effect = UIBlurEffect(style: .systemThinMaterialDark)
+      glass.contentView.backgroundColor = UIColor.black.withAlphaComponent(0.3)
+    }
     glass.layer.cornerRadius = 26
     glass.layer.cornerCurve = .continuous
     glass.clipsToBounds = true
@@ -539,7 +547,10 @@ final class PrintBar: UIView {
     speed.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
     speed.backgroundColor = UIColor.white.withAlphaComponent(0.16)
     speed.layer.cornerRadius = 17
-    for b in [play, speed] { glass.contentView.addSubview(b) }
+    stop.tintColor = UIColor.white.withAlphaComponent(0.85)
+    stop.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
+    stop.accessibilityLabel = "Stop watching it print"
+    for b in [play, speed, stop] { glass.contentView.addSubview(b) }
     set(playing: true, done: false, close: false)
   }
   required init?(coder: NSCoder) { fatalError() }
@@ -568,14 +579,15 @@ final class PrintBar: UIView {
     speed.setTitle(close ? "Whole Print" : "Line by Line", for: .normal)
   }
 
-  override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: min(330, size.width), height: 52) }
+  override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: min(364, size.width), height: 52) }
   override func layoutSubviews() {
     super.layoutSubviews()
     glass.frame = bounds
     play.frame = CGRect(x: 4, y: 0, width: 48, height: bounds.height)
-    let wide: CGFloat = 104
-    speed.frame = CGRect(x: bounds.width - wide - 9, y: (bounds.height - 34) / 2, width: wide, height: 34)
-    let room = CGRect(x: play.frame.maxX, y: 0, width: (speed.isHidden ? bounds.width - 16 : speed.frame.minX - 4) - play.frame.maxX, height: bounds.height)
+    let wide: CGFloat = 100
+    stop.frame = CGRect(x: bounds.width - 46, y: 0, width: 44, height: bounds.height)
+    speed.frame = CGRect(x: stop.frame.minX - wide - 2, y: (bounds.height - 34) / 2, width: wide, height: 34)
+    let room = CGRect(x: play.frame.maxX, y: 0, width: (speed.isHidden ? stop.frame.minX - 4 : speed.frame.minX - 4) - play.frame.maxX, height: bounds.height)
     words.adjustsFontSizeToFitWidth = true
     more.adjustsFontSizeToFitWidth = true
     words.frame = CGRect(x: room.minX, y: more.isHidden ? 0 : 7, width: room.width, height: more.isHidden ? room.height : 20)

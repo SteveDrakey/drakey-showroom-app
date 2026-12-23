@@ -5,7 +5,8 @@ import { ActivityIndicator, Platform, Share, StyleSheet, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
-import { Empty, Offline } from '@/components/ui';
+import { Lost } from '@/components/lost';
+import { Offline } from '@/components/ui';
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice, useNativeModels } from '@/lib/choice';
 import { usePrefs } from '@/lib/prefs';
@@ -19,7 +20,7 @@ const page = () => (require('@/assets/drawings.json') as { html: string }).html;
 export default function Drawings() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const item = useCatalog().bySlug.get(slug);
-  return item ? <Sheets item={item} /> : <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="Model Not Found" text="It may have been taken out of the shop." />;
+  return item ? <Sheets item={item} /> : <Lost />;
 }
 
 function Sheets({ item }: { item: Item }) {
@@ -52,7 +53,7 @@ function Sheets({ item }: { item: Item }) {
         <Stack.Toolbar.Button icon={Platform.OS === 'ios' ? 'xmark' : CloseIcon} accessibilityLabel="Close" onPress={() => router.back()} />
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Inches' : 'cm'}</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Stack.Toolbar.Button>
         <Stack.Toolbar.Button icon="square.and.arrow.up" disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />
       </Stack.Toolbar>
       {state !== 'failed' && (
@@ -61,7 +62,7 @@ function Sheets({ item }: { item: Item }) {
           onShouldStartLoadWithRequest={r => r.url === 'about:blank' || r.url === SITE || r.url === `${SITE}/`} onContentProcessDidTerminate={retry} onError={() => setState('failed')} />
       )}
       {(state === 'loading' || saving) && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#e9dcc0" /></View>}
-      {state === 'failed' && <View style={[styles.fill, styles.words]}><Offline onRetry={retry} /></View>}
+      {state === 'failed' && <View style={[styles.fill, styles.words]}><Offline what="Drawings are made from the 3D model, which loads" onRetry={retry} /></View>}
     </View>
   );
 }

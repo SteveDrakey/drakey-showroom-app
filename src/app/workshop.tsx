@@ -18,7 +18,7 @@ export default function Workshop() {
           {cameras.map((c, i) => <Timelapse key={c.id} camera={c} auto={!i} />)}
         </>
       ) : cameras ? <Empty symbol={{ ios: 'printer.fill', android: 'print' }} title="Nothing Printing" text="The printers are having a rest. Come back soon." />
-        : failed ? <Offline onRetry={() => void reload()} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
+        : failed ? <Offline what="Pictures of our printers come" onRetry={() => void reload()} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
     </ScrollView>
   );
 }

@@ -20,7 +20,7 @@ export function useLive() {
   return { cameras, failed, reload };
 }
 
-const Live = () => <View style={styles.live}><View style={styles.dot} /><Txt type="footnote" bold style={{ color: '#ffffff' }}>Live</Txt></View>;
+const Now = () => <View style={styles.live}><View style={styles.dot} /><Txt type="footnote" bold style={{ color: '#ffffff' }}>Printing Now</Txt></View>;
 const layer = (c: Camera, n = c.last.layer) => `Layer ${n.toLocaleString()}`;
 
 /** On the first screen: the newest picture from the workshop. Nothing at all when the cameras aren't answering. */
@@ -29,12 +29,12 @@ export function WorkshopCard() {
   const { cameras } = useLive();
   const c = cameras?.[0];
   if (!c) return null;
-  const many = cameras.filter(x => x.live).length, title = c.live ? 'On Our Printers Now' : 'Last off Our Printers';
+  const many = cameras.filter(x => x.live).length, title = c.live ? 'On Our Printers' : 'Last off Our Printers';
   const words = c.live ? `${many > 1 ? `${many} printing. ` : ''}${layer(c)}, ${ago(c.last.timestamp)}` : `${layer(c)}, ${ago(c.last.timestamp)}`;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`${title}. ${words}`} accessibilityHint="Watch it being printed" onPress={() => router.push('/workshop')} style={({ pressed }) => [{ gap: 8, paddingHorizontal: 16 }, pressed && { opacity: 0.7 }]}>
       <View style={styles.title}><Txt type="title2" bold>{title}</Txt><SymbolView name={LINKS.next} size={16} tintColor={C.dim} /></View>
-      <View style={styles.picture}><Image source={c.last.url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />{c.live && <Live />}</View>
+      <View style={styles.picture}><Image source={c.last.url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />{c.live && <Now />}</View>
       <Txt type="subheadline" dim>{words}</Txt>
     </Pressable>
   );
@@ -88,7 +88,7 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate', label: playing ? 'Pause' : 'Play' }]}
         onAccessibilityAction={e => (e.nativeEvent.actionName === 'activate' ? press() : step(e.nativeEvent.actionName === 'increment' ? 6 : -6))}>
         <Image source={f.url} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-        {live && <Live />}
+        {live && n === frames.length - 1 && <Now />}
         <Pressable accessible={false} onPress={press} style={StyleSheet.absoluteFill}>
           {!playing && (loaded || !wanted) && <View style={styles.play}><SymbolView name={{ ios: 'play.fill', android: 'play_arrow' }} size={26} tintColor="#ffffff" /></View>}
         </Pressable>
@@ -98,7 +98,7 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
       </View>
       <View style={{ gap: 2 }}>
         <Txt type="headline">{name}</Txt>
-        <Txt type="subheadline" dim>{live ? `Printing now. ${layer(camera)}, ${ago(last.timestamp)}` : `Finished at ${layer(camera).toLowerCase()}, ${ago(last.timestamp)}`}{n < frames.length - 1 ? ` · showing ${f.layer.toLocaleString()}` : ''}</Txt>
+        <Txt type="subheadline" dim>{live ? `Printing now. ${layer(camera)}, ${ago(last.timestamp)}` : `Last picture: ${layer(camera).toLowerCase()}, ${ago(last.timestamp)}`}{n < frames.length - 1 ? ` · showing ${f.layer.toLocaleString()}` : ''}</Txt>
       </View>
     </View>
   );

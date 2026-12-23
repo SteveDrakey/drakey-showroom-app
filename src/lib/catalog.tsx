@@ -75,11 +75,19 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [refresh]);
 
-  const value = useMemo(() => ({
-    ...feed, palette: { ...designs.palette, ...feed.palette }, addDesign, files, refresh,
-    // designs can be looked up, but never show in the shop's own lists
-    bySlug: new Map([...feed.items, ...designs.items].map(i => [i.slug, i])),
-  }), [feed, designs, addDesign, files, refresh]);
+  const value = useMemo(() => {
+    const all = new Map(feed.items.map(i => [i.slug, i]));
+    // a card's one version of it; "from" is the least any of them costs
+    const items = feed.items.map(i => {
+      const least = Math.min(...versionsOf(i, all).flatMap(v => v.from ?? []));
+      return { ...i, name: i.name.replace(/ in multi colour$/i, ''), from: i.soon || least === Infinity ? i.from : least, category: i.category === 'Design' ? 'Other' : i.category };
+    });
+    return {
+      ...feed, items, palette: { ...designs.palette, ...feed.palette }, addDesign, files, refresh,
+      // designs can be looked up, but never show in the shop's own lists
+      bySlug: new Map([...items, ...designs.items].map(i => [i.slug, i])),
+    };
+  }, [feed, designs, addDesign, files, refresh]);
   return <Ctx value={value}>{children}</Ctx>;
 }
 
@@ -87,6 +95,16 @@ export function useCatalog() {
   const v = use(Ctx);
   if (!v) throw new Error('useCatalog needs CatalogProvider');
   return v;
+}
+
+/** It and its other versions: in one colour, in several. Each has its own sizes and prices. */
+export const versionsOf = (i: Item, bySlug: Map<string, Item>) => [i, ...(i.variants ?? []).flatMap(v => (v.slug === i.slug ? [] : bySlug.get(v.slug) ?? []))];
+/** The least it costs at a scale, in any version and colour. Undefined if it isn't sold at that one, null if the price isn't known. */
+export function priceAt(i: Item, ratio: number, bySlug: Map<string, Item>) {
+  const sold = versionsOf(i, bySlug).flatMap(v => v.sizes.flatMap(s => (s.ratio === ratio ? [{ v, s }] : [])));
+  if (!sold.length) return undefined;
+  const least = Math.min(...sold.flatMap(({ v, s }) => Object.entries(v.prices).flatMap(([k, p]) => (k.startsWith(`${s.key}|`) || k.startsWith('|') ? [p] : []))));
+  return i.soon || least === Infinity ? null : least;
 }
 
 export const money = (v: number) => '£' + (Number.isInteger(v) ? v : v.toFixed(2));

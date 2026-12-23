@@ -7,7 +7,7 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Measure", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-32-measure
-- tapOn: { text: "Lines", optional: true }
+- tapOn: { text: "Edges", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-33-lines
 # the slider up the tower's right-hand side
@@ -15,11 +15,11 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-34-up-the-tower
 - tapOn: { text: "Measure", optional: true }
-- tapOn: { text: "Lines", optional: true }
-- tapOn: { text: "How It Prints", optional: true }
+- tapOn: { text: "Edges", optional: true }
+- tapOn: { text: "Pieces and Time", optional: true }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ${LOOK}-35-how-it-prints
-- tapOn: { text: "How It Prints", optional: true }
+- tapOn: { text: "Pieces and Time", optional: true }
 - tapOn: { text: "The Real One", optional: true }
 - waitForAnimationToEnd: { timeout: 20000 }
 - takeScreenshot: ${LOOK}-36-real

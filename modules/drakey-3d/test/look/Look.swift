@@ -87,13 +87,44 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
           if let way = s.page {
             if pages == nil { stage.removeFromSuperview(); w.rootViewController = tabs(); try await Task.sleep(for: .seconds(1)) }
             StageLook.now.note = { log += "  \($0)\n" }
-            if way == "pop" { pages!.popViewController(animated: true) } else { pages!.pushViewController(Page(s.models.map(\.stage), s.place), animated: true) }
-            for _ in 0..<150 { if let p = pages!.topViewController as? Page, p.state == "loading" || p.state == "" { try await Task.sleep(for: .milliseconds(200)) } else { break } }
-            try await Task.sleep(for: .seconds(3))
+            func ready() async throws {
+              for _ in 0..<150 { if let p = pages!.topViewController as? Page, p.state == "loading" || p.state == "" { try await Task.sleep(for: .milliseconds(200)) } else { break } }
+              try await Task.sleep(for: .seconds(3))
+            }
+            let new = Page(s.models.map(\.stage), s.place), slow = way.hasSuffix("slow")
+            if slow { w.layer.speed = 0.08 }   // to catch it half way
+            switch way {
+            case "push", "push-slow": pages!.pushViewController(new, animated: true)
+            case "pop", "pop-slow": pages!.popViewController(animated: true)
+            case "camera":   // a simulator has none, but it's a second 3D view all the same
+              new.stage.camera = true
+              pages!.pushViewController(new, animated: true)
+              try await ready()
+              log += "  camera: \(new.stage.health)\n"
+              pages!.popViewController(animated: true)
+            case "list":   // a page with no 3D: nothing should be drawn while it's up
+              pages!.pushViewController(UIViewController(), animated: true)
+              try await Task.sleep(for: .seconds(2))
+              var frames = 0
+              let count = StageView.views[false]!.scene.subscribe(to: SceneEvents.Update.self) { _ in frames += 1 }
+              try await Task.sleep(for: .seconds(2))
+              count.cancel()
+              log += "  frames in 2 s with no 3D on the screen: \(frames)\n"
+              pages!.popViewController(animated: true)
+            case "cover":   // started to go back, and didn't
+              let top = pages!.topViewController!.view!
+              new.stage.frame = top.bounds.offsetBy(dx: top.bounds.width * 0.6, dy: 0)
+              top.addSubview(new.stage)
+              try await Task.sleep(for: .seconds(1))
+              new.stage.removeFromSuperview()
+            default: break
+            }
+            if slow { try await Task.sleep(for: .seconds(2)) } else { try await ready() }
             log += "\(s.name): \((pages!.topViewController as? Page)?.stage.health ?? "the first page")\n"
             // build.sh takes the picture
             try s.name.write(to: docs.appendingPathComponent("want"), atomically: true, encoding: .utf8)
             for _ in 0..<60 where (try? String(contentsOf: docs.appendingPathComponent("got"), encoding: .utf8)) != s.name { try await Task.sleep(for: .milliseconds(200)) }
+            if slow { w.layer.speed = 1; try await ready() }
             continue
           }
           stage.frame = CGRect(x: 0, y: 60, width: page.view.bounds.width, height: s.wide == true ? 260 : 500)

@@ -52,4 +52,9 @@ writeFileSync(process.argv[2], JSON.stringify([
   { name: '42-over-that', models: [willis], place: 'living', page: 'push' },
   { name: '43-back', models: [], place: '', page: 'pop' },
   { name: '44-back-again', models: [], place: '', page: 'pop' },
+  { name: '45-sliding', models: [esb], place: 'living', page: 'push-slow' },
+  { name: '46-sliding-back', models: [], place: '', page: 'pop-slow' },
+  { name: '47-after-the-camera', models: [esb], place: 'living', page: 'camera' },
+  { name: '48-after-a-list', models: [], place: '', page: 'list' },
+  { name: '49-changed-your-mind', models: [esb], place: 'living', page: 'cover' },
 ].filter(s => s.models.every(Boolean) && s.name.startsWith(process.env.ONLY ?? ''))));

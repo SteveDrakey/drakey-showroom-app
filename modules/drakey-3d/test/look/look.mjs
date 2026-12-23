@@ -65,5 +65,10 @@ writeFileSync(process.argv[2], JSON.stringify([
   { name: '56-prints-hollow', models: [m('world-trade-center', 'Light Grey')], place: 'studio', prints: 0.4, close: true },
   { name: '57-prints-dense', models: [m('the-address-downtown-colour', '')], place: 'office', prints: 0.6 },
   { name: '58-prints-running', models: [m('burj-khalifa', 'Silver', 1000)], place: 'living', prints: -1 },
+  { name: '60-prints-topples', models: [m('burj-khalifa', 'Silver', 1000)], place: 'office', things: ['can'], prints: -1, fails: 'topples', after: 0.9 },
+  { name: '61-prints-toppled', models: [willis], place: 'living', things: ['can'], prints: -1, fails: 'topples', after: 2.6 },
+  { name: '62-prints-spaghetti', models: [m('wrigley-field', 'Light Grey')], place: 'office', prints: -1, fails: 'spaghetti', after: 2.6 },
+  { name: '63-prints-spaghetti-tall', models: [m('chrysler-building-colour', '')], place: 'living', prints: -1, fails: 'spaghetti', after: 2.6 },
+  { name: '64-prints-sent-again', models: [willis], place: 'office', prints: -1, fails: 'topples', after: 9 },
   { name: '59-prints-big-flat', models: [m('st-peters-square', '')], place: 'living', prints: 0.25, close: true },
 ].filter(s => s.models.every(Boolean) && s.name.startsWith(process.env.ONLY ?? ''))));

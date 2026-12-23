@@ -190,6 +190,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let turnout = (apart ? 1 : 0) != apartTo || plan != planShown
     apartTo = apart ? 1 : 0
     planShown = plan
+    show?.clear()
     dress()
     setPrint()
     if !camera {
@@ -1408,6 +1409,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       let new = PrintShow(l.parts.map { ($0.entity, $0.raw) }, low: low, high: low + l.size, real: m.scale * 1000, minutes: minutes, from: printed)
       printed = nil
       home.addChild(new.body)
+      new.fall = { [weak self] in self?.eye.convert(direction: [-1, 0, 0], to: home) ?? [-1, 0, 0] }
       new.onWake = { [weak self] in self?.clock?.isPaused = false }
       new.onClose = { [weak self] in self?.come(close: $0) }
       for v in [new.bar, new.slider] as [UIView] { addSubview(v) }

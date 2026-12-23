@@ -1,40 +1,26 @@
-# The fun fact on a model's page, and what else is only there for a moment ([tips] on the branch look). A film runs the whole time.
+# Buttons a walk-through couldn't press before ([tips] on the branch look). A film runs the whole time.
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
-- openLink: "drakeyshowroom://model/burj-khalifa"
+# the printing bar is the 3D view's own, so by where it is
+- openLink: "drakeyshowroom://model/the-shard"
 - tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
-- extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
-- openLink: "drakeyshowroom://model/palais-de-justice-brussels"
-- extendedWaitUntil: { visible: "Palais de Justice, Brussels.*", timeout: 60000 }
-- extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
-# the buttons on the printing bar, which are the 3D view's own
-- openLink: "drakeyshowroom://model/the-shard"
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - tapOn: "Explore"
 - tapOn: "Watch It Print"
-- extendedWaitUntil: { visible: "a pause", timeout: 14000, optional: true }
-- takeScreenshot: ${LOOK}-1-printing
-- tapOn: { point: "71%, 37%" }
+- tapOn: { point: "71%, 40%" }
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
-- takeScreenshot: ${LOOK}-2-line-by-line
-- tapOn: { point: "89%, 37%" }
-- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
-- takeScreenshot: ${LOOK}-3-stopped
-- openLink: "drakeyshowroom://model/chrysler-building-colour"
-- extendedWaitUntil: { visible: "Smallest, .*", timeout: 60000 }
-- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
-- takeScreenshot: ${LOOK}-4-sizes
+- takeScreenshot: ${LOOK}-1-line-by-line
+- tapOn: { point: "89%, 40%" }
 - openLink: "drakeyshowroom://details/burj-khalifa"
 - extendedWaitUntil: { visible: "About This Model", timeout: 20000 }
 - swipe: { start: "50%, 80%", end: "50%, 45%" }
 - waitForAnimationToEnd: { timeout: 3000 }
-- tapOn: { text: "See Where It Stands", optional: true }
+- tapOn: "See Where It Stands"
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
-- takeScreenshot: ${LOOK}-5-map
-- tapOn: { text: "Close", optional: true }
+- takeScreenshot: ${LOOK}-2-map
+- tapOn: { text: "Close", index: 0, optional: true }
 - launchApp: { stopApp: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 60000 }
 - tapOn: "Search"
@@ -42,7 +28,6 @@ appId: uk.co.drakey.showroom
 - tapOn: "Buildings, cities, countries"
 - inputText: "0000"
 - waitForAnimationToEnd: { timeout: 3000 }
-- takeScreenshot: ${LOOK}-6-search-code
 - tapOn: "Open the Design"
-- extendedWaitUntil: { visible: "Design Not Found", timeout: 20000, optional: true }
-- takeScreenshot: ${LOOK}-7-no-such-code
+- extendedWaitUntil: { visible: "Design Not Found", timeout: 20000 }
+- takeScreenshot: ${LOOK}-3-no-such-code

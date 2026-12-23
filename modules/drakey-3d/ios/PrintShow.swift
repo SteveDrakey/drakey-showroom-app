@@ -29,14 +29,16 @@ final class PrintJob: @unchecked Sendable {
 
   /// Solid up to `under`, and the lines of the layers on top of that.
   func frame(_ under: Float, _ layers: [Int], _ low: Float, _ tall: Float, _ wide: Float) -> Frame {
+    let first = under <= low + tall * 0.01   // nothing under the first layer
     let shell: [(whole: Int, cut: Sheet)] = (0..<parts).map { n in
       let cut = Sheet()
+      if first { return (0, cut) }
       var whole = 0
       _ = dk_print_upto(job, n, under, &whole, &cut.raw)
       return (whole, cut)
     }
     let floor = Sheet()
-    _ = dk_print_floor(job, under, wide, &floor.raw)
+    if !first { _ = dk_print_floor(job, under, wide, &floor.raw) }
     return Frame(shell: shell, floor: floor, lines: layers.map { k in
       let l = Lines()
       _ = dk_print_layer(job, low + Float(k) * tall, tall, wide, 120_000, &l.raw)
@@ -127,6 +129,7 @@ final class PrintJob: @unchecked Sendable {
       return (vertices: points, corners: corners)
     }
     resize(real, minutes)
+    if from == nil, playing { deal() }
     if let from { at = Double(layers) * from; playing = false } else if !playing { at = Double(layers / 2) }
     makeNozzle()
     body.addChild(floor.entity)
@@ -155,6 +158,7 @@ final class PrintJob: @unchecked Sendable {
   }
 
   func stop() {
+    clear()
     stopped = true
     making?.cancel()
     body.removeFromParent()
@@ -244,9 +248,126 @@ final class PrintJob: @unchecked Sendable {
     body.addChild(nozzle)
   }
 
+  // MARK: when it goes wrong
+
+  /// Now and then a print fails, as they do: it topples over, or comes out as spaghetti. We just send it again, and that one works.
+  enum Fail { case topples, spaghetti }
+  var failing: Bool { since != nil }
+  /// a test can ask for one
+  static var next: Fail?
+  private static var failed = false
+  private var trip: (at: Double, how: Fail?)?, since: Float?, mess = Entity(), strands = Filled(), corners = 0, home: Transform?, falls = SIMD3<Float>(-1, 0, 0)
+  /// the way it should fall over, in the file's own directions: across the screen, where you can see it
+  var fall: () -> SIMD3<Float> = { [-1, 0, 0] }
+
+  /// A new print: will this one fail? One in six does, never two in a row, and none at all if you've asked for less movement.
+  private func deal() {
+    trip = nil
+    if let how = Self.next { trip = (0.45, how); Self.next = nil }
+    else if !Self.failed, !UIAccessibility.isReduceMotionEnabled, Int.random(in: 0..<6) == 0 { trip = (.random(in: 0.3...0.7), nil) }
+    Self.failed = false
+  }
+
+  private func trips() {
+    guard let how = trip?.how ?? Optional(Bool.random() ? .topples : .spaghetti), let parent = body.parent else { return }
+    trip = nil
+    Self.failed = true
+    since = 0
+    let up = Float(at) * tall, wide = max(high.x - low.x, high.z - low.z), topples = how == .topples && up > wide * 1.1
+    home = topples ? parent.transform : nil
+    let way = fall()
+    falls = simd_length(SIMD2(way.x, way.z)) > 0.01 ? simd_normalize([way.x, 0, way.z]) : [-1, 0, 0]
+    // the nozzle stays where it is, still printing
+    mess.transform = parent.transform
+    parent.parent?.addChild(mess)
+    mess.addChild(nozzle)
+    mess.addChild(strands.entity)
+    if let paint { strands.materials = [paint.parts.first ?? paint.lines] }
+    tangle(from: nozzle.position, drop: topples ? min(up * 0.5, 60 / real) : 0)
+    bar.fails(true)
+    bar.say("Oh no, it’s failed!", "Don’t worry, we’ll just send it again")
+    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    UIAccessibility.post(notification: .announcement, argument: "Oh no, it’s failed! Don’t worry, we’ll just send it again.")
+  }
+
+  /// How far round the walls of the layer it's on, 0 to 1.
+  private func wall(_ share: Float) -> SIMD2<Float>? {
+    guard let l = older[shown.layer]?.lines.raw, let path = l.path, l.walls > 0 else { return nil }
+    let s = share.truncatingRemainder(dividingBy: 1) * path[(l.walls - 1) * 6 + 5]
+    var a = 0, b = l.walls - 1
+    while a < b { let m = (a + b + 1) / 2; if path[m * 6 + 4] <= s { a = m } else { b = m - 1 } }
+    let from = SIMD2(path[a * 6], path[a * 6 + 1]), to = SIMD2(path[a * 6 + 2], path[a * 6 + 3]), long = path[a * 6 + 5] - path[a * 6 + 4]
+    return from + (to - from) * min(max((s - path[a * 6 + 4]) / max(long, 1e-6), 0), 1)
+  }
+  /// where the nozzle is, that long into it going wrong
+  private static let lap: Float = 0.45, spill: Float = 4
+
+  /// Loose plastic, in curls: hanging from the nozzle, or thrown wherever it goes. Thicker than real, or you'd not see it.
+  private func tangle(from p: SIMD3<Float>, drop: Float) {
+    let heap = drop == 0, count = heap ? 2200 : 900, thick = max(1.2 / real, (high.y - low.y) / 220), curl = thick * (heap ? 7 : 5)
+    var v: [Float] = [], ix: [UInt32] = [], at = p, angle = Float.random(in: 0...6), middle = SIMD2(p.x, p.z), bend = Float(0.5)
+    for n in 0..<count {
+      let t = Float(n) / Float(count)
+      if n % 24 == 0 { bend = .random(in: 0.25...0.7) * (Bool.random() ? 1 : -1) }
+      angle += bend
+      middle += SIMD2(.random(in: -1...1), .random(in: -1...1)) * thick * 1.6
+      if heap, let on = wall(t * Self.spill * Self.lap) { middle += (on - middle) * 0.25 }   // after the nozzle, never quite where it is
+      var y = p.y + Float.random(in: 0...1) * thick
+      if heap { let up: Float = 9 * (0.35 + t * 0.65); y += abs(sin(t * 70)) * thick * up } else { y -= drop * t }
+      let to = SIMD3(middle.x + cos(angle) * curl, y, middle.y + sin(angle) * curl), along = simd_normalize(to - at)
+      let side = simd_normalize(simd_cross(along, abs(along.y) > 0.9 ? [1, 0, 0] : [0, 1, 0])), top = simd_cross(side, along)
+      for (a, b) in [(side, top), (top, -side), (-side, -top), (-top, side)] {
+        let first = UInt32(v.count / 6)
+        for (end, s) in [(at, Float(1)), (to, 1), (to, -1), (at, -1)] {
+          let q = end + (a + b * s) * thick / 2
+          v += [q.x, q.y, q.z, a.x, a.y, a.z]
+        }
+        ix += [first, first + 1, first + 2, first, first + 2, first + 3, first, first + 2, first + 1, first, first + 3, first + 2]
+      }
+      at = to
+    }
+    corners = ix.count
+    let reach = SIMD3<Float>(repeating: max(high.x - low.x, high.y - low.y, high.z - low.z))
+    strands.fill(v, v.count / 6, ix, ix.count, BoundingBox(min: low - reach, max: high + reach))
+    strands.draw(0)
+  }
+
+  /// Another moment of it going wrong; then it's all cleared off and sent again.
+  private func fails(_ t: Float) {
+    since = t
+    guard t < 5 else { clear(); (at, time) = (0, 0); say(); ask(); return }
+    strands.draw(min(Int(t / Self.spill * Float(corners / 48)), corners / 48) * 48)
+    if let home, let parent = body.parent {
+      // over the edge of its foot, faster as it goes, with a bounce at the end
+      let c = (low + high) / 2, half = (high - low) / 2, foot = SIMD3(c.x, low.y, c.z) + falls * (abs(falls.x) * half.x + abs(falls.z) * half.z)
+      let go = min(max(t - 0.35, 0) / 1.1, 1), rest = max(t - 1.45, 0)
+      let lean = go < 1 ? go * go * .pi / 2 : .pi / 2 - abs(sin(rest * 9)) * 0.07 * exp(-rest * 4)
+      let turn = float4x4(simd_quatf(angle: lean, axis: simd_cross([0, 1, 0], falls)))
+      var to = matrix_identity_float4x4, back = to
+      to.columns.3 = [foot.x, foot.y, foot.z, 1]
+      back.columns.3 = [-foot.x, -foot.y, -foot.z, 1]
+      parent.transform = Transform(matrix: home.matrix * to * turn * back)
+    } else if let on = wall(min(t, Self.spill) * Self.lap) {   // it hasn't noticed
+      nozzle.position = [on.x, low.y + Float(shown.layer) * tall + max(1.2 / real, (high.y - low.y) / 220) * 8, on.y]
+    }
+  }
+
+  /// Everything back as it was.
+  func clear() {
+    guard since != nil else { return }
+    since = nil
+    if let home { body.parent?.transform = home }
+    home = nil
+    body.addChild(nozzle)
+    mess.removeFromParent()
+    bar.fails(false)
+  }
+
   // MARK: the buttons
 
   func press() {
+    if since != nil { clear(); (at, time) = (0, 0); playing = true; say(); ask(); onWake(); return }   // no need to wait: send it now
+    if at >= Double(layers) || at == 0 { deal() }
     if at >= Double(layers) { (at, time) = (0, 0) ; playing = true } else { playing.toggle() }
     say()
     ask()
@@ -254,6 +375,7 @@ final class PrintJob: @unchecked Sendable {
   }
 
   func change() {
+    clear()
     close.toggle()
     if at >= Double(layers) { at = Double(layers) * 0.3 }
     at = at.rounded(.down)
@@ -266,6 +388,8 @@ final class PrintJob: @unchecked Sendable {
   }
 
   func go(to share: Float) {
+    clear()
+    trip = nil
     playing = false
     at = (Double(share) * Double(layers)).rounded(.down)
     time = Self.read(pace, share)
@@ -291,6 +415,7 @@ final class PrintJob: @unchecked Sendable {
   func step(_ dt: Float) -> Bool {
     guard job != nil else { return false }   // it wakes the clock when it's ready
     guard playing else { return false }
+    if let since { fails(since + dt); return true }
     turn += dt
     if close {
       let k = Int(at) + 1
@@ -302,6 +427,7 @@ final class PrintJob: @unchecked Sendable {
     } else {
       time += dt / 34
       at = Double(Self.find(pace, time)) * Double(layers)
+      if let trip, at >= trip.at * Double(layers), shown.layer > 0 { trips(); return true }
     }
     if at >= Double(layers) { at = Double(layers); playing = false }
     say()
@@ -426,6 +552,14 @@ final class PrintBar: UIView {
   }
 
   private var was = ""
+  /// Room for the bad news.
+  func fails(_ on: Bool) {
+    speed.isHidden = on
+    was = ""
+    play.setImage(UIImage(systemName: on ? "arrow.counterclockwise" : "pause.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)), for: .normal)
+    setNeedsLayout()
+  }
+
   func set(playing: Bool, done: Bool, close: Bool) {
     let now = "\(playing)\(done)\(close)"
     guard now != was else { return }
@@ -441,7 +575,7 @@ final class PrintBar: UIView {
     play.frame = CGRect(x: 4, y: 0, width: 48, height: bounds.height)
     let wide: CGFloat = 104
     speed.frame = CGRect(x: bounds.width - wide - 9, y: (bounds.height - 34) / 2, width: wide, height: 34)
-    let room = CGRect(x: play.frame.maxX, y: 0, width: speed.frame.minX - play.frame.maxX - 4, height: bounds.height)
+    let room = CGRect(x: play.frame.maxX, y: 0, width: (speed.isHidden ? bounds.width - 16 : speed.frame.minX - 4) - play.frame.maxX, height: bounds.height)
     words.adjustsFontSizeToFitWidth = true
     more.adjustsFontSizeToFitWidth = true
     words.frame = CGRect(x: room.minX, y: more.isHidden ? 0 : 7, width: room.width, height: more.isHidden ? room.height : 20)

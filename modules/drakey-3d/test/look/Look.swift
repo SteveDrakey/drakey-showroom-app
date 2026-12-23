@@ -20,6 +20,8 @@ struct Shot: Decodable {
   let page: String?
   /// being printed: how far up it's got (less than 0: let it run), and close in on the lines
   let prints: Float?, close: Bool?
+  /// how it goes wrong, and how long after that to look
+  let fails: String?, after: Double?
 }
 
 extension Shot.Model {
@@ -143,11 +145,15 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
           if let p = s.prints {
             let begin = Date()
             stage.minutes = 754
+            PrintShow.next = s.fails == nil ? nil : s.fails == "topples" ? .topples : .spaghetti
             stage.prints = true
             stage.refresh()
             for _ in 0..<200 where stage.show?.ready != true { try await Task.sleep(for: .milliseconds(100)) }
             let ready = Date().timeIntervalSince(begin)
-            if p >= 0 {
+            if let after = s.after {
+              for _ in 0..<600 where stage.show?.failing != true { try await Task.sleep(for: .milliseconds(100)) }
+              try await Task.sleep(for: .seconds(after))
+            } else if p >= 0 {
               stage.show?.go(to: p)
               try await Task.sleep(for: .milliseconds(1200))
               if s.close == true { stage.show?.change(); try await Task.sleep(for: .milliseconds(p < 0.01 ? 2600 : 4200)); if stage.show?.playing == true { stage.show?.press() } }

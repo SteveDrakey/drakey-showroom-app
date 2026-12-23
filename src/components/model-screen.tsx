@@ -99,12 +99,12 @@ function Model({ item }: { item: Item }) {
         ) : <Stack.Toolbar.Button icon="checkmark.seal" accessibilityLabel="I own this one" onPress={mine} />}
         {!owned && <Stack.Toolbar.Button icon={saved ? 'heart.fill' : 'heart'} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); if (!saved) pick(item.slug, { size: size?.key, colour }); }} />}
       </Stack.Toolbar>
-      <Split more={others.items.length > 0 && (
+      <Split more={others.items.length > 0 && !show.prints && (
         <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />
       )} stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides>
           {note && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Txt></View>}
-          <View pointerEvents="box-none" style={styles.over}>
+          {!show.prints && <View pointerEvents="box-none" style={styles.over}>
             {item.photos.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Photos, ${item.photos.length}`} onPress={go('/photos/[slug]')} style={styles.photo}>
                 <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -118,7 +118,7 @@ function Model({ item }: { item: Item }) {
             <View style={{ flex: 1 }} pointerEvents="none" />
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={room} />}
-          </View>
+          </View>}
         </Stage>
       }>
         <Pressable accessibilityRole="button" accessibilityHint="Photos, description and reviews"

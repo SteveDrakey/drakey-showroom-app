@@ -14,8 +14,8 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-30-model
 - runFlow: { file: explore.yaml }
 - tapOn: { text: "Browse", optional: true }
-- scrollUntilVisible: { element: "Five at Random, Side by Side", timeout: 40000, optional: true }
-- tapOn: { text: "Five at Random, Side by Side", optional: true }
+- scrollUntilVisible: { element: "Stand Five Side by Side", timeout: 40000, optional: true }
+- tapOn: { text: "Stand Five Side by Side", optional: true }
 - extendedWaitUntil: { visible: "Models", timeout: 20000, optional: true }
 - waitForAnimationToEnd: { timeout: 30000 }
 - takeScreenshot: ${LOOK}-42-five

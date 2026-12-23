@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 
-import { Empty } from '@/components/ui';
+import { Lost } from '@/components/lost';
 import { useCatalog } from '@/lib/catalog';
 import { earthLink, realView, streetLink } from '@/lib/real';
 import { DrakeyMapView, type MapRef } from '@/modules/drakey-3d';
@@ -14,7 +14,7 @@ export default function Real() {
   const item = useCatalog().bySlug.get(slug);
   const map = useRef<MapRef>(null);
   const [street, setStreet] = useState(false);
-  if (!item?.geo || !DrakeyMapView) return <Empty symbol={{ ios: 'map', android: 'map' }} title="No Map for This One" text="We haven’t noted where it stands." />;
+  if (!item?.geo || !DrakeyMapView) return <Lost symbol={{ ios: 'map', android: 'map' }} title="No Map for This One" text="We haven’t noted where it stands." />;
   const from = { heading: Number(heading) || 0, pitch: Number(pitch) || 60 };
   const open = (url: string) => () => void Linking.openURL(url).catch(() => {});
   return (

@@ -50,7 +50,9 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// what changed last time, lit up on the model
   var change: URL?
   /// its size, written beside it: "cm", "in", or "" for not
-  var measure = ""
+  var measure = "" {
+    didSet { if oldValue.isEmpty, !measure.isEmpty, framed, !camera { fly(whole(from: heading)) } }   // up close there's nothing to put the sizes on
+  }
   /// the edges drawn on it; and pulled apart into its pieces
   var lines = false, apart = false
   /// how many pieces it prints in, across, up and deep; empty: don't show
@@ -60,6 +62,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// being printed, line by line; and how many minutes a printer takes over it (0: we don't know)
   var prints = false, minutes: Float = 0
   var onPin: (String) -> Void = { _ in }
+  /// they've had enough of watching it print
+  var onStop: () -> Void = {}
   /// where they tapped, which way it faces, and where they were looking from: all in the file's own millimetres
   var onPick: (_ point: SIMD3<Float>, _ normal: SIMD3<Float>, _ from: SIMD3<Float>, _ at: SIMD3<Float>, _ area: Double) -> Void = { _, _, _, _, _ in }
   /// what VoiceOver calls it
@@ -1431,6 +1435,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       new.fall = { [weak self] in self?.eye.convert(direction: [-1, 0, 0], to: home) ?? [-1, 0, 0] }
       new.onWake = { [weak self] in self?.clock?.isPaused = false }
       new.onClose = { [weak self] in self?.come(close: $0) }
+      new.bar.stop.addAction(UIAction { [weak self] _ in self?.onStop() }, for: .touchUpInside)
       for v in [new.bar, new.slider] as [UIView] { addSubview(v) }
       show = new
       if framed, !back { fly(whole(from: heading)) }   // all of it, over the buttons

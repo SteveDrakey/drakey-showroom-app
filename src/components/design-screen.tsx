@@ -162,24 +162,24 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
             <Txt type="title3" bold accessibilityRole="header">{item.name}</Txt>
             {!!design.subtitle && <Txt type="subheadline" dim>{design.subtitle}</Txt>}
           </View>
-          <Segments names={[`Comments${list.length - closed ? ` (${list.length - closed})` : ''}`, 'Changes', 'Scale & Colour']} at={tab} onPick={i => { setTab(i); stop(); }} />
+          <Segments names={[`Comments${list.length - closed ? ` (${list.length - closed})` : ''}`, 'Changes', 'The Model']} at={tab} onPick={i => { setTab(i); stop(); }} />
 
           {tab === 0 && (
             <>
               <Button prominent symbol={{ ios: 'plus.bubble', android: 'add_comment' }} label="Comment on a Spot" onPress={() => setPicking(true)} />
               <View style={styles.words}>
-                <Word label="About All of It" onPress={say('all')} />
+                <Word label="Comment on All of It" onPress={say('all')} />
                 <Word label="I’m Happy With It" onPress={say('happy')} />
               </View>
-              {all === null ? failed ? <Word label="The comments didn’t load. Try Again" onPress={() => void reload()} /> : <ActivityIndicator /> : !shown.length ? <Txt dim style={{ textAlign: 'center' }}>{closed ? 'Every comment has been dealt with.' : 'No comments yet. Something not right? Tap the button, then tap the model.'}</Txt> : null}
+              {all === null ? failed ? <Word label="The comments didn’t load. Try Again" onPress={() => void reload()} /> : <ActivityIndicator /> : !shown.length ? <Txt dim style={{ textAlign: 'center' }}>{closed ? 'Every comment has been dealt with.' : 'No comments yet. Something not right? Tap Comment on a Spot, then tap the model.'}</Txt> : null}
               {shown.map(({ c, n, thread, done, no }) => {
                 const on = reading === c.id, ours = design.replies[c.id];
                 return (
                   <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="Shows it on the model" onPress={() => go(c.id)} style={({ pressed }) => [styles.card, on && { borderColor: C.tint }, pressed && { opacity: 0.7 }]}>
                     <Txt type="footnote" dim>{[`${n}`, c.name, day(c.created), c.edited && 'edited', done ? 'Done ✓' : no ? 'Not changing' : null].filter(Boolean).join(' · ')}</Txt>
                     <Txt numberOfLines={on ? undefined : 3}>{c.text}</Txt>
-                    {ours && <Said who="Drakey3DPrints" text={ours.text} />}
-                    {(on ? thread : thread.slice(-1)).map(r => <Said key={r.id} who={r.shop ? 'Drakey3DPrints' : r.name || 'Someone'} text={r.text} onDelete={on && mine[r.id] ? () => ask(r.id) : undefined} />)}
+                    {ours && <Said who="Drakey 3D Prints" text={ours.text} />}
+                    {(on ? thread : thread.slice(-1)).map(r => <Said key={r.id} who={r.shop ? 'Drakey 3D Prints' : r.name || 'Someone'} text={r.text} onDelete={on && mine[r.id] ? () => ask(r.id) : undefined} />)}
                     {on && (
                       <View style={{ flexDirection: 'row', gap: 20 }}>
                         <Word label="Reply" onPress={() => setWriting({ answer: c })} />
@@ -190,7 +190,7 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
                   </Pressable>
                 );
               })}
-              {closed > 0 && <Word label={closedToo ? 'Hide the Closed Ones' : `Show ${closed} Closed`} onPress={() => setClosedToo(!closedToo)} />}
+              {closed > 0 && <Word label={closedToo ? 'Hide the Ones Dealt With' : `Show ${closed} Dealt With`} onPress={() => setClosedToo(!closedToo)} />}
             </>
           )}
 
@@ -202,7 +202,7 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
 
           {tab === 2 && <Choices item={item} onVersion={key => router.setParams({ key })} explore={tiles} />}
 
-          <Button label={design.inShop ? 'View on Etsy' : 'Ask Us on Etsy'} onPress={() => void Linking.openURL(item.url)} />
+          <Button label={design.inShop ? 'See It on Etsy' : 'Ask Us on Etsy'} onPress={() => void Linking.openURL(item.url)} />
           </>
         )}
       </Split>
@@ -276,14 +276,14 @@ function Form({ closing, writing, name, start, onClose, onPost }: { closing: Ref
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, padding: 16, gap: 14 }}>
         <View style={styles.bar}>
           <Word label="Cancel" onPress={close} />
-          <Txt type="headline" accessibilityRole="header">{'answer' in writing ? 'Reply' : 'edit' in writing ? 'Edit Your Comment' : about === 'happy' ? 'Happy With It' : about ? 'About All of It' : 'Comment on This Spot'}</Txt>
+          <Txt type="headline" accessibilityRole="header">{'answer' in writing ? 'Reply' : 'edit' in writing ? 'Edit Your Comment' : about === 'happy' ? 'Happy With It' : about ? 'Comment on All of It' : 'Comment on This Spot'}</Txt>
           {busy ? <ActivityIndicator /> : <View style={!text.trim() && { opacity: 0.4 }} pointerEvents={text.trim() ? 'auto' : 'none'}><Word label={'edit' in writing ? 'Save' : 'Post'} onPress={post} /></View>}
         </View>
         {'answer' in writing && <Txt type="subheadline" dim numberOfLines={3}>{writing.answer.text}</Txt>}
         <TextInput autoFocus multiline maxLength={2000} value={text} onChangeText={setText} accessibilityLabel="Your comment" placeholder={'answer' in writing ? 'Write a reply' : about ? 'What do you think of it so far?' : 'What should change here? For example: this window should be taller.'}
           placeholderTextColor={C.dim} style={[styles.input, { minHeight: 140, textAlignVertical: 'top' }]} />
         {!('edit' in writing) && <TextInput value={by} onChangeText={setBy} maxLength={80} textContentType="name" autoComplete="name" accessibilityLabel="Your name, optional" placeholder="Your name (optional)" placeholderTextColor={C.dim} style={styles.input} />}
-        <Txt type="footnote" dim>Everyone with this private link can see it.</Txt>
+        <Txt type="footnote" dim>{`${about === 'happy' ? 'This doesn’t place an order: you order and pay on Etsy. ' : ''}Everyone with this private link can see it.`}</Txt>
         {!!error && <Txt type="subheadline" accessibilityLiveRegion="assertive" style={{ color: '#e5484d' }}>{error}</Txt>}
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -9,7 +9,7 @@ export const MOST = 5;
 export const SHELF = 10;
 
 type Unit = 'cm' | 'in';
-type Value = { owned: Own[]; isOwned: (slug: string) => boolean; own: (slug: string, as: Pick | null) => void; scale: number | null; setScale: (n: number | null) => void; saved: string[]; isSaved: (slug: string) => boolean; toggle: (slug: string) => void; picks: Record<string, Pick>; pick: (slug: string, p: Pick) => void; unit: Unit; setUnit: (u: Unit) => void; place: string; setPlace: (id: string) => void; things: string[]; setThings: (ids: string[]) => void; len: (cm: number) => string };
+type Value = { owned: Own[]; isOwned: (slug: string) => boolean; own: (slug: string, as: Pick | null) => void; scale: number | null; setScale: (n: number | null) => void; saved: string[]; isSaved: (slug: string) => boolean; toggle: (slug: string, as?: Pick) => void; wants: Record<string, Pick>; want: (slug: string, as: Pick) => void; picks: Record<string, Pick>; pick: (slug: string, p: Pick) => void; unit: Unit; setUnit: (u: Unit) => void; place: string; setPlace: (id: string) => void; things: string[]; setThings: (ids: string[]) => void; len: (cm: number) => string };
 const Ctx = createContext<Value | null>(null);
 
 // what the phone is set to measure in, until they pick
@@ -26,6 +26,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   // the scale they collect at: models open at it, and stand together at it
   const [scale, setScaleState] = useState<number | null>(null);
   const [picks, setPicks] = useState<Record<string, Pick>>({});
+  // the size and colour each wish is for: looking at others afterwards doesn't change it
+  const [wants, setWants] = useState<Record<string, Pick>>({});
   const [place, setPlaceState] = useState('office');
   const [things, setThings] = useState(['can']);
   const [unit, setUnitState] = useState<Unit>(guess);
@@ -33,6 +35,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // whatever's been tapped before these arrive stays
     AsyncStorage.getItem('saved').then(s => { if (s) setSaved(old => [...new Set([...old, ...JSON.parse(s) as string[]])]); }).catch(() => {});
+    AsyncStorage.getItem('wants').then(s => { if (s) setWants(old => ({ ...JSON.parse(s) as Record<string, Pick>, ...old })); }).catch(() => {});
     AsyncStorage.getItem('owned').then(s => { if (s) setOwned(old => [...old, ...(JSON.parse(s) as Own[]).filter(o => !old.some(x => x.slug === o.slug))]); }).catch(() => {});
     AsyncStorage.getItem('picks').then(s => { if (s) setPicks(old => ({ ...JSON.parse(s), ...old })); }).catch(() => {});
     AsyncStorage.getItem('scale').then(s => { if (Number(s)) setScaleState(Number(s)); }).catch(() => {});
@@ -40,14 +43,20 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem('unit').then(u => { if (u === 'cm' || u === 'in') setUnitState(u); }).catch(() => {});
   }, []);
 
-  const toggle = useCallback((slug: string) => {
+  const want = useCallback((slug: string, as: Pick) => setWants(old => {
+    const next = { ...old, [slug]: { size: as.size, colour: as.colour } };
+    void AsyncStorage.setItem('wants', JSON.stringify(next));
+    return next;
+  }), []);
+  const toggle = useCallback((slug: string, as?: Pick) => {
     void Haptics.selectionAsync().catch(() => {});
+    if (as) want(slug, as);
     setSaved(old => {
       const next = old.includes(slug) ? old.filter(s => s !== slug) : [slug, ...old];
       void AsyncStorage.setItem('saved', JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [want]);
   /** Puts one on their shelf, in a size and colour, or takes it off with null. What they own they needn't wish for. */
   const own = useCallback((slug: string, as: Pick | null) => {
     void Haptics.selectionAsync().catch(() => {});
@@ -76,9 +85,9 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     owned, isOwned: (s: string) => owned.some(o => o.slug === s), own, scale, setScale,
-    saved, isSaved: (s: string) => saved.includes(s), toggle, picks, pick, unit, setUnit, place, setPlace, things, setThings,
+    saved, isSaved: (s: string) => saved.includes(s), toggle, wants, want, picks, pick, unit, setUnit, place, setPlace, things, setThings,
     len: (cm: number) => (unit === 'cm' ? `${+cm.toFixed(1)} cm` : `${+(cm / 2.54).toFixed(1)} in`),
-  }), [owned, own, scale, setScale, saved, toggle, picks, pick, unit, setUnit, place, setPlace, things]);
+  }), [owned, own, scale, setScale, saved, toggle, wants, want, picks, pick, unit, setUnit, place, setPlace, things]);
   return <Ctx value={value}>{children}</Ctx>;
 }
 

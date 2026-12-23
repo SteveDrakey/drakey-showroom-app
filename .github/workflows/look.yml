@@ -36,18 +36,18 @@ jobs:
         if: steps.built.outputs.cache-hit == 'true'
         run: npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js --bundle-output DrakeyShowroom.app/main.jsbundle --assets-dest DrakeyShowroom.app
       - name: Look
-        env: { FLOW: "${{ contains(github.event.head_commit.message, '[explore]') && 'explore-only' || contains(github.event.head_commit.message, '[pages]') && 'pages' || contains(github.event.head_commit.message, '[printing]') && 'prints' || contains(github.event.head_commit.message, '[links]') && 'links' || contains(github.event.head_commit.message, '[tips]') && 'tips' || 'look' }}" }
+        env: { FLOW: "${{ contains(github.event.head_commit.message, '[explore]') && 'explore-only' || contains(github.event.head_commit.message, '[pages]') && 'pages' || contains(github.event.head_commit.message, '[printing]') && 'prints' || contains(github.event.head_commit.message, '[links]') && 'links' || contains(github.event.head_commit.message, '[tips]') && 'tips' || contains(github.event.head_commit.message, '[audit]') && 'audit' || 'look' }}" }
         run: |
           ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py)
           xcrun simctl boot "$ID" &
-          curl -fsSL https://get.maestro.mobile.dev | bash
+          for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done   # a big download that sometimes breaks off
           xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" DrakeyShowroom.app
           if [ "$FLOW" = links ]; then   # whose app it is, and what the phone made of our link file
             otool -X -s __TEXT __entitlements DrakeyShowroom.app/DrakeyShowroom | cut -f2 | xxd -r -p 2>/dev/null | strings | head -20; codesign -dv DrakeyShowroom.app 2>&1 | grep -E "Identifier|Signature"
             sleep 20; xcrun simctl spawn "$ID" swcutil show 2>&1 | grep -A12 -i drakey | head -30 || true
           fi
-          if [ "$FLOW" = tips ]; then mkdir -p shots; (for i in $(seq -w 1 150); do xcrun simctl io "$ID" screenshot shots/every-$i.png 2>/dev/null; sleep 1; done) & fi   # the fact's only there for a moment
+          if [ "$FLOW" = tips ] || [ "$FLOW" = audit ]; then mkdir -p shots; (for i in $(seq -w 1 150); do xcrun simctl io "$ID" screenshot shots/every-$i.png 2>/dev/null; sleep 1; done) & fi   # the fact's only there for a moment
           for look in light ${{ contains(github.event.head_commit.message, '[dark]') && 'dark' || '' }}; do
             xcrun simctl ui "$ID" appearance $look
             bash .maestro/run.sh iphone-$look --device "$ID" || { xcrun simctl io "$ID" screenshot shots/iphone-$look-stopped.png; bad=1; }
@@ -73,7 +73,7 @@ jobs:
       - name: Make room for the emulator (this machine is thrown away afterwards)
         run: mv android/app/build/outputs/apk/release/app-release.apk app.apk && rm -rf android node_modules /home/runner/.gradle/caches && sudo rm -rf /usr/share/dotnet && df -h . | tail -1
       - run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
+          for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done   # a big download that sometimes breaks off
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2

@@ -1,8 +1,18 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
+import { useDesigns } from '@/lib/designs';
 import { C } from '@/lib/theme';
 
 export default function Tabs() {
+  // how many designs being made for them have changed since they looked
+  const { list, reload } = useDesigns(), news = list.filter(d => d.news).length;
+  useEffect(() => {
+    void reload();
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') void reload(); });
+    return () => sub.remove();
+  }, [reload]);
   return (
     <NativeTabs tintColor={C.tint}>
       <NativeTabs.Trigger name="(browse)">
@@ -12,6 +22,7 @@ export default function Tabs() {
       <NativeTabs.Trigger name="(saved)">
         <NativeTabs.Trigger.Label>Collection</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="cabinet.fill" md="shelves" />
+        <NativeTabs.Trigger.Badge hidden={!news}>{String(news)}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       {/* opens on its lists of types and places; the keyboard waits until the field is tapped */}
       <NativeTabs.Trigger name="(search)" role="search" disableAutomaticSearchActivation>

@@ -22,7 +22,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   /** comments on a design, and the change to light up on it */
   pins?: Pin[]; onPin?: (id: string) => void; picking?: boolean; onPick?: (spot: Spot) => void; change?: string;
   /** the closer looks (explore.tsx), and a slider up a tall one */
-  show?: { measure: string; lines: boolean; apart: boolean; plan: number[]; prints: boolean; minutes: number }; rides?: boolean; onReady?: () => void;
+  show?: { measure: string; lines: boolean; apart: boolean; plan: number[]; prints: boolean; minutes: number; onStop: () => void }; rides?: boolean; onReady?: () => void;
   dark?: boolean; ratio?: number | null; mine?: boolean; ref?: Ref<StageRef>; children?: ReactNode }) {
   const { refresh } = useCatalog();
   const openDesign = useOpenDesign();

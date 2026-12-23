@@ -19,6 +19,8 @@ const LIST = 'designs';
 export const keyIn = (text: string) => /(?:^|concept\/|\s)([a-z0-9-]{3,80}-[0-9a-f]{10})(?![\w-])/.exec(text.trim())?.[1] ?? null;
 
 export const isCode = (text: string) => /^\d{4}$/.test(text);
+/** What to open for something they've typed or pasted: a code, the short link with one in it, or a private link. */
+export const designIn = (text: string) => /^(\d{4})$/.exec(text.replace(/\s/g, ''))?.[1] ?? /(?:^|\/|\s)print-showcase\.drakey\.co\.uk\/(\d{4})(?![\w-])/i.exec(text)?.[1] ?? keyIn(text);
 
 /** A four-digit code for a design, or the design a code is for. */
 async function ask(body: { key: string } | { code: string }): Promise<{ key?: string; code?: string; until?: string; error?: string }> {
@@ -71,10 +73,12 @@ const comments = async (key: string) => {
 
 export const opened = async (): Promise<Opened[]> => JSON.parse(await AsyncStorage.getItem(LIST) ?? '[]');
 
+const watching = new Set<() => void>();   // the lists of them on show, which change when one's been looked at
 /** Puts it at the top of the list, as seen. Gives back what had been seen before. */
 export async function remember(o: Partial<Opened> & { key: string }) {
   const all = await opened(), old = all.find(x => x.key === o.key);
   if (old || o.name) await AsyncStorage.setItem(LIST, JSON.stringify([{ ...old, ...o }, ...all.filter(x => x.key !== o.key)]));
+  watching.forEach(f => f());
   return old;
 }
 
@@ -95,10 +99,14 @@ export function useDesigns() {
       if (item?.design && said) setSaid(old => ({ ...old, [o.key]: answers(said, item.design!) }));
     }).map(p => p.catch(() => {})));
   }, [openDesign]);
+  useEffect(() => {
+    const again = () => { void opened().then(setList).catch(() => {}); };
+    watching.add(again);
+    return () => { watching.delete(again); };
+  }, []);
   const forget = async (key: string) => {
-    const left = (await opened()).filter(o => o.key !== key);
-    await AsyncStorage.setItem(LIST, JSON.stringify(left));
-    setList(left);
+    await AsyncStorage.setItem(LIST, JSON.stringify((await opened()).filter(o => o.key !== key)));
+    watching.forEach(f => f());
   };
   const news = (o: Opened) => {
     const now = bySlug.get(o.key), n = (now?.design?.history.length ?? o.seen) - o.seen, back = (said[o.key] ?? 0) - (o.said ?? said[o.key] ?? 0);

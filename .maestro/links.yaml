@@ -3,6 +3,9 @@ appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+# from the home screen: a link opened while the app's in front counts as its own, and those go to Safari
+- pressKey: Home
+- waitForAnimationToEnd: { timeout: 3000 }
 - openLink: "https://print-showcase.drakey.co.uk/concept/not-a-real-design-0000000000"
 - extendedWaitUntil: { visible: "Design Not Found", timeout: 30000 }
 - takeScreenshot: ${LOOK}-1-web-link
@@ -14,5 +17,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "That isn.t a code.*", timeout: 6000, optional: true }
 - takeScreenshot: ${LOOK}-2-half-a-code
 # a code might be somebody's one day, so there's no picture of this one, and it comes last
+- pressKey: Home
+- waitForAnimationToEnd: { timeout: 3000 }
 - openLink: "https://print-showcase.drakey.co.uk/0000"
 - extendedWaitUntil: { visible: "Design Not Found", timeout: 30000, optional: true }

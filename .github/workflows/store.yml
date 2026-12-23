@@ -34,28 +34,22 @@ jobs:
         if: steps.built.outputs.cache-hit == 'true'
         run: npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js --bundle-output DrakeyShowroom.app/main.jsbundle --assets-dest DrakeyShowroom.app
       - name: Pictures
+        env: { FLOW: store }
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
-          mkdir -p shots
-          ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py 'iPhone \d+ Pro Max')
-          for v in both region clock; do
-            xcrun simctl shutdown "$ID" 2>/dev/null || true; xcrun simctl erase "$ID"
-            xcrun simctl bootstatus "$ID" -b > /dev/null
-            if [ $v != clock ]; then
-              xcrun simctl spawn "$ID" defaults write -g AppleLocale -string en_GB
-              xcrun simctl spawn "$ID" defaults write -g AppleLanguages -array en-GB
-            fi
-            if [ $v != region ]; then
-              xcrun simctl ui "$ID" appearance light
-              xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ''
-            fi
+          for kind in iphone ipad; do
+            [ $kind = ipad ] && want='iPad Pro 13-inch.*' || want='iPhone \d+ Pro Max'
+            ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py "$want") || { bad=1; continue; }
+            xcrun simctl bootstatus "$ID" -b
+            xcrun simctl spawn "$ID" defaults write -g AppleLocale -string en_GB
+            xcrun simctl spawn "$ID" defaults write -g AppleLanguages -array en-GB
+            xcrun simctl ui "$ID" appearance light
+            xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ''
             xcrun simctl install "$ID" DrakeyShowroom.app
-            ( while :; do xcrun simctl io "$ID" screenshot --type=jpeg "shots/$v-$(date -u +%H%M%S).jpg" > /dev/null 2>&1; sleep 3; done ) & eyes=$!
-            ( n=0; while :; do pid=$(pgrep -x DrakeyShowroom | head -1); [ -n "$pid" ] && n=$((n+1)) && sample "$pid" 1 -file "shots/$v-sample-$(date -u +%H%M%S).txt" > /dev/null 2>&1; sleep 9; done ) & ears=$!
-            FLOW=link-scale bash .maestro/run.sh $v --device "$ID" && echo "$v OPENED" || echo "$v STUCK"
-            sleep 30; kill $eyes $ears || true
-            xcrun simctl spawn "$ID" log show --last 4m --predicate 'process == "SpringBoard" AND eventMessage CONTAINS[c] "drakey"' 2>/dev/null | grep -iE "url|open|alert|prompt" | tail -60 > shots/$v-springboard.txt || true
+            bash .maestro/run.sh $kind --device "$ID" || bad=1
+            xcrun simctl shutdown "$ID"
           done
+          exit ${bad:-0}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: store, path: shots, retention-days: 7 }

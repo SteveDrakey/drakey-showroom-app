@@ -153,7 +153,7 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
               if s.close == true { stage.show?.change(); try await Task.sleep(for: .milliseconds(p < 0.01 ? 2600 : 4200)); if stage.show?.playing == true { stage.show?.press() } }
               try await Task.sleep(for: .milliseconds(1200))
             } else { try await Task.sleep(for: .seconds(12)) }
-            let made = stage.show?.made ?? (0, 0)
+            let made = stage.show?.made ?? (layers: 0, seconds: 0)
             log += "\(s.name): ready in \(String(format: "%.1f", ready)) s, \(stage.show?.words ?? "nothing"), \(made.layers) worked out, \(String(format: "%.0f", made.seconds * 1000 / Double(max(made.layers, 1)))) ms each\n"
             try log.write(to: docs.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
             try s.name.write(to: docs.appendingPathComponent("want"), atomically: true, encoding: .utf8)

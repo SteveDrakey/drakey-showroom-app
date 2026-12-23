@@ -1348,7 +1348,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       tag.isHidden = !room.contains(tag.center)
     }
     // the two along the ground sit under their lines, and never on each other
-    for t in tags[1...] { t.center.y += 16 }
+    let floor = show.map { $0.bar.frame.minY > 0 ? $0.bar.frame.minY - 16 : .infinity } ?? .infinity   // clear of the printing buttons
+    for t in tags[1...] { t.center.y = min(t.center.y + 16, floor) }
     if !tags[1].isHidden, !tags[2].isHidden, tags[1].frame.intersects(tags[2].frame) {
       let left = tags[1].center.x < tags[2].center.x ? tags[1] : tags[2], right = left === tags[1] ? tags[2] : tags[1], over = (left.frame.maxX - right.frame.minX + 6) / 2
       left.center.x -= over

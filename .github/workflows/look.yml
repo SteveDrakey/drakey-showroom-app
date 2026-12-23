@@ -1,6 +1,6 @@
 name: Phone apps - look
 # Runs the apps on a pretend iPhone and Android phone, taps through them (.maestro/look.yaml) and keeps the pictures.
-# Push to the branch look to run it ([dark] in the message: in dark mode too; [explore]: only a model's page and its closer looks; [pages]: only one 3D page over another). No keys, nothing is uploaded.
+# Push to the branch look to run it ([dark] in the message: in dark mode too; [explore]: only a model's page and its closer looks; [pages]: only one 3D page over another; [printing]: only the printers and a model being printed). No keys, nothing is uploaded.
 on: { push: { branches: [look] } }
 permissions: { contents: read }
 jobs:
@@ -36,7 +36,7 @@ jobs:
         if: steps.built.outputs.cache-hit == 'true'
         run: npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js --bundle-output DrakeyShowroom.app/main.jsbundle --assets-dest DrakeyShowroom.app
       - name: Look
-        env: { FLOW: "${{ contains(github.event.head_commit.message, '[explore]') && 'explore-only' || contains(github.event.head_commit.message, '[pages]') && 'pages' || 'look' }}" }
+        env: { FLOW: "${{ contains(github.event.head_commit.message, '[explore]') && 'explore-only' || contains(github.event.head_commit.message, '[pages]') && 'pages' || contains(github.event.head_commit.message, '[printing]') && 'prints' || 'look' }}" }
         run: |
           ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py)
           xcrun simctl boot "$ID" &

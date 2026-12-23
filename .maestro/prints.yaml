@@ -1,0 +1,43 @@
+# What's on our printers, and a model being printed line by line ([printing] on the branch look).
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- scrollUntilVisible: { element: "On Our Printers Now.*|Last off Our Printers.*", timeout: 20000, centerElement: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-1-card
+- tapOn: { text: "On Our Printers Now.*|Last off Our Printers.*" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-2-cameras
+- extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
+- takeScreenshot: ${LOOK}-3-cameras-playing
+- swipe: { start: "20%, 38%", end: "60%, 38%", duration: 900 }
+- takeScreenshot: ${LOOK}-4-cameras-dragged
+- tapOn: { text: "Back|Browse", index: 0, optional: true }
+- openLink: "drakeyshowroom://model/chrysler-building"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- tapOn: "Explore"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-5-explore
+- tapOn: "Watch It Print"
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-6-printing
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-7-printing-on
+# the bar's own buttons and the slider are drawn with the 3D
+- tapOn: { text: "Line by Line", optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-8-lines
+- tapOn: { text: "Measure", optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
+- takeScreenshot: ${LOOK}-9-lines-measured
+- tapOn: "Watch It Print"
+- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
+- takeScreenshot: ${LOOK}-10-back-to-normal
+# a private link to a design that's in the shop now, and one that never was
+- openLink: "drakeyshowroom://concept/not-a-real-design-0000000000"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Design Not Found", timeout: 20000, optional: true }
+- takeScreenshot: ${LOOK}-11-not-found

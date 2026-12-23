@@ -42,13 +42,13 @@ export default function DesignScreen() {
   useEffect(load, [load]);
 
   const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
-  useEffect(() => { if (sold) router.replace({ pathname: '/view/[slug]', params: { slug: sold } }); }, [sold, router]);
+  useEffect(() => { if (sold) router.dismissTo({ pathname: '/model/[slug]', params: { slug: sold } }); }, [sold, router]);
   if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Stack.Screen options={{ title: 'Your Design' }} />
-      {state === 'gone' && !sold ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="It may have been finished and put in the shop. The website will know, or ask us for a new link."
-        action="Look on the Website" onAction={() => void Linking.openURL(`${SITE}/concept/${key}`)} />
+      {state === 'gone' && !sold ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="We don’t have a design at this link any more. Check it against our message, or ask us for a new one."
+        action="Go to My Designs" onAction={() => router.dismissTo({ pathname: '/saved', params: { show: 'designs' } })} />
         : state === 'offline' ? <Offline onRetry={load} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
     </View>
   );

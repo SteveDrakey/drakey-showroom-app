@@ -1,5 +1,5 @@
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { DesignsList } from '@/components/designs-list';
@@ -30,7 +30,9 @@ export default function Collection() {
   const [editing, setEditing] = useState<Item | null>(null);
   const [made, setMade] = useState(false);   // is there a design in progress?
   useFocusEffect(useCallback(() => { opened().then(l => setMade(l.length > 0)).catch(() => {}); }, []));
-  const [picked, setTab] = useState<number | null>(null);
+  const { show } = useLocalSearchParams<{ show?: string }>();
+  const [picked, setTab] = useState<number | null>(show === 'designs' ? 2 : null);
+  useEffect(() => { if (show === 'designs') { setTab(2); router.setParams({ show: undefined }); } }, [show, router]);
   const tab = picked ?? (!ios || (saved.length && !owned.length) ? 1 : made && !owned.length ? 2 : 0);
   const has = (s: string) => bySlug.get(s) ?? [];
   const mine = owned.flatMap(o => has(o.slug)), want = saved.flatMap(has), items = tab === 2 ? [] : tab ? want : mine;

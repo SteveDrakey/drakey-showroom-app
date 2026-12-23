@@ -36,8 +36,11 @@ appId: uk.co.drakey.showroom
 - tapOn: "Watch It Print"
 - extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
 - takeScreenshot: ${LOOK}-10-back-to-normal
-# a private link to a design that's in the shop now, and one that never was
+# a private link that never was: it stays in the app
 - openLink: "drakeyshowroom://concept/not-a-real-design-0000000000"
 - tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "Design Not Found", timeout: 20000, optional: true }
 - takeScreenshot: ${LOOK}-11-not-found
+- tapOn: { text: "Go to My Designs", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-12-my-designs

@@ -290,17 +290,30 @@ final class PrintJob: @unchecked Sendable {
     UIAccessibility.post(notification: .announcement, argument: "Oh no, it’s failed! Don’t worry, we’ll just send it again.")
   }
 
-  /// Loose plastic, in curls: hanging from the nozzle, or heaped on what's there. Thicker than real, or you'd not see it.
+  /// How far round the walls of the layer it's on, 0 to 1.
+  private func wall(_ share: Float) -> SIMD2<Float>? {
+    guard let l = older[shown.layer]?.lines.raw, let path = l.path, l.walls > 0 else { return nil }
+    let s = share.truncatingRemainder(dividingBy: 1) * path[(l.walls - 1) * 6 + 5]
+    var a = 0, b = l.walls - 1
+    while a < b { let m = (a + b + 1) / 2; if path[m * 6 + 4] <= s { a = m } else { b = m - 1 } }
+    let from = SIMD2(path[a * 6], path[a * 6 + 1]), to = SIMD2(path[a * 6 + 2], path[a * 6 + 3]), long = path[a * 6 + 5] - path[a * 6 + 4]
+    return from + (to - from) * min(max((s - path[a * 6 + 4]) / max(long, 1e-6), 0), 1)
+  }
+  /// where the nozzle is, that long into it going wrong
+  private static let lap: Float = 0.45, spill: Float = 4
+
+  /// Loose plastic, in curls: hanging from the nozzle, or thrown wherever it goes. Thicker than real, or you'd not see it.
   private func tangle(from p: SIMD3<Float>, drop: Float) {
-    let thick = max(1.1 / real, (high.y - low.y) / 260), curl = thick * 5, area = SIMD2(high.x - low.x, high.z - low.z) * 0.32
+    let heap = drop == 0, count = heap ? 2200 : 900, thick = max(1.2 / real, (high.y - low.y) / 220), curl = thick * (heap ? 7 : 5)
     var v: [Float] = [], ix: [UInt32] = [], at = p, angle = Float.random(in: 0...6), middle = SIMD2(p.x, p.z), bend = Float(0.5)
-    for n in 0..<900 {
-      let t = Float(n) / 900
+    for n in 0..<count {
+      let t = Float(n) / Float(count)
       if n % 24 == 0 { bend = .random(in: 0.25...0.7) * (Bool.random() ? 1 : -1) }
       angle += bend
       middle += SIMD2(.random(in: -1...1), .random(in: -1...1)) * thick * 1.6
-      if drop == 0 { let c = SIMD2((low.x + high.x) / 2, (low.z + high.z) / 2); middle = simd_clamp(middle, c - area, c + area) }
-      let y = drop > 0 ? p.y - drop * t + .random(in: -0.4...0.4) * thick : p.y + abs(sin(t * 40)) * thick * 5 * (0.3 + t) + .random(in: 0...1) * thick
+      if heap, let on = wall(t * Self.spill * Self.lap) { middle += (on - middle) * 0.25 }   // after the nozzle, never quite where it is
+      var y = p.y + Float.random(in: 0...1) * thick
+      if heap { let up: Float = 9 * (0.35 + t * 0.65); y += abs(sin(t * 70)) * thick * up } else { y -= drop * t }
       let to = SIMD3(middle.x + cos(angle) * curl, y, middle.y + sin(angle) * curl), along = simd_normalize(to - at)
       let side = simd_normalize(simd_cross(along, abs(along.y) > 0.9 ? [1, 0, 0] : [0, 1, 0])), top = simd_cross(side, along)
       for (a, b) in [(side, top), (top, -side), (-side, -top), (-top, side)] {
@@ -323,7 +336,7 @@ final class PrintJob: @unchecked Sendable {
   private func fails(_ t: Float) {
     since = t
     guard t < 5 else { clear(); (at, time) = (0, 0); say(); ask(); return }
-    strands.draw(min(Int(t / 3.2 * Float(corners / 48)), corners / 48) * 48)
+    strands.draw(min(Int(t / Self.spill * Float(corners / 48)), corners / 48) * 48)
     if let home, let parent = body.parent {
       // over the edge of its foot, faster as it goes, with a bounce at the end
       let c = (low + high) / 2, half = (high - low) / 2, foot = SIMD3(c.x, low.y, c.z) + falls * (abs(falls.x) * half.x + abs(falls.z) * half.z)
@@ -334,9 +347,8 @@ final class PrintJob: @unchecked Sendable {
       to.columns.3 = [foot.x, foot.y, foot.z, 1]
       back.columns.3 = [-foot.x, -foot.y, -foot.z, 1]
       parent.transform = Transform(matrix: home.matrix * to * turn * back)
-    } else if let l = older[shown.layer]?.lines.raw, let path = l.path, l.lines > 0 {   // it hasn't noticed
-      let n = Int(t * 60) % max(l.walls, 1)
-      nozzle.position = [path[n * 6], nozzle.position.y, path[n * 6 + 1]]
+    } else if let on = wall(min(t, Self.spill) * Self.lap) {   // it hasn't noticed
+      nozzle.position = [on.x, low.y + Float(shown.layer) * tall + max(1.2 / real, (high.y - low.y) / 220) * 8, on.y]
     }
   }
 

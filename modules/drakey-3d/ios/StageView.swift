@@ -30,8 +30,8 @@ struct StageLook {
   var sun: Float = 2400, sky: Float = 0.4, fill: Float = 350, spot: Float = 18000, lamp: Float = 30000
   /// draws your room's soft shadow on the set as well, to look at it in a test
   var patch = false
-  /// off to see what goes wrong without it, in a test
-  var relight = true
+  /// what the view is doing, for a test to write down
+  var note: ((String) -> Void)?
   static var now = StageLook()
 }
 
@@ -376,6 +376,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   private func buildStage() {
     tearDown()
+    StageLook.now.note?("\(models.first?.slug ?? "?") builds its 3D")
     stageIsCamera = camera
     loaded.forEach { $0.holder.removeFromParent() }
     #if targetEnvironment(simulator)
@@ -411,27 +412,18 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   override func willMove(toWindow window: UIWindow?) {
     super.willMove(toWindow: window)
-    if window == nil, stage != nil { NotificationCenter.default.post(name: Self.gone, object: self) }
     if window == nil { tearDown(); stageIsCamera = nil }   // nothing draws while you're on another screen
   }
 
-  /// When one 3D page closes under another, the one on top loses the light of the room and its shadows go black. So it's put back, once the other has gone.
-  private static let gone = Notification.Name("uk.co.drakey.stage.gone")
-  @objc private func otherGone(_ n: Notification) {
-    guard StageLook.now.relight, n.object as? StageView !== self else { return }
-    for wait in [0.1, 0.6] { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in self?.relight() } }
-  }
-  private func relight() {
-    guard let stage, !camera, let sky = Self.sky else { return }
-    stage.environment.lighting.resource = nil
-    stage.environment.lighting.resource = sky
-    setLights()
+  /// How the 3D stands, in a line, for a test to write down.
+  var health: String {
+    guard let stage else { return "no 3D view, window \(window != nil)" }
+    return "3D \(Int(stage.bounds.width))x\(Int(stage.bounds.height)), anchors \(stage.scene.anchors.count), world in it \(world.scene === stage.scene), room \(room?.root.scene === stage.scene), models \(loaded.filter { $0.holder.scene === stage.scene }.count) of \(models.count), eye \(eye.scene === stage.scene), light \(stage.environment.lighting.resource != nil), framed \(framed), from \(distance)"
   }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    NotificationCenter.default.removeObserver(self, name: Self.gone, object: nil)
-    if window != nil { NotificationCenter.default.addObserver(self, selector: #selector(otherGone), name: Self.gone, object: nil) }
+    StageLook.now.note?("\(models.first?.slug ?? "?") \(window == nil ? "leaves" : "joins") the window")
     if window != nil, stage == nil, !models.isEmpty { refresh() }
   }
 

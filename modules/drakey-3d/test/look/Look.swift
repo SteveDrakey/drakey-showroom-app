@@ -16,12 +16,55 @@ struct Shot: Decodable {
   let name: String; let models: [Model]; let place: String; let things: [String]?; let dark: Bool?; let view: String?; let look: [Float]?; let wide: Bool?
   let pins: [Pin]?; let change: URL?; let turn: Float?; let tap: [CGFloat]?; let then: Float?; let picking: Bool?
   let measure: String?; let lines, apart, rides: Bool?; let plan: [Int]?; let ride: Float?
-  /// over: opens as another page on top, as the app does. back: closes that page. relight: false to do without the fix for what that does to the light
-  let over, back, relight: Bool?
+  /// push: opens as another page, sliding over the last as the app does. pop: goes back. Both are photographed off the screen, not by the 3D view
+  let page: String?
+}
+
+extension Shot.Model {
+  var stage: StageModel {
+    StageModel(slug: slug, url: url, scale: scale, turn: turn, crease: crease, mount: mount, keepsFront: keepsFront, lamps: lamps.map { SIMD3($0[0], $0[1], $0[2]) }, glows: glows,
+               colours: colours.map { StageColour(hex: $0[0], finish: $0[1]) }, pieces: (pieces ?? []).map { SIMD3($0[0], $0[1], $0[2]) })
+  }
+}
+
+/// A page with the 3D at the top, put together as React Native does it: everything's asked for before it's on the screen.
+final class Page: UIViewController {
+  let stage = StageView(frame: .zero)
+  var state = ""
+  init(_ models: [StageModel], _ place: String) {
+    super.init(nibName: nil, bundle: nil)
+    stage.onState = { [weak self] in self?.state = $0 }
+    stage.models = models
+    stage.place = place
+    stage.refresh()
+  }
+  required init?(coder: NSCoder) { fatalError() }
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = .systemBackground
+    view.addSubview(stage)
+  }
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    stage.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: view.bounds.height * 0.52)
+  }
 }
 
 final class LookScene: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
+  var pages: UINavigationController?
+
+  /// Tabs with pages in them, as the app has.
+  func tabs() -> UIViewController {
+    let first = UIViewController(), nav = UINavigationController(rootViewController: first), all = UITabBarController()
+    first.view.backgroundColor = .systemBackground
+    nav.tabBarItem = UITabBarItem(title: "Browse", image: nil, tag: 0)
+    let other = UIViewController()
+    other.tabBarItem = UITabBarItem(title: "Search", image: nil, tag: 1)
+    all.viewControllers = [nav, other]
+    pages = nav
+    return all
+  }
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
     let w = UIWindow(windowScene: scene as! UIWindowScene), page = UIViewController()
@@ -34,31 +77,34 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
       var log = ""
       do {
         let shots = try JSONDecoder().decode([Shot].self, from: Data(contentsOf: Bundle.main.url(forResource: "look", withExtension: "json")!))
-        var stage = StageView(frame: .zero), under: [StageView] = []
+        let stage = StageView(frame: .zero)
         var state = ""
         stage.onState = { state = $0 }
         page.view.addSubview(stage)
         for s in shots {
           let start = Date()
           if let l = s.look { StageLook.now = StageLook(sun: l[0], sky: l[1], fill: l[2], spot: l[3], lamp: l[4]) } else { StageLook.now = StageLook() }
-          StageLook.now.relight = s.relight ?? true
-          var going: StageView?
-          if s.over == true { going = stage; under.append(stage); stage = StageView(frame: .zero); state = ""; stage.onState = { state = $0 } }
-          if s.back == true { going = stage; stage = under.removeLast(); state = "" }
-          stage.frame = CGRect(x: 0, y: 60, width: page.view.bounds.width, height: s.wide == true ? 260 : 500)
-          stage.models = s.models.map { m in
-            StageModel(slug: m.slug, url: m.url, scale: m.scale, turn: m.turn, crease: m.crease, mount: m.mount, keepsFront: m.keepsFront, lamps: m.lamps.map { SIMD3($0[0], $0[1], $0[2]) }, glows: m.glows,
-                       colours: m.colours.map { StageColour(hex: $0[0], finish: $0[1]) }, pieces: (m.pieces ?? []).map { SIMD3($0[0], $0[1], $0[2]) })
+          if let way = s.page {
+            if pages == nil { stage.removeFromSuperview(); w.rootViewController = tabs(); try await Task.sleep(for: .seconds(1)) }
+            StageLook.now.note = { log += "  \($0)\n" }
+            if way == "pop" { pages!.popViewController(animated: true) } else { pages!.pushViewController(Page(s.models.map(\.stage), s.place), animated: true) }
+            for _ in 0..<150 { if let p = pages!.topViewController as? Page, p.state == "loading" || p.state == "" { try await Task.sleep(for: .milliseconds(200)) } else { break } }
+            try await Task.sleep(for: .seconds(3))
+            log += "\(s.name): \((pages!.topViewController as? Page)?.stage.health ?? "the first page")\n"
+            // build.sh takes the picture
+            try s.name.write(to: docs.appendingPathComponent("want"), atomically: true, encoding: .utf8)
+            for _ in 0..<60 where (try? String(contentsOf: docs.appendingPathComponent("got"), encoding: .utf8)) != s.name { try await Task.sleep(for: .milliseconds(200)) }
+            continue
           }
+          stage.frame = CGRect(x: 0, y: 60, width: page.view.bounds.width, height: s.wide == true ? 260 : 500)
+          stage.models = s.models.map(\.stage)
           stage.place = s.place; stage.things = s.things ?? []; stage.dark = s.dark ?? false
           stage.pins = (s.pins ?? []).enumerated().map { StagePin(id: "\($0.offset)", label: $0.element.label, closed: $0.element.closed, point: SIMD3($0.element.point[0], $0.element.point[1], $0.element.point[2]), normal: SIMD3($0.element.normal[0], $0.element.normal[1], $0.element.normal[2])) }
           stage.change = s.change
           stage.picking = s.picking ?? false
           stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.plan = s.plan ?? []; stage.rides = s.rides ?? false
           stage.onPick = { p, n, from, _, area in log += "  tapped \(p) facing \(n) from \(from), face \(area) mm2\n" }
-          if stage.superview == nil { page.view.addSubview(stage) }
           stage.refresh()
-          if let going { try await Task.sleep(for: .milliseconds(500)); going.removeFromSuperview() }   // when the new page has slid across
           for _ in 0..<150 where state == "loading" || state == "" { try await Task.sleep(for: .milliseconds(200)) }
           let took = Date().timeIntervalSince(start)
           try await Task.sleep(for: .milliseconds(2200))

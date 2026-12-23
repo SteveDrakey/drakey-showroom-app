@@ -23,9 +23,16 @@ codesign -s - "$app"
 xcrun simctl bootstatus "$id" -b > /dev/null
 date +%T
 xcrun simctl install "$id" "$app"
+if [ "$ONLY" = 4 ]; then xcrun simctl io "$id" recordVideo --codec h264 shots/slides.mp4 > /dev/null 2>&1 & film=$!; sleep 3; fi   # to see the pages slide
 xcrun simctl launch "$id" uk.co.drakey.look
 docs="$(xcrun simctl get_app_container "$id" uk.co.drakey.look data)/Documents"
-for _ in $(seq 100); do sleep 2; tail -1 "$docs/log.txt" 2>/dev/null | grep -q done && break; done
+# it asks for photos of the screen by name
+for _ in $(seq 1200); do
+  sleep 0.5; w=$(cat "$docs/want" 2>/dev/null || true)
+  if [ -n "$w" ] && [ "$w" != "$(cat "$docs/got" 2>/dev/null || true)" ]; then xcrun simctl io "$id" screenshot "shots/$w.png" > /dev/null 2>&1 || true; cp "$docs/log.txt" shots/ || true; printf %s "$w" > "$docs/got"; fi
+  tail -1 "$docs/log.txt" 2>/dev/null | grep -q done && break
+done
+if [ -n "$film" ]; then kill -INT $film; wait $film || true; fi
 date +%T; cp "$docs"/* shots/ || true
 xcrun simctl io "$id" screenshot shots/screen.png || true
 cp ~/Library/Logs/DiagnosticReports/Look* shots/ 2>/dev/null || true

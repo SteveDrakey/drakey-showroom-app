@@ -1,6 +1,6 @@
 name: Phone apps - stage
 # Photographs just the iPhone's 3D view (modules/drakey-3d) in every room: minutes, not the half hour of a whole build.
-# Push to the branch stage to run it ([phone]: check the camera code too; [closer]: only the closer looks; [shelf]: only the full shelves). No keys, nothing is uploaded.
+# Push to the branch stage to run it ([phone]: check the camera code too; [closer]: only the closer looks; [shelf]: only the full shelves; [pages]: only one page over another). No keys, nothing is uploaded.
 on: { push: { branches: [stage] } }
 permissions: { contents: read }
 concurrency: { group: stage, cancel-in-progress: true }
@@ -18,14 +18,14 @@ jobs:
       - run: npm init -y > /dev/null && npm i --no-save meshoptimizer && node mesh.test.mjs
   stage:
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           id=$(xcrun simctl list devices available -j | python3 .maestro/pick.py)
           xcrun simctl boot "$id" &
-          export ONLY=${{ contains(github.event.head_commit.message, '[closer]') && '3' || contains(github.event.head_commit.message, '[shelf]') && '15' || '' }}
+          export ONLY=${{ contains(github.event.head_commit.message, '[closer]') && '3' || contains(github.event.head_commit.message, '[shelf]') && '15' || contains(github.event.head_commit.message, '[pages]') && '4' || '' }}
           PHONE=${{ contains(github.event.head_commit.message, '[phone]') && '1' || '' }} bash modules/drakey-3d/test/look/build.sh "$id"
       - uses: actions/upload-artifact@v7
         if: always()

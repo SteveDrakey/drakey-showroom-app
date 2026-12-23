@@ -16,10 +16,55 @@ struct Shot: Decodable {
   let name: String; let models: [Model]; let place: String; let things: [String]?; let dark: Bool?; let view: String?; let look: [Float]?; let wide: Bool?
   let pins: [Pin]?; let change: URL?; let turn: Float?; let tap: [CGFloat]?; let then: Float?; let picking: Bool?
   let measure: String?; let lines, apart, rides: Bool?; let plan: [Int]?; let ride: Float?
+  /// push: opens as another page, sliding over the last as the app does. pop: goes back. Both are photographed off the screen, not by the 3D view
+  let page: String?
+}
+
+extension Shot.Model {
+  var stage: StageModel {
+    StageModel(slug: slug, url: url, scale: scale, turn: turn, crease: crease, mount: mount, keepsFront: keepsFront, lamps: lamps.map { SIMD3($0[0], $0[1], $0[2]) }, glows: glows,
+               colours: colours.map { StageColour(hex: $0[0], finish: $0[1]) }, pieces: (pieces ?? []).map { SIMD3($0[0], $0[1], $0[2]) })
+  }
+}
+
+/// A page with the 3D at the top, put together as React Native does it: everything's asked for before it's on the screen.
+final class Page: UIViewController {
+  let stage = StageView(frame: .zero)
+  var state = ""
+  init(_ models: [StageModel], _ place: String) {
+    super.init(nibName: nil, bundle: nil)
+    stage.onState = { [weak self] in self?.state = $0 }
+    stage.models = models
+    stage.place = place
+    stage.refresh()
+  }
+  required init?(coder: NSCoder) { fatalError() }
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = .systemBackground
+    view.addSubview(stage)
+  }
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    stage.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: view.bounds.height * 0.52)
+  }
 }
 
 final class LookScene: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
+  var pages: UINavigationController?
+
+  /// Tabs with pages in them, as the app has.
+  func tabs() -> UIViewController {
+    let first = UIViewController(), nav = UINavigationController(rootViewController: first), all = UITabBarController()
+    first.view.backgroundColor = .systemBackground
+    nav.tabBarItem = UITabBarItem(title: "Browse", image: nil, tag: 0)
+    let other = UIViewController()
+    other.tabBarItem = UITabBarItem(title: "Search", image: nil, tag: 1)
+    all.viewControllers = [nav, other]
+    pages = nav
+    return all
+  }
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
     let w = UIWindow(windowScene: scene as! UIWindowScene), page = UIViewController()
@@ -39,11 +84,50 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
         for s in shots {
           let start = Date()
           if let l = s.look { StageLook.now = StageLook(sun: l[0], sky: l[1], fill: l[2], spot: l[3], lamp: l[4]) } else { StageLook.now = StageLook() }
-          stage.frame = CGRect(x: 0, y: 60, width: page.view.bounds.width, height: s.wide == true ? 260 : 500)
-          stage.models = s.models.map { m in
-            StageModel(slug: m.slug, url: m.url, scale: m.scale, turn: m.turn, crease: m.crease, mount: m.mount, keepsFront: m.keepsFront, lamps: m.lamps.map { SIMD3($0[0], $0[1], $0[2]) }, glows: m.glows,
-                       colours: m.colours.map { StageColour(hex: $0[0], finish: $0[1]) }, pieces: (m.pieces ?? []).map { SIMD3($0[0], $0[1], $0[2]) })
+          if let way = s.page {
+            if pages == nil { stage.removeFromSuperview(); w.rootViewController = tabs(); try await Task.sleep(for: .seconds(1)) }
+            StageLook.now.note = { log += "  \($0)\n" }
+            @MainActor func ready() async throws {
+              for _ in 0..<150 { if let p = pages!.topViewController as? Page, p.state == "loading" || p.state == "" { try await Task.sleep(for: .milliseconds(200)) } else { break } }
+              try await Task.sleep(for: .seconds(3))
+            }
+            let new = Page(s.models.map(\.stage), s.place)
+            switch way {
+            case "push": pages!.pushViewController(new, animated: true)
+            case "pop": pages!.popViewController(animated: true)
+            case "camera":   // a simulator has none, but it's a second 3D view all the same
+              new.stage.camera = true
+              pages!.pushViewController(new, animated: true)
+              try await ready()
+              log += "  camera: \(new.stage.health)\n"
+              pages!.popViewController(animated: true)
+            case "list":   // a page with no 3D: nothing should be drawn while it's up
+              pages!.pushViewController(UIViewController(), animated: true)
+              try await Task.sleep(for: .seconds(2))
+              var frames = 0
+              let count = StageView.views[false]!.scene.subscribe(to: SceneEvents.Update.self) { _ in frames += 1 }
+              try await Task.sleep(for: .seconds(2))
+              count.cancel()
+              log += "  frames in 2 s with no 3D on the screen: \(frames)\n"
+              pages!.popViewController(animated: true)
+            case "cover":   // started to go back, and didn't
+              let top = pages!.topViewController!.view!
+              new.stage.frame = top.bounds.offsetBy(dx: top.bounds.width * 0.6, dy: 0)
+              top.addSubview(new.stage)
+              try await Task.sleep(for: .seconds(1))
+              new.stage.removeFromSuperview()
+            default: break
+            }
+            try await ready()
+            log += "\(s.name): \((pages!.topViewController as? Page)?.stage.health ?? "the first page")\n"
+            // build.sh takes the picture
+            try s.name.write(to: docs.appendingPathComponent("want"), atomically: true, encoding: .utf8)
+            try log.write(to: docs.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
+            for _ in 0..<400 where (try? String(contentsOf: docs.appendingPathComponent("got"), encoding: .utf8)) != s.name { try await Task.sleep(for: .milliseconds(200)) }
+            continue
           }
+          stage.frame = CGRect(x: 0, y: 60, width: page.view.bounds.width, height: s.wide == true ? 260 : 500)
+          stage.models = s.models.map(\.stage)
           stage.place = s.place; stage.things = s.things ?? []; stage.dark = s.dark ?? false
           stage.pins = (s.pins ?? []).enumerated().map { StagePin(id: "\($0.offset)", label: $0.element.label, closed: $0.element.closed, point: SIMD3($0.element.point[0], $0.element.point[1], $0.element.point[2]), normal: SIMD3($0.element.normal[0], $0.element.normal[1], $0.element.normal[2])) }
           stage.change = s.change

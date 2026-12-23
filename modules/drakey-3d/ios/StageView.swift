@@ -30,6 +30,8 @@ struct StageLook {
   var sun: Float = 2400, sky: Float = 0.4, fill: Float = 350, spot: Float = 18000, lamp: Float = 30000
   /// draws your room's soft shadow on the set as well, to look at it in a test
   var patch = false
+  /// what the view is doing, for a test to write down
+  var note: ((String) -> Void)?
   static var now = StageLook()
 }
 
@@ -165,7 +167,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   // MARK: what's asked for
 
   func refresh() {
-    guard window != nil else { return }   // under another screen: it catches up when it's back (didMoveToWindow)
+    guard window != nil, !lent else { return }   // under another screen: it catches up when it's back (didMoveToWindow)
     if stageIsCamera != camera { buildStage() }
     let urls = models.compactMap(\.url)
     if urls != wanted { wanted = urls; load() }
@@ -374,16 +376,18 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   private func buildStage() {
     tearDown()
+    StageLook.now.note?("\(models.first?.slug ?? "?") builds its 3D")
     stageIsCamera = camera
     loaded.forEach { $0.holder.removeFromParent() }
-    #if targetEnvironment(simulator)
-    let view = ARView(frame: bounds)
-    #else
-    let view = ARView(frame: bounds, cameraMode: camera ? .ar : .nonAR, automaticallyConfigureSession: false)
-    #endif
+    let view = Self.view(camera, bounds)
+    view.frame = bounds
     view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     insertSubview(view, at: 0)
     stage = view
+    if let old = still {   // the picture it left behind, until it's drawing again
+      still = nil
+      UIView.animate(withDuration: 0.25, delay: 0.15, options: .curveEaseOut) { old.alpha = 0 } completion: { _ in old.removeFromSuperview() }
+    }
     if camera { startCamera(view) } else { startSet(view) }
     if camera, !loaded.isEmpty { dress(); search() }
   }
@@ -400,21 +404,84 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     buttons.values.forEach { $0.removeFromSuperview() }
     buttons = [:]
     world.removeFromParent()
-    #if !targetEnvironment(simulator)
-    stage?.session.pause()
-    #endif
-    stage?.removeFromSuperview()
+    if let stage {   // as it was made, for the next page
+      #if !targetEnvironment(simulator)
+      if stageIsCamera == true { stage.session.pause(); stage.session.delegate = nil }
+      #endif
+      stage.scene.anchors.removeAll()
+      for g in stage.gestureRecognizers ?? [] where !Self.theirs.contains(g) { stage.removeGestureRecognizer(g) }
+      stage.removeFromSuperview()
+    }
     stage = nil
+    stageIsCamera = nil
   }
 
-  override func willMove(toWindow window: UIWindow?) {
-    super.willMove(toWindow: window)
-    if window == nil { tearDown(); stageIsCamera = nil }   // nothing draws while you're on another screen
+  /// One 3D view does for every page, and another for the camera. They're handed from page to page and never let go of:
+  /// when RealityKit loses one, whichever's on the screen goes dark, or stops drawing altogether (iOS 27; test/look, ONLY=4).
+  private(set) static var views: [Bool: ARView] = [:]
+  /// the gestures RealityKit puts on them itself
+  private static var theirs: Set<UIGestureRecognizer> = []
+  private static func view(_ camera: Bool, _ size: CGRect) -> ARView {
+    if let view = views[camera] {
+      (view.superview as? StageView)?.lend()
+      return view
+    }
+    #if targetEnvironment(simulator)
+    let view = ARView(frame: size)
+    #else
+    let view = ARView(frame: size, cameraMode: camera ? .ar : .nonAR, automaticallyConfigureSession: false)
+    #endif
+    theirs.formUnion(view.gestureRecognizers ?? [])
+    StageLook.now.note?("made a 3D view")
+    views[camera] = view
+    return view
+  }
+
+  /// on the screen, though another page may be sliding over them
+  private static let showing = NSHashTable<StageView>.weakObjects()
+  /// another page has the 3D view, and this has a picture in its place
+  private var lent = false, still: UIView?
+
+  private func lend() {
+    let picture = stage?.snapshotView(afterScreenUpdates: false)
+    tearDown()
+    lent = true
+    still?.removeFromSuperview()
+    still = picture
+    guard let picture else { return }
+    picture.isUserInteractionEnabled = false
+    picture.frame = bounds
+    picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    insertSubview(picture, at: 0)
+  }
+
+  /// Off the screen: nothing's drawn for it. If a page under it was waiting (you started to go back, and didn't), that has the view again.
+  private func leave() {
+    guard window == nil else { return }
+    Self.showing.remove(self)
+    lent = false
+    guard let was = stageIsCamera else { return }
+    tearDown()
+    guard let next = Self.showing.allObjects.first(where: { $0.lent && $0.window != nil && $0.camera == was }) else { return }
+    next.lent = false
+    next.refresh()
+  }
+
+  /// How the 3D stands, in a line, for a test to write down.
+  var health: String {
+    guard let stage else { return "no 3D view, window \(window != nil)" }
+    return "3D \(Int(stage.bounds.width))x\(Int(stage.bounds.height)), anchors \(stage.scene.anchors.count), world in it \(world.scene === stage.scene), room \(room?.root.scene === stage.scene), models \(loaded.filter { $0.holder.scene === stage.scene }.count) of \(models.count), eye \(eye.scene === stage.scene), light \(stage.environment.lighting.resource != nil), framed \(framed), from \(distance)"
   }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    if window != nil, stage == nil, !models.isEmpty { refresh() }
+    StageLook.now.note?("\(models.first?.slug ?? "?") \(window == nil ? "leaves" : "joins") the window")
+    guard window != nil else {
+      DispatchQueue.main.async { self.leave() }   // a page that slides is taken off the screen and put straight back
+      return
+    }
+    Self.showing.add(self)
+    if stage == nil, !models.isEmpty { refresh() }
   }
 
   // MARK: the set
@@ -1337,7 +1404,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
         if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) { set.frameSemantics.insert(.personSegmentationWithDepth) }
         if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) { set.sceneReconstruction = .mesh }
         view.session.delegate = self
-        view.session.run(set)
+        view.session.run(set, options: [.resetTracking, .removeExistingAnchors, .resetSceneReconstruction])   // it may have been in another room since
         UIApplication.shared.isIdleTimerDisabled = true   // walking round it isn't touching the screen
         let guide = ARCoachingOverlayView(frame: self.bounds)
         guide.autoresizingMask = [.flexibleWidth, .flexibleHeight]

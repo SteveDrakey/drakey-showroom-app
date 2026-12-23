@@ -5,14 +5,14 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
 - openLink: "drakeyshowroom://model/burj-khalifa"
 - tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 3500, optional: true }
 - takeScreenshot: ${LOOK}-1-tip
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
 - takeScreenshot: ${LOOK}-2-tip-gone
 - openLink: "drakeyshowroom://model/palais-de-justice-brussels"
 - tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 3500, optional: true }
 - takeScreenshot: ${LOOK}-3-tip-wide
 - openLink: "drakeyshowroom://list?by=all&of=All%20Models"

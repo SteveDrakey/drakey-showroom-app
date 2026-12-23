@@ -14,10 +14,21 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: g++ -O2 -std=c++17 -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover -o mesh mesh.cpp ../ios/DrakeyMesh.cpp
+      - run: g++ -O2 -std=c++17 -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover -o mesh mesh.cpp ../ios/DrakeyMesh.cpp ../ios/DrakeyPrint.cpp
       - run: npm init -y > /dev/null && npm i --no-save meshoptimizer && node mesh.test.mjs
+        if: ${{ !contains(github.event.head_commit.message, '[print]') }}
+      # [print]: only how models print, as fast as a phone would do it, with every layer's lines kept to look at
+      - run: |
+          g++ -O2 -std=c++17 -o mesh mesh.cpp ../ios/DrakeyMesh.cpp ../ios/DrakeyPrint.cpp
+          npm init -y > /dev/null && npm i --no-save meshoptimizer
+          PRINT=1 node mesh.test.mjs willis-tower-colour empire-state-building burj-khalifa chrysler-building-colour st-peters-square wrigley-field world-trade-center ryugyong-hotel jeddah-tower the-address-downtown-colour cn-tower gherkin-lantern
+        if: contains(github.event.head_commit.message, '[print]')
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: layers, path: modules/drakey-3d/test/layers, retention-days: 3 }
   stage:
     runs-on: xcode-27
+    if: ${{ !contains(github.event.head_commit.message, '[lines]') }}   # [print] [lines]: the sums only
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

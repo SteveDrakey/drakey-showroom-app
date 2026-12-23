@@ -31,9 +31,13 @@ export default function Search() {
           onChangeText: e => setTyped(e.nativeEvent.text), onCancelButtonPress: () => setTyped(''), onClose: () => setTyped(''),
         },
       }} />
-      {query ? (
-        <Grid items={found} ListEmptyComponent={design ? <Empty symbol={{ ios: 'number', android: 'tag' }} title="Is This a Private Design?" text="It looks like a code or link we send for something being made for you." action="Open the Design" onAction={() => router.push({ pathname: '/concept/[key]', params: { key: design } })} />
-          : <Empty symbol={{ ios: 'magnifyingglass', android: 'search' }} title={`No Results for “${query}”`} text="Check the spelling, or try a city or country." />} />
+      {design && !found.length ? (
+        // at the top, clear of the keyboard
+        <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" style={{ backgroundColor: C.grouped }} contentContainerStyle={{ padding: 16, maxWidth: 700, width: '100%', alignSelf: 'center' }}>
+          <Section title="Private Design" note="It looks like a code or link we send for something being made for you."><Row label="Open the Design" last onPress={() => router.push({ pathname: '/concept/[key]', params: { key: design } })} /></Section>
+        </ScrollView>
+      ) : query ? (
+        <Grid items={found} ListEmptyComponent={<Empty symbol={{ ios: 'magnifyingglass', android: 'search' }} title={`No Results for “${query}”`} text="Check the spelling, or try a city or country." />} />
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="on-drag" style={{ backgroundColor: C.grouped }}
           contentContainerStyle={{ padding: 16, gap: 28, maxWidth: 700, width: '100%', alignSelf: 'center' }}>

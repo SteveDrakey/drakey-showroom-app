@@ -22,7 +22,7 @@ export default function Tabs() {
       <NativeTabs.Trigger name="(saved)">
         <NativeTabs.Trigger.Label>Collection</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="cabinet.fill" md="shelves" />
-        <NativeTabs.Trigger.Badge hidden={!news}>{String(news)}</NativeTabs.Trigger.Badge>
+        <NativeTabs.Trigger.Badge hidden={!news}>{news ? String(news) : undefined}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       {/* opens on its lists of types and places; the keyboard waits until the field is tapped */}
       <NativeTabs.Trigger name="(search)" role="search" disableAutomaticSearchActivation>

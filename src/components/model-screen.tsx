@@ -84,7 +84,7 @@ function Model({ item }: { item: Item }) {
     if (dark) q.set('l', '0');
     return q.toString();
   };
-  const about = [item.place?.city ?? item.place?.country, item.realHeight && metres(item.realHeight), status(item)?.[0] ?? (item.category === 'Skyscrapers' && rank(item, 10)?.concat(' in our shop')), item.rating?.count ? `★ ${item.rating.avg.toFixed(1)} (${item.rating.count})` : null].filter(Boolean).join(' · ');
+  const about = [item.place?.city ?? item.place?.country, item.realHeight && metres(item.realHeight), status(item)?.[0] ?? (item.category === 'Skyscrapers' && rank(item, 10)?.concat(' in our shop')), item.rating?.count ? `★\u00a0${item.rating.avg.toFixed(1)}\u00a0(${item.rating.count})` : null].filter(Boolean).join(' · ');
 
   return (
     <>

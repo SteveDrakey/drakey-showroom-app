@@ -1,0 +1,34 @@
+# The fun fact on a model's page, and the lists in groups ([tips] on the branch look).
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- openLink: "drakeyshowroom://model/burj-khalifa"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 3500, optional: true }
+- takeScreenshot: ${LOOK}-1-tip
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-2-tip-gone
+- openLink: "drakeyshowroom://model/palais-de-justice-brussels"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 3500, optional: true }
+- takeScreenshot: ${LOOK}-3-tip-wide
+- openLink: "drakeyshowroom://list?by=all&of=All%20Models"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Group and sort", timeout: 15000 }
+- tapOn: "Group and sort"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-4-menu
+- tapOn: "Area"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-5-area
+- tapOn: "Group and sort"
+- tapOn: "Building height"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-6-height
+- tapOn: "Group and sort"
+- tapOn: "Most popular"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-7-popular

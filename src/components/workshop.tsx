@@ -40,7 +40,7 @@ export function WorkshopCard() {
   );
 }
 
-const FRAMES = 60, HOLD = 24;
+const FRAMES = 90, HOLD = 24;
 
 /** One printer: the whole print so far in a few seconds, over and over. Drag along it to look at any layer. auto: starts by itself; or it's 5 MB nobody asked for. */
 export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) {

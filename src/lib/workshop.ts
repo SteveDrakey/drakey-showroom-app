@@ -37,8 +37,12 @@ export function useWorkshop() {
   return { cameras, failed, reload };
 }
 
-/** At most this many of them, evenly spread, always with the first and the last. */
-export const spread = (frames: Frame[], most: number) => (frames.length <= most ? frames : Array.from({ length: most }, (_, i) => frames[Math.round(i * (frames.length - 1) / (most - 1))]));
+/** At most this many of them, and the newest: every one, or every 2nd, 4th, 8th... so a new layer doesn't change which pictures it needs. */
+export function spread(frames: Frame[], most: number) {
+  let every = 1;
+  while (frames.length / every > most - 1) every *= 2;
+  return frames.filter((_, i) => i % every === 0 || i === frames.length - 1);
+}
 
 export function ago(time: number) {
   const m = Math.max(0, Math.round((Date.now() - time) / MIN)), h = Math.round(m / 60), d = Math.round(h / 24);

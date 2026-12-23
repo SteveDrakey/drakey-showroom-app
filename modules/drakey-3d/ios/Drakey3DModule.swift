@@ -65,7 +65,7 @@ public class Drakey3DModule: Module {
     }
 
     View(Drakey3DView.self) {
-      Events("onState", "onPin", "onPick")
+      Events("onState", "onPin", "onPick", "onStop")
       Prop("models") { (view: Drakey3DView, models: [ModelSpec]) in view.stage.models = models.map(\.stage) }
       Prop("label") { (view: Drakey3DView, label: String) in view.stage.name = label }
       Prop("place") { (view: Drakey3DView, place: String) in view.stage.place = place }
@@ -79,6 +79,8 @@ public class Drakey3DModule: Module {
       Prop("lines") { (view: Drakey3DView, lines: Bool) in view.stage.lines = lines }
       Prop("apart") { (view: Drakey3DView, apart: Bool) in view.stage.apart = apart }
       Prop("plan") { (view: Drakey3DView, plan: [Int]) in view.stage.plan = plan }
+      Prop("prints") { (view: Drakey3DView, prints: Bool) in view.stage.prints = prints }
+      Prop("minutes") { (view: Drakey3DView, minutes: Double) in view.stage.minutes = Float(minutes) }
       Prop("rides") { (view: Drakey3DView, rides: Bool) in view.stage.rides = rides }
       Prop("covered") { (view: Drakey3DView, covered: Double?) in view.stage.covered = Float(covered ?? 92) }
       OnViewDidUpdateProps { (view: Drakey3DView) in view.stage.refresh() }

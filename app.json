@@ -9,6 +9,7 @@
     "ios": {
       "bundleIdentifier": "uk.co.drakey.showroom",
       "supportsTablet": true,
+      "associatedDomains": ["applinks:print-showcase.drakey.co.uk"],
       "config": {
         "usesNonExemptEncryption": false
       },

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { money, newInShop, type Item } from '@/lib/catalog';
+import { money, newInShop, priceAt, useCatalog, versionsOf, type Item } from '@/lib/catalog';
 import { useMine } from '@/lib/choice';
 import { usePrefs } from '@/lib/prefs';
 import { shareModel } from '@/lib/share';
@@ -14,14 +14,15 @@ import { Disc, Heart, Txt } from './ui';
 /** note: said in place of the price. onEdit: a button to change how they have it, where the heart was. */
 export function Card({ item, note, onEdit }: { item: Item; note?: string; onEdit?: () => void }) {
   const { len, isSaved, toggle, isOwned, own, scale } = usePrefs();
-  const { metres } = useTowers(), asMine = useMine();
+  const { metres } = useTowers(), { bySlug } = useCatalog(), asMine = useMine();
   const a = item.sizes[0], b = item.sizes.at(-1);
   const range = !a || !b ? '' : a === b ? len(a.cm) : `${len(a.cm)} – ${len(b.cm)}`;
-  const badge = newInShop(item) ? 'New' : item.soon ? 'Coming soon' : item.fullColour && item.category !== 'Christmas' ? 'Full colour' : null;
+  const badge = newInShop(item) ? 'New' : item.soon ? 'Coming soon' : item.fullColour && item.category !== 'Christmas' ? 'Multi-colour' : null;
   const real = [item.place?.city ?? item.place?.country, item.realHeight && metres(item.realHeight)].filter(Boolean).join(' · ');
-  // the price at the scale they collect, or the smallest size's would mislead
-  const at = scale && item.from ? item.sizes.find(s => s.ratio === scale) : null, there = at ? Math.min(...Object.entries(item.prices).flatMap(([k, v]) => (k.startsWith(`${at.key}|`) || k.startsWith('|') ? [v] : []))) : Infinity;
-  const price = note ?? (there < Infinity ? `From ${money(there)} at 1:${scale}` : null) ?? (item.from ? `From ${money(item.from)}` : item.soon ? 'Coming soon' : 'See Etsy');
+  // the price at the scale they collect, or the smallest size's would mislead. Else the least it costs, and how big that one is
+  const there = scale && item.from ? priceAt(item, scale, bySlug) : null;
+  const least = versionsOf(item, bySlug).flatMap(v => v.sizes.filter(s => Object.entries(v.prices).some(([k, p]) => p === item.from && k.startsWith(`${s.key}|`)))).sort((x, y) => x.cm - y.cm)[0];
+  const price = note ?? (there != null ? `From ${money(there)} at 1:${scale}` : null) ?? (item.from ? `From ${money(item.from)}${least && item.sizes.length > 1 ? ` · ${len(least.cm)}` : ''}` : item.soon ? 'Coming soon' : 'Price on Etsy');
   const saved = isSaved(item.slug), mine = isOwned(item.slug), { fontScale } = useWindowDimensions();
   return (
     <View>
@@ -39,15 +40,15 @@ export function Card({ item, note, onEdit }: { item: Item; note?: string; onEdit
         </Link.Trigger>
         <Link.Preview />
         <Link.Menu>
-          <Link.MenuAction title={saved ? 'Remove from Wish List' : 'Add to Wish List'} icon={saved ? 'heart.slash' : 'heart'} onPress={() => toggle(item.slug)} />
-          <Link.MenuAction title={mine ? 'I Don’t Own This' : 'I Own This One'} icon="checkmark.seal" onPress={() => own(item.slug, mine ? null : asMine(item))} />
+          <Link.MenuAction title={saved ? 'Remove from Wish List' : 'Add to Wish List'} icon={saved ? 'heart.slash' : 'heart'} onPress={() => toggle(item.slug, saved ? undefined : asMine(item))} />
+          <Link.MenuAction title={mine ? 'I Don’t Own This' : 'I Own This One'} icon="cabinet" onPress={() => own(item.slug, mine ? null : asMine(item))} />
           <Link.MenuAction title="Share" icon="square.and.arrow.up" onPress={() => shareModel(item)} />
         </Link.Menu>
       </Link>
       {badge && <View pointerEvents="none" accessibilityElementsHidden style={styles.badge}><Txt type="caption1" bold style={{ color: '#ffffff' }}>{badge}</Txt></View>}
       {onEdit ? <Disc label={`Change your ${item.name}`} symbol={{ ios: 'slider.horizontal.3', android: 'tune' }} onPress={onEdit} style={styles.heart} />
-        : mine ? <View pointerEvents="none" accessibilityElementsHidden style={styles.heart}><Disc label="On your shelf" symbol={{ ios: 'checkmark.seal.fill', android: 'verified' }} /></View>
-        : <Heart slug={item.slug} name={item.name} style={styles.heart} />}
+        : mine ? <View pointerEvents="none" accessibilityElementsHidden style={styles.heart}><Disc label="On your shelf" symbol={{ ios: 'cabinet.fill', android: 'shelves' }} /></View>
+        : <Heart slug={item.slug} name={item.name} as={asMine(item)} style={styles.heart} />}
     </View>
   );
 }

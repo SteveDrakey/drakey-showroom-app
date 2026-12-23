@@ -53,6 +53,8 @@ jobs:
           xcodebuild archive -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/build.log" | grep -E "error:|ARCHIVE" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          # not signed, so what the app's allowed to do (open our links) isn't in it yet, and the export would leave it out
+          codesign --force --sign - --entitlements ios/DrakeyShowroom/DrakeyShowroom.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/DrakeyShowroom.app"
       - name: Export and upload
         env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -73,6 +75,11 @@ jobs:
           X
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/out" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
             -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+          # a dry run keeps the app here: does it open our links?
+          if [ "$DEST" = export ]; then
+            cd "$RUNNER_TEMP/out" && unzip -q ./*.ipa && codesign -d --entitlements - --xml Payload/*.app 2>/dev/null | plutil -convert xml1 -o - - | tee ent.txt | grep -A3 associated-domains
+            grep -q "applinks:print-showcase.drakey.co.uk" ent.txt
+          fi
       - name: Remove keys
         if: always()
         run: |

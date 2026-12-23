@@ -3,7 +3,7 @@ name: Phone apps - stage
 # Push to the branch stage to run it ([phone]: check the camera code too; [closer]: only the closer looks; [shelf]: only the full shelves; [pages]: only one page over another). No keys, nothing is uploaded.
 on: { push: { branches: [stage] } }
 permissions: { contents: read }
-concurrency: { group: stage, cancel-in-progress: true }
+concurrency: { group: "stage${{ contains(github.event.head_commit.message, '[fails]') && '-fails' || '' }}", cancel-in-progress: true }
 jobs:
   # the reader for the site's 3D files, against the official decoder
   mesh:
@@ -14,10 +14,21 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: g++ -O2 -std=c++17 -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover -o mesh mesh.cpp ../ios/DrakeyMesh.cpp
+      - run: g++ -O2 -std=c++17 -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover -o mesh mesh.cpp ../ios/DrakeyMesh.cpp ../ios/DrakeyPrint.cpp
       - run: npm init -y > /dev/null && npm i --no-save meshoptimizer && node mesh.test.mjs
+        if: ${{ !contains(github.event.head_commit.message, '[print]') }}
+      # [print]: only how models print, as fast as a phone would do it, with every layer's lines kept to look at
+      - run: |
+          g++ -O2 -std=c++17 -o mesh mesh.cpp ../ios/DrakeyMesh.cpp ../ios/DrakeyPrint.cpp
+          npm init -y > /dev/null && npm i --no-save meshoptimizer
+          PRINT=1 node mesh.test.mjs willis-tower-colour empire-state-building burj-khalifa chrysler-building-colour st-peters-square wrigley-field world-trade-center ryugyong-hotel jeddah-tower the-address-downtown-colour cn-tower gherkin-lantern
+        if: contains(github.event.head_commit.message, '[print]')
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: layers, path: modules/drakey-3d/test/layers, retention-days: 3 }
   stage:
     runs-on: xcode-27
+    if: ${{ !contains(github.event.head_commit.message, '[lines]') }}   # [print] [lines]: the sums only
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -25,7 +36,7 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.2.app
           id=$(xcrun simctl list devices available -j | python3 .maestro/pick.py)
           xcrun simctl boot "$id" &
-          export ONLY=${{ contains(github.event.head_commit.message, '[closer]') && '3' || contains(github.event.head_commit.message, '[shelf]') && '15' || contains(github.event.head_commit.message, '[pages]') && '4' || '' }}
+          export ONLY=${{ contains(github.event.head_commit.message, '[closer]') && '3' || contains(github.event.head_commit.message, '[shelf]') && '15' || contains(github.event.head_commit.message, '[pages]') && '4' || contains(github.event.head_commit.message, '[print]') && '5' || contains(github.event.head_commit.message, '[fails]') && '6' || '' }}
           PHONE=${{ contains(github.event.head_commit.message, '[phone]') && '1' || '' }} bash modules/drakey-3d/test/look/build.sh "$id"
       - uses: actions/upload-artifact@v7
         if: always()

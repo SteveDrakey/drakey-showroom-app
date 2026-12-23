@@ -13,6 +13,8 @@ const run = (args, input) => {
 };
 const items = JSON.parse(fs.readFileSync(here('../../../assets/catalog.json'), 'utf8')).items;
 const live = (await (await fetch('https://print-showcase.drakey.co.uk/live.json')).json()).models;
+const PRINT = !!process.env.PRINT;   // only how they print
+fs.mkdirSync('layers', { recursive: true });
 const pick = process.argv.length > 2 ? process.argv.slice(2) : ['one-wtc', 'jeddah-tower', 'central-park-tower-colour', 'palais-de-justice-brussels', 'metropolitan-life-north-colour', 'the-address-downtown-colour'];
 let bad = 0;
 const sub3 = (a, b) => a.map((x, i) => x - b[i]), dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -85,7 +87,16 @@ for (const slug of pick) {
     }
     return { want, e };
   });
-  for (const m of j.meshes) for (const p of m.primitives) {
+  const whole = [];   // every part of it, for how it prints
+  // where each part stands in the file: moved and sized by its node, and by the ones that is in (none of the site's are turned)
+  const place = new Map(), visit = (n, k, t) => {
+    const node = j.nodes[n], s = node.scale ?? [1, 1, 1], d = node.translation ?? [0, 0, 0], K = k.map((v, c) => v * s[c]), T = t.map((v, c) => v + k[c] * d[c]);
+    check(!node.rotation && !node.matrix, `node ${n} is turned`);
+    if (node.mesh !== undefined) place.set(node.mesh, { K, T });
+    for (const c of node.children ?? []) visit(c, K, T);
+  };
+  for (const n of j.scenes[j.scene ?? 0].nodes) visit(n, [1, 1, 1], [0, 0, 0]);
+  for (const [mi, m] of j.meshes.entries()) for (const p of m.primitives) {
     const A = j.accessors[p.attributes.POSITION], I = j.accessors[p.indices], V = views[A.bufferView], X = views[I.bufferView];
     const xyz = new Float32Array(A.count * 3), dv = new DataView(V.want.buffer);
     for (let i = 0; i < A.count; i++) for (let c = 0; c < 3; c++) {
@@ -98,6 +109,11 @@ for (const slug of pick) {
     const ms = Math.round(performance.now() - t);
     if (r.code !== 0) { check(false, `crease ${r.code} ${r.err.slice(0, 300)}`); continue; }
     const [nv, ni] = r.err.split(' ').map(Number), f = new Float32Array(r.out.buffer, r.out.byteOffset, nv * 6), ix = new Uint32Array(r.out.buffer, r.out.byteOffset + nv * 24, ni);
+    {
+      const { K, T } = place.get(mi), g = Float32Array.from(f, (v, i) => (i % 6 < 3 ? v * K[i % 6] + T[i % 6] : v));
+      whole.push({ nv, ni, f: g, bytes: Buffer.concat([Buffer.from(g.buffer), r.out.subarray(nv * 24)]) });
+    }
+    if (PRINT) continue;
     // a tap finds the same first triangle as working it out the long way
     const mid = [0, 1, 2].map(c => { let a = Infinity, b = -Infinity; for (let i = c; i < f.length; i += 6) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } return [(a + b) / 2, b - a]; });
     for (let k = 0; k < 12; k++) {
@@ -151,6 +167,13 @@ for (const slug of pick) {
     check(off < ni * 1e-4, `${off} normals turn too far`);
     console.log(`${slug}: ${ni / 3} triangles of ${I.count / 3}, ${nv} vertices, ${ms} ms, furthest normal ${(Math.acos(Math.min(1, worst)) * 180 / Math.PI).toFixed(1)} deg`);
   }
+  // how it prints, at the size it opens at
+  let tall = 0;
+  for (const { f } of whole) for (let i = 1; i < f.length; i += 6) tall = Math.max(tall, f[i]);
+  const s = item.sizes.find(s => s.key === item.start) ?? item.sizes[0], [w, d, h] = item.model.size, real = s.cm * 10 / (s.dim === 'width' ? Math.max(w, d) : item.model.basis ?? h);
+  const r = run(['p', real, `layers/${slug}`, ...whole.flatMap(p => [p.nv, p.ni])], Buffer.concat(whole.map(p => p.bytes)));
+  console.log(`${slug} prints: ${r.out.toString()}`);
+  check(r.code === 0, `print ${r.code} ${r.err.slice(0, 400)}`);
 }
 console.log(bad ? `${bad} FAILED` : 'all good');
 process.exit(bad ? 1 : 0);

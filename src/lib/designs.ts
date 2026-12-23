@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Spot } from '@/modules/drakey-3d';
@@ -17,12 +18,32 @@ const LIST = 'designs';
 // a private link's last part: the design's name, then ten letters and numbers nobody could guess
 export const keyIn = (text: string) => /(?:^|concept\/|\s)([a-z0-9-]{3,80}-[0-9a-f]{10})(?![\w-])/.exec(text.trim())?.[1] ?? null;
 
+export const isCode = (text: string) => /^\d{4}$/.test(text);
+/** What to open for something they've typed or pasted: a code, the short link with one in it, or a private link. */
+export const designIn = (text: string) => /^(\d{4})$/.exec(text.replace(/\s/g, ''))?.[1] ?? /(?:^|\/|\s)print-showcase\.drakey\.co\.uk\/(\d{4})(?![\w-])/i.exec(text)?.[1] ?? keyIn(text);
+
+/** A four-digit code for a design, or the design a code is for. */
+async function ask(body: { key: string } | { code: string }): Promise<{ key?: string; code?: string; until?: string; error?: string }> {
+  const res = await fetch(`${SITE}/api/code`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-drakey-app': Constants.expoConfig?.version ?? '0.0' }, body: JSON.stringify(body) });
+  const said = await res.json().catch(() => null) as { error?: string } | null;
+  if (!said || res.status >= 500) throw new Error('The site isn’t answering');
+  return said;
+}
+export const codeFor = (key: string) => ask({ key });
+export const designAt = (code: string) => ask({ code });
+
 async function get(key: string): Promise<Raw | null> {
   const res = await fetch(`${SITE}/c/${key}.json`, { cache: 'no-cache' });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('The site isn’t answering');
   const raw = await res.json().catch(() => null) as Raw | null;   // the site answers an unknown address with its home page
   return raw?.slug === key ? raw : null;
+}
+
+/** A design that's been finished and put in the shop: its old link on the site goes to that model now. */
+export async function inShop(key: string) {
+  const res = await fetch(`${SITE}/concept/${key}`, { method: 'HEAD' });
+  return /\/model\/([a-z0-9-]+)/.exec(res.url)?.[1] ?? null;
 }
 
 /** Reads a design from the site, so every page can show it like any other model. */
@@ -52,10 +73,12 @@ const comments = async (key: string) => {
 
 export const opened = async (): Promise<Opened[]> => JSON.parse(await AsyncStorage.getItem(LIST) ?? '[]');
 
+const watching = new Set<() => void>();   // the lists of them on show, which change when one's been looked at
 /** Puts it at the top of the list, as seen. Gives back what had been seen before. */
 export async function remember(o: Partial<Opened> & { key: string }) {
   const all = await opened(), old = all.find(x => x.key === o.key);
   if (old || o.name) await AsyncStorage.setItem(LIST, JSON.stringify([{ ...old, ...o }, ...all.filter(x => x.key !== o.key)]));
+  watching.forEach(f => f());
   return old;
 }
 
@@ -65,24 +88,31 @@ export function useDesigns() {
   const { bySlug } = useCatalog();
   const [list, setList] = useState<Opened[]>([]);
   const [said, setSaid] = useState<Record<string, number>>({});
+  const [wrote, setWrote] = useState<Record<string, number>>({});   // comments of theirs still on it
   const reload = useCallback(async () => {
     const all = await opened().catch(() => []);
     setList(all);
     await Promise.all(all.map(async o => {
-      const [item, said] = await Promise.all([openDesign(o.key), comments(o.key)]);
+      const [item, said, keys] = await Promise.all([openDesign(o.key), comments(o.key), AsyncStorage.getItem(`comment-keys:${o.key}`)]);
+      const own = JSON.parse(keys ?? '{}') as Record<string, string>;
+      if (said) setWrote(old => ({ ...old, [o.key]: said.filter(c => own[c.id]).length }));
       if (item?.design && said) setSaid(old => ({ ...old, [o.key]: answers(said, item.design!) }));
     }).map(p => p.catch(() => {})));
   }, [openDesign]);
+  useEffect(() => {
+    const again = () => { void opened().then(setList).catch(() => {}); };
+    watching.add(again);
+    return () => { watching.delete(again); };
+  }, []);
   const forget = async (key: string) => {
-    const left = (await opened()).filter(o => o.key !== key);
-    await AsyncStorage.setItem(LIST, JSON.stringify(left));
-    setList(left);
+    await AsyncStorage.setItem(LIST, JSON.stringify((await opened()).filter(o => o.key !== key)));
+    watching.forEach(f => f());
   };
   const news = (o: Opened) => {
     const now = bySlug.get(o.key), n = (now?.design?.history.length ?? o.seen) - o.seen, back = (said[o.key] ?? 0) - (o.said ?? said[o.key] ?? 0);
     return [n > 0 && `${n} new change${n > 1 ? 's' : ''}`, back > 0 && 'We’ve replied', n <= 0 && o.file && now && now.model.file !== o.file && 'The model’s been updated'].filter(Boolean).join(' · ');
   };
-  return { list: list.map(o => ({ ...o, news: news(o) })), reload, forget };
+  return { list: list.map(o => ({ ...o, news: news(o), wrote: wrote[o.key] ?? 0 })), reload, forget };
 }
 
 export type Comment = {

@@ -1,10 +1,9 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { LINKS, Row, Section, Txt } from '@/components/ui';
-import { SITE, useCatalog, type Item } from '@/lib/catalog';
+import { useCatalog, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
 import { C } from '@/lib/theme';
 import { status, useTowers } from '@/lib/towers';
@@ -24,7 +23,7 @@ function About({ item }: { item: Item }) {
   const where = [item.place?.city, item.place?.country].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
   return (
     <>
-    <Stack.Screen options={{ title: item.name }} />
+    <Stack.Screen options={{ title: 'About This Model' }} />
     <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
     </Stack.Toolbar>
@@ -48,7 +47,7 @@ function About({ item }: { item: Item }) {
           {now && <Fact label="Today" value={now[0]} />}
           {item.realHeight && item.category === 'Skyscrapers' && <Fact label="In our shop" value={rank(item)!} />}
           {size && times && <Fact label="This model" value={`${sizeLabel(size)}, ${times.toLocaleString('en')} times smaller`} />}
-          {item.geo && <Row label={now?.[1] ?? 'See Where It Stands'} symbol={LINKS.out} last onPress={() => void Linking.openURL(`https://maps.apple.com/?ll=${item.geo!.lat},${item.geo!.lng}&q=${encodeURIComponent(item.name)}&t=k`)} />}
+          {item.geo && <Row label={now?.[1] ?? 'See Where It Stands'} last onPress={() => router.push({ pathname: '/real/[slug]', params: { slug } })} />}
         </Section>
       )}
       <Txt selectable>{item.description}</Txt>
@@ -63,9 +62,8 @@ function About({ item }: { item: Item }) {
           ))}
         </View>
       )}
-      <Section note="You pay on Etsy, never in this app, and the price there is the one that counts. Colours vary a little between screens.">
-        <Row label="See it on Etsy" symbol={LINKS.out} onPress={() => void Linking.openURL(item.url)} />
-        <Row label="Plans and measuring, on our website" last onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/model/${item.slug}`)} />
+      <Section note="You pay on Etsy, never in this app, and the price there is the one that counts. Prices here are in pounds; Etsy can show them in your own currency. Colours vary a little between screens.">
+        <Row label="See It on Etsy" symbol={LINKS.out} last onPress={() => void Linking.openURL(item.url)} />
       </Section>
     </ScrollView>
     </>

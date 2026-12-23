@@ -46,6 +46,9 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
     <>
       <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: true, fullScreenGestureEnabled: false }} />
       <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu icon="info.circle" title="Open One" accessibilityLabel="Open one of these">
+          {items.map(i => <Stack.Toolbar.MenuAction key={i.slug} onPress={() => router.push({ pathname: '/model/[slug]', params: { slug: i.slug } })}>{i.name}</Stack.Toolbar.MenuAction>)}
+        </Stack.Toolbar.Menu>
         {!mine && <Stack.Toolbar.Button icon="dice" accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />}
         <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />
       </Stack.Toolbar>

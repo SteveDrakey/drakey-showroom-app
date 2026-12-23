@@ -36,7 +36,7 @@ jobs:
       - name: Pictures
         env: { FLOW: store }
         run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
+          for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done   # a big download that sometimes breaks off
           for kind in iphone ipad; do
             [ $kind = ipad ] && want='iPad Pro 13-inch.*' || want='iPhone \d+ Pro Max'
             ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py "$want") || { bad=1; continue; }

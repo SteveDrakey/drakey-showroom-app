@@ -4,11 +4,12 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { money, priceOf, useCatalog, type Item } from '@/lib/catalog';
+import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
 import { inWords, ratioOf, useChoice } from '@/lib/choice';
 import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
 import { shareModel, sharePicture } from '@/lib/share';
+import { tipFor } from '@/lib/tips';
 import { C } from '@/lib/theme';
 import { status, useTowers } from '@/lib/towers';
 import { roomSupported, type StageRef, type View as Look } from '@/modules/drakey-3d';
@@ -19,6 +20,7 @@ import { Choices } from './options';
 import { Shelf } from './shelf';
 import { Split } from './split';
 import { Stage } from './stage';
+import { Tip } from './tip';
 import { Button, Empty, Txt } from './ui';
 
 /** The model, standing somewhere, with its choices underneath. Android has its own (model-screen.android.tsx). */
@@ -28,7 +30,7 @@ export default function ModelScreen() {
   const item = useCatalog().bySlug.get(slug);
   if (!item) {
     return <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="Model Not Found" text="It may have been taken out of the shop."
-      action="See all models" onAction={() => router.dismissTo('/')} />;
+      action="See All Models" onAction={() => router.replace({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} />;
   }
   return <Model item={item} />;
 }
@@ -38,22 +40,26 @@ export const VIEWS: [Look, string][] = [['whole', 'Whole Model'], ['front', 'Fro
 function Model({ item }: { item: Item }) {
   const router = useRouter();
   const { bySlug } = useCatalog();
-  const { isSaved, toggle, owned: shelf, own, picks, pick, len } = usePrefs();
+  const { isSaved, toggle, owned: shelf, own, picks, pick, len, unit } = usePrefs();
   const { metres, rank, also } = useTowers(), others = also(item);
   const view = useRef<StageRef>(null);
   const { size, colour, sizeLabel } = useChoice(item);
   const { place, things } = usePlace([item]);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(false), [ready, setReady] = useState('');
   const { show, tiles } = useExplore(item, view), drawing = drawingOf(item);
   const big = useWindowDimensions().fontScale > 1.5;
   const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
   const saved = isSaved(item.slug), owned = shelf.find(o => o.slug === item.slug), price = item.soon ? null : priceOf(item, size?.key, colour);
   // some see-through colours aren't sold in the small sizes
   const unsold = price == null && !item.soon && Object.keys(item.prices).length > 0;
+  // a big one's price isn't what it costs to have one at all: the least it costs, in this version or the other
+  const least = price == null || !size ? undefined : versionsOf(item, bySlug).flatMap(v => v.sizes.flatMap(s => { const p = v.soon ? null : priceOf(v, s.key, v === item ? colour : v.colours[0]); return p != null && p < price ? [{ v, s, p }] : []; })).sort((a, b) => a.p - b.p || a.s.cm - b.s.cm)[0];
+  const other = !least || least.v === item ? '' : item.fullColour && !least.v.fullColour ? ' in a single colour' : `, ${item.variants?.find(v => v.slug === least.v.slug)?.label ?? least.v.name}`;
+  const cheaper = least && (size && Math.abs(least.s.cm - size.cm) < size.cm / 50 ? `Or ${money(least.p)}${other}` : `Smallest, ${len(least.s.cm)}, is ${money(least.p)}${other}`);
   // the other version of it, at the same scale and with the same things beside it
-  const version = (to: string) => {
-    const same = bySlug.get(to)?.sizes.find(s => s.ratio && s.ratio === size?.ratio);
-    pick(to, { beside: picks[item.slug]?.beside, ...(same && { size: same.key }) });
+  const version = (to: string, at?: string) => {
+    const same = at ?? bySlug.get(to)?.sizes.find(s => s.ratio && s.ratio === size?.ratio)?.key;
+    pick(to, { beside: picks[item.slug]?.beside, ...(same && { size: same }) });
     router.setParams({ slug: to });
   };
   const go = (pathname: '/details/[slug]' | '/photos/[slug]' | '/drawings/[slug]') => () => router.push({ pathname, params: { slug: item.slug } });
@@ -78,7 +84,7 @@ function Model({ item }: { item: Item }) {
     if (dark) q.set('l', '0');
     return q.toString();
   };
-  const about = [item.place?.city ?? item.place?.country, item.realHeight && metres(item.realHeight), status(item)?.[0] ?? (item.category === 'Skyscrapers' && rank(item, 10)), item.rating?.count ? `★ ${item.rating.avg.toFixed(1)} (${item.rating.count})` : null].filter(Boolean).join(' · ');
+  const about = [item.place?.city ?? item.place?.country, item.realHeight && metres(item.realHeight), status(item)?.[0] ?? (item.category === 'Skyscrapers' && rank(item, 10)?.concat(' in our shop')), item.rating?.count ? `★\u00a0${item.rating.avg.toFixed(1)}\u00a0(${item.rating.count})` : null].filter(Boolean).join(' · ');
 
   return (
     <>
@@ -92,19 +98,20 @@ function Model({ item }: { item: Item }) {
           <Stack.Toolbar.MenuAction icon="link" onPress={() => shareModel(item, link())}>Share a Link</Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
         {owned ? (
-          <Stack.Toolbar.Menu icon="checkmark.seal.fill" title={['On Your Shelf', inWords(item, owned, len)].filter(Boolean).join(': ')} accessibilityLabel="On your shelf">
+          <Stack.Toolbar.Menu icon="cabinet.fill" title={['On Your Shelf', inWords(item, owned, len)].filter(Boolean).join(': ')} accessibilityLabel="On your shelf">
             {(owned.size !== size?.key || owned.colour !== colour) && <Stack.Toolbar.MenuAction icon="arrow.triangle.2.circlepath" onPress={mine}>{`Mine Is ${as}`}</Stack.Toolbar.MenuAction>}
             <Stack.Toolbar.MenuAction icon="minus.circle" onPress={() => own(item.slug, null)}>Take It Off My Shelf</Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
-        ) : <Stack.Toolbar.Button icon="checkmark.seal" accessibilityLabel="I own this one" onPress={mine} />}
-        {!owned && <Stack.Toolbar.Button icon={saved ? 'heart.fill' : 'heart'} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); if (!saved) pick(item.slug, { size: size?.key, colour }); }} />}
+        ) : <Stack.Toolbar.Button icon="cabinet" accessibilityLabel="I own this one" onPress={mine} />}
+        {!owned && <Stack.Toolbar.Button icon={saved ? 'heart.fill' : 'heart'} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug, saved ? undefined : { size: size?.key, colour }); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); }} />}
       </Stack.Toolbar>
-      <Split more={others.items.length > 0 && (
+      <Split more={others.items.length > 0 && !show.prints && (
         <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />
       )} stage={
-        <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides>
+        <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides onReady={() => setReady(item.slug)}>
           {note && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Txt></View>}
-          <View pointerEvents="box-none" style={styles.over}>
+          <Tip id={item.slug} words={tipFor(item, unit)} when={ready === item.slug && !note && !dark && !show.prints && !show.measure && !show.lines && !show.apart} />
+          {!show.prints && <View pointerEvents="box-none" style={styles.over}>
             {item.photos.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Photos, ${item.photos.length}`} onPress={go('/photos/[slug]')} style={styles.photo}>
                 <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -118,7 +125,7 @@ function Model({ item }: { item: Item }) {
             <View style={{ flex: 1 }} pointerEvents="none" />
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={room} />}
-          </View>
+          </View>}
         </Stage>
       }>
         <Pressable accessibilityRole="button" accessibilityHint="Photos, description and reviews"
@@ -132,11 +139,17 @@ function Model({ item }: { item: Item }) {
         <Choices item={item} onVersion={version} explore={tiles} />
         <View style={[styles.buy, big && styles.stacked]}>
           <View style={big ? undefined : { flex: 1 }}>
-            <Txt type={unsold ? 'headline' : 'title2'} bold>{price != null ? money(price) : item.soon ? 'Coming soon' : unsold ? 'Not sold in this colour at this size' : 'See Etsy'}</Txt>
+            <Txt type={unsold ? 'headline' : 'title2'} bold>{price != null ? money(price) : item.soon ? 'Coming soon' : unsold ? 'Not sold in this colour at this size' : 'Price on Etsy'}{price != null && size && item.sizes.length > 1 && <Txt type="subheadline" dim>{`  for ${len(size.cm)}`}</Txt>}</Txt>
+            {least && (
+              <Pressable accessibilityRole="button" accessibilityHint="Shows that one" hitSlop={8} onPress={() => (least.v === item ? pick(item.slug, { size: least.s.key }) : version(least.v.slug, least.s.key))} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                <Txt type="subheadline" bold style={{ color: C.tint }}>{cheaper}</Txt>
+              </Pressable>
+            )}
             {size?.days && !item.soon && !unsold && <Txt type="footnote" dim>Made in {size.days[0]}–{size.days.at(-1)} working days</Txt>}
           </View>
-          <Button prominent label={item.soon ? 'Ask on Etsy' : 'Buy on Etsy'} onPress={() => void Linking.openURL(item.url)} />
+          <Button prominent label={item.soon ? 'Ask Us on Etsy' : 'Buy on Etsy'} onPress={() => void Linking.openURL(item.url)} />
         </View>
+        {price != null && item.sizes.length + item.colours.length > 2 && <Txt type="footnote" dim>Pick the same size and colour on Etsy.</Txt>}
       </Split>
     </>
   );

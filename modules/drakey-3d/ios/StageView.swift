@@ -50,14 +50,20 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// what changed last time, lit up on the model
   var change: URL?
   /// its size, written beside it: "cm", "in", or "" for not
-  var measure = ""
+  var measure = "" {
+    didSet { if oldValue.isEmpty, !measure.isEmpty, framed, !camera { fly(whole(from: heading)) } }   // up close there's nothing to put the sizes on
+  }
   /// the edges drawn on it; and pulled apart into its pieces
   var lines = false, apart = false
   /// how many pieces it prints in, across, up and deep; empty: don't show
   var plan: [Int] = []
   /// a slider up the side of a tall one, to look up and down it
   var rides = false
+  /// being printed, line by line; and how many minutes a printer takes over it (0: we don't know)
+  var prints = false, minutes: Float = 0
   var onPin: (String) -> Void = { _ in }
+  /// they've had enough of watching it print
+  var onStop: () -> Void = {}
   /// where they tapped, which way it faces, and where they were looking from: all in the file's own millimetres
   var onPick: (_ point: SIMD3<Float>, _ normal: SIMD3<Float>, _ from: SIMD3<Float>, _ at: SIMD3<Float>, _ area: Double) -> Void = { _, _, _, _, _ in }
   /// what VoiceOver calls it
@@ -138,7 +144,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     get {
       if camera { return anchor == nil || lost ? "Looking for a surface. Move your phone slowly over \(onWall ? "a wall" : "a table or the floor")." : "Standing in your room" }
       let sides = ["Front", "Front right", "Right side", "Back right", "Back", "Back left", "Left side", "Front left"]
-      return sides[((Int(((flight?.to.angle ?? angle) / (.pi / 4)).rounded()) % 8) + 8) % 8]
+      let side = sides[((Int(((flight?.to.angle ?? angle) / (.pi / 4)).rounded()) % 8) + 8) % 8]
+      return show.map { "\($0.words), \(side)" } ?? side
     }
     set {}
   }
@@ -151,7 +158,13 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
                   return true
                 }]
       }
-      return [("Front", "front"), ("Side", "side"), ("Back", "back"), ("Top", "top"), ("Whole model", "whole")].map { name, side in
+      let print = show.map { show in
+        [UIAccessibilityCustomAction(name: show.playing ? "Pause" : "Play") { [weak show] _ in show?.press(); return true },
+         UIAccessibilityCustomAction(name: show.close ? "Whole print" : "Line by line") { [weak show] _ in show?.change(); return true },
+         UIAccessibilityCustomAction(name: "Stop watching it print") { [weak self] _ in self?.onStop(); return true },
+         UIAccessibilityCustomAction(name: "Up a tenth") { [weak show] _ in show.map { $0.go(to: min(Float($0.at) / Float($0.layers) + 0.1, 1)) }; return true }]
+      } ?? []
+      return print + [("Front", "front"), ("Side", "side"), ("Back", "back"), ("Top", "top"), ("Whole model", "whole")].map { name, side in
         UIAccessibilityCustomAction(name: name) { [weak self] _ in self?.look(side); return true }
       }
     }
@@ -182,7 +195,9 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let turnout = (apart ? 1 : 0) != apartTo || plan != planShown
     apartTo = apart ? 1 : 0
     planShown = plan
+    show?.clear()
     dress()
+    setPrint()
     if !camera {
       arrange()
       if resized {
@@ -199,6 +214,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   private func load() {
     loading?.cancel()
+    stopPrint()
     loaded.forEach { $0.holder.removeFromParent() }
     loaded = []
     if let anchor { stage?.scene.removeAnchor(anchor) }
@@ -226,7 +242,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
         self.onState(self.camera && self.refused ? "camera" : "ready")
         self.changeShown = nil
         self.linesShown = false
-        if !self.camera { self.setChange(); self.setLines(); self.layPins() }
+        if !self.camera { self.setChange(); self.setLines(); self.setPrint(); self.layPins() }
       } catch is CancellationError {
       } catch {
         guard !Task.isCancelled else { return }
@@ -347,7 +363,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
 
   /// The same finishes as the website (src/materials.js).
-  private static func plastic(_ c: StageColour, glows: Bool = false) -> RealityKit.Material {
+  static func plastic(_ c: StageColour, glows: Bool = false) -> RealityKit.Material {
     var m = PhysicallyBasedMaterial()
     var tint = UIColor(hex: c.hex == "#000000" ? "#4a4a4a" : c.hex)   // real black plastic still reflects a little
     if c.finish == "clear" {   // printed with infill: frosted, not glass, and it glows a little
@@ -393,6 +409,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
 
   private func tearDown() {
+    if let show { printed = show.at / Double(show.layers); stopPrint() }   // the model's own shape is shared with the next page
     if stageIsCamera == true { UIApplication.shared.isIdleTimerDisabled = false }
     looking?.invalidate()
     looking = nil
@@ -768,7 +785,9 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// Far enough back that every corner fits (viewer.js, fitDistance), clear of the bars over the top and bottom.
   private func fit(_ low: SIMD3<Float>, _ high: SIMD3<Float>, _ away: SIMD3<Float>, _ at: SIMD3<Float>) -> Float {
     let view = fitFor ?? bounds.size, h = max(Float(view.height), 1), v = tan(eye.camera.fieldOfViewInDegrees * .pi / 360)
-    let up = v * (1 - 2 * min(Float(safeAreaInsets.top) / h, 0.3)) * 0.92, down = v * (1 - 2 * min(covered / h, 0.3)) * 0.96, side = v * Float(view.width) / h * 0.92
+    var up = v * (1 - 2 * min(Float(safeAreaInsets.top) / h, 0.3)) * 0.92, down = v * (1 - 2 * min(covered / h, 0.3)) * 0.96
+    let side = v * Float(view.width) / h * 0.92
+    if show != nil { up = v * max(1 - (Float(safeAreaInsets.top) + Self.bar) / h, 0.35) * 0.94; down = up }
     let right = simd_normalize(simd_cross(-away, [0, 1, 0])), over = simd_cross(right, -away)
     var d: Float = 0
     for x in [low.x, high.x] { for y in [low.y, high.y] { for z in [low.z, high.z] {
@@ -776,6 +795,16 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       d = max(d, near + abs(simd_dot(p, right)) / side, near + (u >= 0 ? u / up : -u / down))
     } } }
     return max(d, 0.08)
+  }
+
+  /// the room the printing buttons take, over the edge of the page's own. The buttons that are there otherwise make way (explore.tsx)
+  private static let bar: Float = 94
+  /// The same look, with what it's looking at in the middle of what's left above the printing buttons.
+  private func raised(_ s: Shot) -> Shot {
+    guard show != nil, bounds.height > 0 else { return s }
+    let away = SIMD3(sin(s.angle) * cos(s.tilt), sin(s.tilt), cos(s.angle) * cos(s.tilt)), over = simd_cross(simd_normalize(simd_cross(-away, [0, 1, 0])), -away)
+    let off = (Self.bar - Float(safeAreaInsets.top)) / Float(bounds.height)
+    return Shot(angle: s.angle, tilt: s.tilt, distance: s.distance, target: s.target - over * off * s.distance * tan(eye.camera.fieldOfViewInDegrees * .pi / 360))
   }
 
   /// Three-quarters from the front left and a little above; flat models from higher up.
@@ -790,7 +819,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     }
     let a = span(all), m = span(box), cap = (m.1 - m.0) / 3
     at += right * min(max((a.0 + a.1) / 2 - simd_dot(at, right), -cap), cap)
-    return Shot(angle: atan2(away.x, away.z), tilt: asin(away.y), distance: fit(all.low, all.high, away, at), target: at)
+    return raised(Shot(angle: atan2(away.x, away.z), tilt: asin(away.y), distance: fit(all.low, all.high, away, at), target: at))
   }
 
   /// Named views, for the menu and VoiceOver.
@@ -868,7 +897,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
 
   fileprivate func step(_ c: CADisplayLink) {
-    let dt = Float(min(c.targetTimestamp - c.timestamp, 0.05)), moving = apartAt != apartTo
+    let dt = Float(min(c.targetTimestamp - c.timestamp, 0.05)), moving = apartAt != apartTo, printing = show?.step(dt) ?? false
     if moving {
       apartAt = apartTo > apartAt ? min(apartTo, apartAt + dt / 1.1) : max(apartTo, apartAt - dt / 1.1)
       spread(apartAt)
@@ -885,7 +914,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       tilt += drift.y * dt
       drift *= pow(0.03, dt)   // dies away in under a second, like a list
       aim()
-    } else if !moving {
+    } else if !moving, !printing {
       drift = .zero
       c.isPaused = true   // nothing's moving
     }
@@ -1064,6 +1093,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private func layPins() {
     layRuler()
     layRider()
+    layPrint()
     guard !camera, let file = loaded.first?.parts.first?.entity, file.scene != nil, bounds.width > 0 else { buttons.values.forEach { $0.isHidden = true }; return }
     for (id, b) in buttons where !pins.contains(where: { $0.id == id }) { b.removeFromSuperview(); buttons[id] = nil }
     if !picking, !pins.contains(where: { $0.id == "new" }), !lit.children.isEmpty { litTask?.cancel(); lit.children.removeAll() }
@@ -1323,7 +1353,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       tag.isHidden = !room.contains(tag.center)
     }
     // the two along the ground sit under their lines, and never on each other
-    for t in tags[1...] { t.center.y += 16 }
+    let floor = show.map { $0.bar.frame.minY > 0 ? $0.bar.frame.minY - 16 : .infinity } ?? .infinity   // clear of the printing buttons
+    for t in tags[1...] { t.center.y = min(t.center.y + 16, floor) }
     if !tags[1].isHidden, !tags[2].isHidden, tags[1].frame.intersects(tags[2].frame) {
       let left = tags[1].center.x < tags[2].center.x ? tags[1] : tags[2], right = left === tags[1] ? tags[2] : tags[1], over = (left.frame.maxX - right.frame.minX + 6) / 2
       left.center.x -= over
@@ -1358,7 +1389,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private var ride: (low: Float, high: Float) { let h = own.high.y - own.low.y; return (own.low.y + h * 0.2, own.high.y - h * 0.2) }
 
   private func layRider() {
-    let s = own.high - own.low, on = rides && !camera && framed && !hanging && !loaded.isEmpty && s.y > max(s.x, s.z) * 2.5 && apartTo == 0 && bounds.height > 0
+    let s = own.high - own.low, on = rides && !prints && !camera && framed && !hanging && !loaded.isEmpty && s.y > max(s.x, s.z) * 2.5 && apartTo == 0 && bounds.height > 0
     rider.isHidden = !on
     guard on else { return }
     if rider.superview == nil {
@@ -1379,6 +1410,86 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       let c = (own.low + own.high) / 2, far = flight?.to.distance ?? distance
       fly(Shot(angle: angle, tilt: min(tilt, 0.3), distance: far > close * 1.25 ? max(close, reach.lowerBound) : far, target: far > close * 1.25 ? [c.x, y, c.z] : [target.x, y, target.z]), 0.4)
     } else if flight != nil { flight?.to.target.y = y } else { target.y = y; aim() }
+  }
+
+  // MARK: being printed
+
+  private(set) var show: PrintShow?
+  private var showColours: [StageColour] = []
+  /// how far it had got when another page came over this one, to carry on from
+  private var printed: Double?
+
+  private func setPrint() {
+    guard prints, !camera, loaded.count == models.count, let l = loaded.first, let m = models.first, let home = l.parts.first?.entity.parent else {
+      let was = show != nil
+      stopPrint()
+      if !prints { printed = nil; if was, framed, !camera { fly(whole(from: heading)) } }
+      return
+    }
+    guard stage != nil else { return }
+    let half = l.size / 2, low = l.middle - [half.x, 0, half.z]
+    if show == nil {
+      let new = PrintShow(l.parts.map { ($0.entity, $0.raw) }, low: low, high: low + l.size, real: m.scale * 1000, minutes: minutes, from: printed)
+      let back = printed != nil
+      printed = nil
+      home.addChild(new.body)
+      new.fall = { [weak self] in self?.eye.convert(direction: [-1, 0, 0], to: home) ?? [-1, 0, 0] }
+      new.onWake = { [weak self] in self?.clock?.isPaused = false }
+      new.onClose = { [weak self] in self?.come(close: $0) }
+      new.bar.stop.addAction(UIAction { [weak self] _ in self?.onStop() }, for: .touchUpInside)
+      for v in [new.bar, new.slider] as [UIView] { addSubview(v) }
+      show = new
+      if framed, !back { fly(whole(from: heading)) }   // all of it, over the buttons
+    }
+    show?.resize(m.scale * 1000, minutes)
+    let colours = l.parts.map { m.colours.indices.contains($0.slot) ? m.colours[$0.slot] : m.colours.first ?? StageColour() }, main = colours.first ?? StageColour()
+    guard colours != showColours else { layPrint(); return }
+    showColours = colours
+    // one mesh for all the lines, so each colour is a square of a picture
+    var lines = Self.plastic(main) as? PhysicallyBasedMaterial ?? PhysicallyBasedMaterial()
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let picture = UIGraphicsImageRenderer(size: CGSize(width: colours.count * 8, height: 8), format: format).image { c in
+      for (n, colour) in colours.enumerated() {
+        ((Self.plastic(colour) as? PhysicallyBasedMaterial)?.baseColor.tint ?? UIColor(hex: colour.hex)).setFill()
+        c.fill(CGRect(x: n * 8, y: 0, width: 8, height: 8))
+      }
+    }.cgImage
+    if let picture, let t = try? TextureResource(image: picture, withName: nil, options: .init(semantic: .color, mipmapsMode: .none)) { lines.baseColor = .init(tint: .white, texture: .init(t)) }
+    // the way down inside it, between the lines
+    var floor = Self.plastic(main) as? PhysicallyBasedMaterial ?? PhysicallyBasedMaterial()
+    floor.baseColor = .init(tint: floor.baseColor.tint.mixed(with: .black, 0.5))
+    floor.clearcoat = 0.0
+    show?.colour(colours.map { Self.plastic($0) }, lines: lines, floor: floor)
+    layPrint()
+  }
+
+  private func stopPrint() {
+    show?.stop()
+    show = nil
+    showColours = []
+  }
+
+  private func layPrint() {
+    guard let show else { return }
+    let on = framed && !camera && bounds.height > 0
+    show.bar.isHidden = !on
+    show.slider.isHidden = !on
+    guard on else { return }
+    let size = show.bar.sizeThatFits(CGSize(width: bounds.width - 32, height: 60)), foot = bounds.height - 36
+    show.bar.frame = CGRect(x: (bounds.width - size.width) / 2, y: foot - size.height, width: size.width, height: size.height)
+    let top = safeAreaInsets.top + 16, bottom = foot - size.height - 14, tall = min(max(bottom - top, 100), 260)
+    show.slider.frame = CGRect(x: bounds.width - 46 - safeAreaInsets.right, y: (top + bottom - tall) / 2, width: 44, height: tall)
+  }
+
+  /// Down to the layer it's on, from above, to see each line; or back to all of it.
+  private func come(close: Bool) {
+    guard let show, framed else { return }
+    guard close else { fly(whole(from: heading)); return }
+    let l = show.layer, at = show.body.convert(position: l.middle, to: nil), half = eye.camera.fieldOfViewInDegrees * .pi / 360
+    let narrow = min(half, atan(tan(half) * Float(bounds.width / max(bounds.height, 1))))
+    let to = raised(Shot(angle: flight?.to.angle ?? angle, tilt: 0.8, distance: max(l.reach * (models.first?.scale ?? 0.001) / sin(narrow) * 1.15, reach.lowerBound), target: at))
+    if show.slider.isTracking { jump(to) } else { fly(to, 0.9) }
   }
 
   /// The way you're looking, in the file's own directions: what the map needs to show the real one from the same side.

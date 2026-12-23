@@ -11,7 +11,7 @@ import { LINKS, Section, Txt } from './ui';
 export function Goals({ goals }: { goals: Goal[] }) {
   const router = useRouter();
   return (
-    <Section title="Sets to Finish">
+    <Section title="Sets to Collect">
       {goals.map((g, i) => {
         const all = g.items.length, done = g.have === all;
         return (
@@ -20,7 +20,7 @@ export function Goals({ goals }: { goals: Goal[] }) {
             <View style={{ flex: 1, gap: 8 }}>
               <View style={styles.words}>
                 <Txt style={{ flex: 1 }}>{g.name}</Txt>
-                {done ? <SymbolView name={{ ios: 'checkmark.seal.fill', android: 'verified' }} size={20} tintColor={C.tint} /> : <Txt type="subheadline" dim>{`${g.have} of ${all}`}</Txt>}
+                {done ? <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} size={20} tintColor={C.tint} /> : <Txt type="subheadline" dim>{`${g.have} of ${all}`}</Txt>}
               </View>
               <View style={styles.track}><View style={[styles.bar, { width: `${100 * g.have / all}%` }]} /></View>
             </View>

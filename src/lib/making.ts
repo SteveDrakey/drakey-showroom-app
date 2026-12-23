@@ -17,13 +17,13 @@ export function printing(item: Item, size?: Size) {
   if (exact) {
     // two towers print side by side, so it can take fewer than its outline says: then only the joins up it are sure
     if (exact.pieces !== across * deep * up) { if (across * deep === 1) up = exact.pieces; else across = deep = 1; }
-    return { cuts: [across, up, deep], pieces: exact.pieces, note: exact.note, exact: true, time: exact.time, grams: exact.grams };
+    return { cuts: [across, up, deep], pieces: exact.pieces, note: exact.note, exact: true, minutes: exact.min, time: exact.time, grams: exact.grams };
   }
-  if (rows.length < 2) return { cuts: [across, up, deep], pieces: across * up * deep, note: undefined, exact: false, time: undefined, grams: undefined };
+  if (rows.length < 2) return { cuts: [across, up, deep], pieces: across * up * deep, note: undefined, exact: false, minutes: 0, time: undefined, grams: undefined };
   let i = rows.findIndex(r => r.cm > size.cm);
   if (i <= 0) i = i === 0 ? 1 : rows.length - 1;
   const a = rows[i - 1], b = rows[i], t = Math.log(size.cm / a.cm) / Math.log(b.cm / a.cm), mix = (p: number, q: number) => Math.exp(Math.log(p) + (Math.log(q) - Math.log(p)) * t);
   const pieces = Math.max(up, Math.round(mix(a.pieces, b.pieces)));
   if (pieces !== across * deep * up) across = deep = 1;
-  return { cuts: [across, up, deep], pieces, note: undefined, exact: false, time: words(mix(a.min, b.min)), grams: mix(a.grams, b.grams) };
+  return { cuts: [across, up, deep], pieces, note: undefined, exact: false, minutes: mix(a.min, b.min), time: words(mix(a.min, b.min)), grams: mix(a.grams, b.grams) };
 }

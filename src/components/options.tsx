@@ -1,10 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource } from 'react-native';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource, type ScrollViewInstance } from 'react-native';
 
-import { money, priceOf, useCatalog, type Item } from '@/lib/catalog';
+import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
 import { atScale, measures, useChoice } from '@/lib/choice';
 import { usePlace } from '@/lib/places';
 import { MOST, usePrefs } from '@/lib/prefs';
@@ -20,8 +20,8 @@ export function Segments({ names, at, onPick }: { names: string[]; at: number; o
 }
 
 /** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. */
-export function Strip({ children, short }: { children: ReactNode; short?: boolean }) {
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView>;
+export function Strip({ children, short, ref }: { children: ReactNode; short?: boolean; ref?: Ref<ScrollViewInstance> }) {
+  return <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView>;
 }
 
 const tick = () => void Haptics.selectionAsync().catch(() => {});
@@ -30,7 +30,7 @@ export function Tile({ label, on, many, onPress, children }: { label: string; on
   const { fontScale } = useWindowDimensions();
   return (
     <Pressable accessibilityRole={many ? 'checkbox' : 'button'} accessibilityState={many ? { checked: on } : { selected: on }} accessibilityLabel={label}
-      onPress={() => { tick(); onPress(); }} style={({ pressed }) => [styles.tile, { width: 84 * Math.max(1, fontScale) }, pressed && styles.pressed]}>
+      onPress={() => { tick(); onPress(); }} style={({ pressed }) => [styles.tile, { width: 78 * Math.max(1, fontScale) }, pressed && styles.pressed]}>
       {children}
       <Txt type="caption1" bold={on} style={styles.name}>{label}</Txt>
     </Pressable>
@@ -50,19 +50,27 @@ export function Icon({ name, on }: { name: SFSymbol; on: boolean }) {
   return <View style={[styles.ring, styles.square, styles.more, { borderColor: on ? C.tint : 'transparent' }]}><SymbolView name={name} size={30} tintColor={C.tint} /></View>;
 }
 
-export function Sizes({ item }: { item: Item }) {
+export function Sizes({ item, onVersion }: { item: Item; onVersion: (slug: string, size?: string) => void }) {
   const { unit, setUnit, len } = usePrefs();
+  const { bySlug } = useCatalog();
   const { size, colour, pickSize } = useChoice(item);
+  // the small ones are often in one colour only: that's the other version of it, and it's still theirs to buy
+  const has = new Set(item.sizes.map(s => s.ratio)), rest = has.has(null) ? [] : versionsOf(item, bySlug).slice(1).flatMap(v => v.sizes.flatMap(s => (s.ratio && !has.has(s.ratio) ? [{ s, v }] : [])));
+  const every = [...item.sizes.map(s => ({ s, v: item })), ...rest.filter((r, i) => rest.findIndex(x => x.s.ratio === r.s.ratio) === i)].sort((a, b) => (rest.length ? a.s.cm - b.s.cm : 0));
+  // the one that's picked can be off to the right: start there, with the one before it still showing
+  const strip = useRef<ScrollViewInstance>(null), seen = useRef('');
   return (
-    <Strip>
-      {item.sizes.map(s => {
-        const on = s.key === size?.key, price = item.soon ? null : priceOf(item, s.key, colour);
+    <Strip ref={strip}>
+      {every.map(({ s, v }) => {
+        const mine = v === item, on = mine && s.key === size?.key, price = v.soon ? null : priceOf(v, s.key, mine ? colour : v.colours[0]);
         return (
-          <Pressable key={s.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); pickSize(s.key); }}
-            style={({ pressed }) => [styles.ring, styles.size, { borderColor: on ? C.tint : 'transparent' }, pressed && styles.pressed]}>
+          <Pressable key={v.slug + s.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); if (mine) pickSize(s.key); else onVersion(v.slug, s.key); }}
+            onLayout={on ? e => { if (seen.current !== item.slug) { seen.current = item.slug; strip.current?.scrollTo({ x: Math.max(e.nativeEvent.layout.x - 90, 0), animated: false }); } } : undefined}
+            style={({ pressed }) => [styles.ring, styles.size, rest.length > 0 && { alignSelf: 'stretch' }, { borderColor: on ? C.tint : 'transparent' }, pressed && styles.pressed]}>
             <Txt type="headline">{s.ratio ? `1:${s.ratio}` : len(s.cm)}</Txt>
             {(s.ratio || measures(item, s)) && <Txt type="footnote" dim>{[s.ratio && len(s.cm), measures(item, s)].filter(Boolean).join(' ')}</Txt>}
-            {price != null ? <Txt type="footnote" dim>{money(price)}</Txt> : !item.soon && Object.keys(item.prices).length > 0 && <Txt type="footnote" dim>Not in this colour</Txt>}
+            {price != null ? <Txt type="footnote" dim>{money(price)}</Txt> : mine && !item.soon && Object.keys(item.prices).length > 0 && <Txt type="footnote" dim>Not in this colour</Txt>}
+            {!mine && <Txt type="footnote" dim>{v.fullColour ? 'In multi-colour' : 'Single colour only'}</Txt>}
           </Pressable>
         );
       })}
@@ -90,7 +98,7 @@ export function Colours({ item, onVersion }: { item: Item; onVersion: (slug: str
   const others = (item.variants ?? []).filter(v => v.slug !== item.slug && bySlug.has(v.slug));
   return (
     <Strip>
-      {item.colours.length === 0 && <Tile label="As shown" on onPress={() => {}}><Swatch item={item} colour="" on /></Tile>}
+      {item.colours.length === 0 && <Tile label={item.variants?.find(v => v.slug === item.slug)?.label ?? 'As shown'} on onPress={() => {}}><Swatch item={item} colour="" on /></Tile>}
       {item.colours.map(c => <Tile key={c} label={c} on={c === colour} onPress={() => pickColour(c)}><Swatch item={item} colour={c} on={c === colour} /></Tile>)}
       {others.map(v => <Tile key={v.slug} label={v.label} on={false} onPress={() => onVersion(v.slug)}><Swatch item={bySlug.get(v.slug)!} colour="" on={false} /></Tile>)}
     </Strip>
@@ -104,7 +112,7 @@ export function Places({ items }: { items: Item[] }) {
 
 /** Any others, from the whole list. */
 function More({ onPress }: { onPress: () => void }) {
-  return <Tile label="More" on={false} onPress={onPress}><View style={[styles.square, styles.more]}><SymbolView name={{ ios: 'plus', android: 'add' }} size={26} tintColor={C.tint} /></View></Tile>;
+  return <Tile label="Add a Model" on={false} onPress={onPress}><View style={[styles.square, styles.more]}><SymbolView name={{ ios: 'plus', android: 'add' }} size={26} tintColor={C.tint} /></View></Tile>;
 }
 
 /** Other buildings, to stand next to the ones on show. At most MOST are out at once. */
@@ -134,12 +142,12 @@ export function Scales({ at, mixed, onPick, onMixed, mine, tall }: { at: number;
 }
 
 /** Everything about how it's shown. explore: the closer looks (explore.tsx). */
-export function Choices({ item, onVersion, explore }: { item: Item; onVersion: (slug: string) => void; explore: ReactNode }) {
+export function Choices({ item, onVersion, explore }: { item: Item; onVersion: (slug: string, size?: string) => void; explore: ReactNode }) {
   const [tab, setTab] = useState(item.sizes.length ? 0 : 1);
   return (
     <>
       <Segments names={[item.sizes.some(s => s.ratio) ? 'Scale' : 'Size', 'Colour', 'Place', 'Next to', 'Explore']} at={tab} onPick={setTab} />
-      {tab === 0 ? <Sizes item={item} /> : tab === 1 ? <Colours item={item} onVersion={onVersion} /> : tab === 2 ? <Places items={[item]} /> : tab === 3 ? <NextTo item={item} /> : explore}
+      {tab === 0 ? <Sizes item={item} onVersion={onVersion} /> : tab === 1 ? <Colours item={item} onVersion={onVersion} /> : tab === 2 ? <Places items={[item]} /> : tab === 3 ? <NextTo item={item} /> : explore}
     </>
   );
 }
@@ -159,10 +167,10 @@ export function NextTo({ item }: { item: Item }) {
   return (
     <>
     <Strip>
+      {others.length > 0 && <More onPress={() => setMore(true)} />}
       {tiles(others.slice(0, 2))}
       {allThings.map(t => <Tile key={t.id} many label={t.name} on={things.includes(t.id)} onPress={() => toggleThing(t.id)}><Picture many source={t.picture} on={things.includes(t.id)} /></Tile>)}
       {tiles(others.slice(2))}
-      {others.length > 0 && <More onPress={() => setMore(true)} />}
     </Strip>
     <Picker open={more} title="Next to It" note={`Up to ${MOST - 1} others, at the same scale.`} on={beside} onToggle={i => i.slug !== item.slug && toggle(i.slug)} onClose={() => setMore(false)} />
     </>

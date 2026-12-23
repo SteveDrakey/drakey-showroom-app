@@ -41,6 +41,8 @@ type Props = ViewProps & {
   change?: string;
   /** its size written on it (cm or in), its edges drawn, pulled apart, and the pieces it prints in: across, up, deep */
   measure?: string; lines?: boolean; apart?: boolean; plan?: number[];
+  /** being printed, line by line, and how many minutes that takes a printer (0: not known) */
+  prints?: boolean; minutes?: number; /** the X on it */ onStop?: () => void;
   /** a slider up the side of a tall one */
   rides?: boolean;
   /** how much of the bottom has something over it, in points: the model keeps clear of it. 92 unless said */

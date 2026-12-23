@@ -14,7 +14,7 @@ looking at in the app and on the site, not for printing or passing on.
 - `src/components/together-screen.tsx` - several models side by side at one scale, or up to ten of their own in two rows. `src/lib/towers.ts` ranks the real buildings
   and picks what's worth standing next to what. The scale someone collects at is in `src/lib/prefs.tsx`.
 - `src/components/design-screen.tsx`, `src/lib/designs.ts` - a private design (`/concept/<key>` on the site): comments pinned on the
-  model, through the site's own `/api/comments`, and what's changed. Opens from its link pasted into Collection > In Progress,
+  model, through the site's own `/api/comments`, and what's changed. Opens from its link pasted into Collection > My Designs,
   or `drakeyshowroom://concept/<key>`. It's read with the site's own code (`src/lib/app-feed.js`).
 - `src/components/model-screen.tsx` - the model page on iPhone and iPad: the 3D (`stage.tsx`) with Size, Colour, Place and
   Next to under it (`options.tsx`). Android has its own, `model-screen.android.tsx`, and shows the website's 3D view

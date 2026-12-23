@@ -38,17 +38,24 @@ jobs:
           curl -fsSL https://get.maestro.mobile.dev | bash
           mkdir -p shots
           ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py 'iPhone \d+ Pro Max')
-          xcrun simctl bootstatus "$ID" -b
-          xcrun simctl install "$ID" DrakeyShowroom.app
-          for v in scale plain scale2; do
-            xcrun simctl io "$ID" recordVideo --codec h264 shots/$v.mp4 > /dev/null 2>&1 & film=$!
-            FLOW=link-${v%2} bash .maestro/run.sh $v --device "$ID" && echo "$v OPENED" || echo "$v STUCK"
-            pid=$(pgrep -x DrakeyShowroom | head -1); ps -o pid,%cpu,time,state,command -p "$pid" | cut -c1-120 | tee shots/$v-ps.txt
-            sample "$pid" 3 -file shots/$v-sample.txt > /dev/null 2>&1 || true
-            xcrun simctl io "$ID" screenshot shots/$v-end.png > /dev/null 2>&1 || true
-            kill -INT $film; wait $film || true
+          for v in both region clock; do
+            xcrun simctl shutdown "$ID" 2>/dev/null || true; xcrun simctl erase "$ID"
+            xcrun simctl bootstatus "$ID" -b > /dev/null
+            if [ $v != clock ]; then
+              xcrun simctl spawn "$ID" defaults write -g AppleLocale -string en_GB
+              xcrun simctl spawn "$ID" defaults write -g AppleLanguages -array en-GB
+            fi
+            if [ $v != region ]; then
+              xcrun simctl ui "$ID" appearance light
+              xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 --operatorName ''
+            fi
+            xcrun simctl install "$ID" DrakeyShowroom.app
+            ( while :; do xcrun simctl io "$ID" screenshot --type=jpeg "shots/$v-$(date -u +%H%M%S).jpg" > /dev/null 2>&1; sleep 3; done ) & eyes=$!
+            ( n=0; while :; do pid=$(pgrep -x DrakeyShowroom | head -1); [ -n "$pid" ] && n=$((n+1)) && sample "$pid" 1 -file "shots/$v-sample-$(date -u +%H%M%S).txt" > /dev/null 2>&1; sleep 9; done ) & ears=$!
+            FLOW=link-scale bash .maestro/run.sh $v --device "$ID" && echo "$v OPENED" || echo "$v STUCK"
+            sleep 30; kill $eyes $ears || true
+            xcrun simctl spawn "$ID" log show --last 4m --predicate 'process == "SpringBoard" AND eventMessage CONTAINS[c] "drakey"' 2>/dev/null | grep -iE "url|open|alert|prompt" | tail -60 > shots/$v-springboard.txt || true
           done
-          xcrun simctl spawn "$ID" log show --last 12m --predicate 'process == "DrakeyShowroom" AND messageType >= error' 2>/dev/null | tail -150 > shots/errors.txt || true
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: store, path: shots, retention-days: 7 }

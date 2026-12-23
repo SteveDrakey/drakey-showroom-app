@@ -1,9 +1,0 @@
-appId: uk.co.drakey.showroom
----
-- launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
-- tapOn: { text: "Collection" }
-- openLink: "drakeyshowroom://model/merdeka-118"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 40000 }
-- takeScreenshot: ${LOOK}-opened

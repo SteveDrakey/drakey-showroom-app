@@ -480,7 +480,7 @@ static int layer(const dk_print *print, float h, float tall, float wide, size_t 
 
   {
     // solid: anywhere that's bare three layers up or three layers down. Straight lines, corner to corner, the other way each time
-    const float half = std::sqrt(0.5f), turn = (long)std::floor(h / tall + 0.5f) % 2 ? half : -half, step = in.square;
+    const float half = std::sqrt(0.5f), turn = (long)std::floor(h / tall + 0.5f) % 2 ? half : -half, hop = in.square;
     auto real = [&](float x, float z) { return P2{half * x - turn * z, turn * x + half * z}; };
     P2 lo{std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()}, hi{-lo.x, -lo.z};
     for (const Cut &s : cuts) for (const P2 p : {s.a, s.b}) {
@@ -492,12 +492,12 @@ static int layer(const dk_print *print, float h, float tall, float wide, size_t 
     for (float z = lo.z + wide / 2; z < hi.z; z += wide) {
       float from = 0;
       bool on = false, any = false;
-      for (float x = lo.x; x <= hi.x + step * 2; x += step) {
+      for (float x = lo.x; x <= hi.x + hop * 2; x += hop) {
         const P2 p = real(x, z);
         const bool now = in.in(p) && !(over.in(p) && under.in(p));
         if (now && !on) from = x;
         if (on && !now && x - from > wide * 3.5f) {
-          const float a = from + wide, b = x - step - wide;
+          const float a = from + wide, b = x - hop - wide;
           Line l;
           l.at = {real(flip ? b : a, z), real(flip ? a : b, z)};
           l.part.push_back(inside);

@@ -42,18 +42,20 @@ export function WorkshopCard() {
 
 const FRAMES = 60, HOLD = 24;
 
-/** One printer: the whole print so far in a few seconds, over and over. Drag along it to look at any layer. */
-export function Timelapse({ camera }: { camera: Camera }) {
+/** One printer: the whole print so far in a few seconds, over and over. Drag along it to look at any layer. auto: starts by itself; or it's 5 MB nobody asked for. */
+export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) {
   const { frames: all, last, live, name } = camera;
   const frames = useMemo(() => spread(all, FRAMES), [all]);
   const [at, setAt] = useState(frames.length - 1);
   const [ready, setReady] = useState(0);
+  const [wanted, setWanted] = useState(!!auto);
   const [playing, setPlaying] = useState(false);
   const [wide, setWide] = useState(1);
   const n = Math.min(at, frames.length - 1), f = frames[n];
 
   // the pictures first, a few at a time, so it plays without gaps. Later ones just join the end
   useEffect(() => {
+    if (!wanted) return;
     let gone = false;
     void (async () => {
       for (let i = 0; i < frames.length && !gone; i += 6) {
@@ -62,34 +64,36 @@ export function Timelapse({ camera }: { camera: Camera }) {
       }
     })();
     return () => { gone = true; };
-  }, [frames]);
+  }, [frames, wanted]);
   const loaded = ready >= frames.length;
   const [started, setStarted] = useState(false);
   useEffect(() => {
     if (!loaded || started || frames.length < 3) return;
     setStarted(true);
-    void AccessibilityInfo.isReduceMotionEnabled().then(still => { if (!still) { setAt(0); setPlaying(true); } });
-  }, [loaded, started, frames.length]);
+    // asked for with a tap, it plays whatever the setting
+    void AccessibilityInfo.isReduceMotionEnabled().then(still => { if (!still || !auto) { setAt(0); setPlaying(true); } });
+  }, [loaded, started, frames.length, auto]);
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => setAt(i => (i + 1 >= frames.length + HOLD ? 0 : i + 1)), 90);   // it waits at the end before it goes round again
     return () => clearInterval(timer);
   }, [playing, frames.length]);
 
+  const press = () => (loaded ? setPlaying(p => !p) : setWanted(true));
   const drag = (e: GestureResponderEvent) => { setPlaying(false); setAt(Math.round(Math.min(Math.max(e.nativeEvent.locationX / wide, 0), 1) * (frames.length - 1))); };
   const step = (by: number) => { setPlaying(false); setAt(Math.min(Math.max(n + by, 0), frames.length - 1)); };
   return (
     <View style={{ gap: 10 }}>
       <View style={styles.picture} accessible accessibilityRole="adjustable" accessibilityLabel={`${name}, ${live ? 'printing now' : 'finished'}`} accessibilityValue={{ text: `Layer ${f.layer} of ${last.layer} so far` }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate', label: playing ? 'Pause' : 'Play' }]}
-        onAccessibilityAction={e => (e.nativeEvent.actionName === 'activate' ? setPlaying(p => !p) : step(e.nativeEvent.actionName === 'increment' ? 6 : -6))}>
+        onAccessibilityAction={e => (e.nativeEvent.actionName === 'activate' ? press() : step(e.nativeEvent.actionName === 'increment' ? 6 : -6))}>
         <Image source={f.url} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
         {live && <Live />}
-        <Pressable accessible={false} onPress={() => setPlaying(p => !p)} style={StyleSheet.absoluteFill}>
-          {!playing && loaded && <View style={styles.play}><SymbolView name={{ ios: 'play.fill', android: 'play_arrow' }} size={26} tintColor="#ffffff" /></View>}
+        <Pressable accessible={false} onPress={press} style={StyleSheet.absoluteFill}>
+          {!playing && (loaded || !wanted) && <View style={styles.play}><SymbolView name={{ ios: 'play.fill', android: 'play_arrow' }} size={26} tintColor="#ffffff" /></View>}
         </Pressable>
         <View style={styles.track} onLayout={e => setWide(e.nativeEvent.layout.width)} onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false} onResponderGrant={drag} onResponderMove={drag}>
-          <View pointerEvents="none" style={styles.line}><View style={[styles.done, { width: `${(loaded ? n / Math.max(frames.length - 1, 1) : ready / frames.length) * 100}%`, opacity: loaded ? 1 : 0.4 }]} /></View>
+          <View pointerEvents="none" style={styles.line}><View style={[styles.done, { width: `${(loaded || !wanted ? n / Math.max(frames.length - 1, 1) : ready / frames.length) * 100}%`, opacity: loaded || !wanted ? 1 : 0.4 }]} /></View>
         </View>
       </View>
       <View style={{ gap: 2 }}>

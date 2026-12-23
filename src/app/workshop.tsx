@@ -15,7 +15,7 @@ export default function Workshop() {
       {cameras?.length ? (
         <>
           <Txt dim>Our printers take a picture after every layer. This is what’s on them, from the first layer to the newest.</Txt>
-          {cameras.map(c => <Timelapse key={c.id} camera={c} />)}
+          {cameras.map((c, i) => <Timelapse key={c.id} camera={c} auto={!i} />)}
         </>
       ) : cameras ? <Empty symbol={{ ios: 'printer.fill', android: 'print' }} title="Nothing Printing" text="The printers are having a rest. Come back soon." />
         : failed ? <Offline onRetry={() => void reload()} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}

@@ -25,6 +25,12 @@ async function get(key: string): Promise<Raw | null> {
   return raw?.slug === key ? raw : null;
 }
 
+/** A design that's been finished and put in the shop: its old link on the site goes to that model now. */
+export async function inShop(key: string) {
+  const res = await fetch(`${SITE}/concept/${key}`, { method: 'HEAD' });
+  return /\/model\/([a-z0-9-]+)/.exec(res.url)?.[1] ?? null;
+}
+
 /** Reads a design from the site, so every page can show it like any other model. */
 export function useOpenDesign() {
   const { addDesign } = useCatalog();

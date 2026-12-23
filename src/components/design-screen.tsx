@@ -7,7 +7,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SITE, useCatalog, type Change, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
-import { answers, remember, useComments, useOpenDesign, type Comment } from '@/lib/designs';
+import { answers, inShop, remember, useComments, useOpenDesign, type Comment } from '@/lib/designs';
 import { usePrefs } from '@/lib/prefs';
 import { shareDesign, sharePicture } from '@/lib/share';
 import { C } from '@/lib/theme';
@@ -23,15 +23,17 @@ import { Button, Empty, Offline, Txt } from './ui';
 
 /** A private design, still being worked on: turn it round, stand it in your room, say what should change, see what has. */
 export default function DesignScreen() {
+  const router = useRouter();
   const { key } = useLocalSearchParams<{ key: string }>();
   const { bySlug } = useCatalog();
+  const [finished, setFinished] = useState<string | null>(null);
   const open = useOpenDesign();
   const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'offline'>('loading');
   const [fresh, setFresh] = useState(0);
   const load = useCallback(() => {
     setState('loading');
     open(key).then(async item => {
-      if (!item) return setState('gone');
+      if (!item) { setFinished(await inShop(key).catch(() => null)); return setState('gone'); }
       const now = item.design!.history.length, old = await remember({ key, name: item.name, image: item.image, seen: now, file: item.model.file });
       setFresh(old ? Math.max(now - old.seen, 0) : 0);
       setState('ready');
@@ -39,12 +41,13 @@ export default function DesignScreen() {
   }, [key, open]);
   useEffect(load, [load]);
 
-  const item = bySlug.get(key);
+  const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
+  useEffect(() => { if (sold) router.replace({ pathname: '/view/[slug]', params: { slug: sold } }); }, [sold, router]);
   if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Stack.Screen options={{ title: 'Your Design' }} />
-      {state === 'gone' ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="It may have been finished and put in the shop. The website will know, or ask us for a new link."
+      {state === 'gone' && !sold ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text="It may have been finished and put in the shop. The website will know, or ask us for a new link."
         action="Look on the Website" onAction={() => void Linking.openURL(`${SITE}/concept/${key}`)} />
         : state === 'offline' ? <Offline onRetry={load} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
     </View>

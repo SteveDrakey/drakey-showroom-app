@@ -60,8 +60,7 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
               onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: on[0], with: on.slice(1).join(), at: ratio ?? '', mine: mine ? '1' : '' } })} />}
           </View>
         </Stage>
-      }>
-        <Segments names={['Models', 'Scale', 'Place', 'Next to']} at={tab} onPick={setTab} />
+      } head={(_, show) => <Segments names={['Models', 'Scale', 'Place', 'Next to']} at={tab} onPick={i => { setTab(i); show(); }} />}>
         {tab === 0 ? <Models items={these} on={on} onToggle={toggle} onMore={() => setAdding(true)} /> : tab === 1 ? <Scales at={scale} mixed={mixed} onPick={n => { setMixed(false); setAt(n); }} onMixed={() => setMixed(true)} mine={mine && owned.some(o => o.size)} tall={n => len(Math.max(...items.map(i => tallAt(i, n))))} />
           : tab === 2 ? <Places items={these} /> : <Things items={these} />}
         {odd.length > 0 && <Txt type="footnote" dim>{`Not to scale: ${odd.map(i => i.name).join(', ')}`}</Txt>}

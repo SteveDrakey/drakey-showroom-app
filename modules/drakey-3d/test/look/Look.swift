@@ -15,7 +15,7 @@ struct Shot: Decodable {
   struct Pin: Decodable { let label: String; let closed: Bool; let point, normal: [Float] }
   let name: String; let models: [Model]; let place: String; let things: [String]?; let dark: Bool?; let view: String?; let look: [Float]?; let wide: Bool?
   let pins: [Pin]?; let change: URL?; let turn: Float?; let tap: [CGFloat]?; let then: Float?; let picking: Bool?
-  let measure: String?; let lines, apart, rides: Bool?; let plan: [Int]?; let ride: Float?
+  let measure: String?; let lines, apart, rides: Bool?; let ride: Float?
   /// push: opens as another page, sliding over the last as the app does. pop: goes back. Both are photographed off the screen, not by the 3D view
   let page: String?
   /// being printed: how far up it's got (less than 0: let it run), and close in on the lines
@@ -136,7 +136,7 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
           stage.pins = (s.pins ?? []).enumerated().map { StagePin(id: "\($0.offset)", label: $0.element.label, closed: $0.element.closed, point: SIMD3($0.element.point[0], $0.element.point[1], $0.element.point[2]), normal: SIMD3($0.element.normal[0], $0.element.normal[1], $0.element.normal[2])) }
           stage.change = s.change
           stage.picking = s.picking ?? false
-          stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.plan = s.plan ?? []; stage.rides = s.rides ?? false; stage.prints = false
+          stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.rides = s.rides ?? false; stage.prints = false
           stage.onPick = { p, n, from, _, area in log += "  tapped \(p) facing \(n) from \(from), face \(area) mm2\n" }
           stage.refresh()
           for _ in 0..<150 where state == "loading" || state == "" { try await Task.sleep(for: .milliseconds(200)) }

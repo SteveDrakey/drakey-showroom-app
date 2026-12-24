@@ -24,6 +24,11 @@ export default function Tabs() {
         <NativeTabs.Trigger.Icon sf="cabinet.fill" md="shelves" />
         <NativeTabs.Trigger.Badge hidden={!news}>{news ? String(news) : undefined}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
+      {/* the cameras on our printers */}
+      <NativeTabs.Trigger name="(live)">
+        <NativeTabs.Trigger.Label>Live</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="video.fill" md="videocam" />
+      </NativeTabs.Trigger>
       {/* opens on its lists of types and places; the keyboard waits until the field is tapped */}
       <NativeTabs.Trigger name="(search)" role="search" disableAutomaticSearchActivation>
         <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>

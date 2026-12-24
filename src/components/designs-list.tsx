@@ -4,7 +4,8 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { designIn, useDesigns } from '@/lib/designs';
+import { useCatalog } from '@/lib/catalog';
+import { designIn, TRY, useDesigns } from '@/lib/designs';
 import { C } from '@/lib/theme';
 
 import { Button, LINKS, Txt } from './ui';
@@ -13,11 +14,12 @@ import { Button, LINKS, Txt } from './ui';
 export function DesignsList() {
   const router = useRouter();
   const { list, reload, forget } = useDesigns();
+  const example = useCatalog().bySlug.get(TRY.slug);
   const [link, setLink] = useState('');
   const [wrong, setWrong] = useState(false);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const open = () => {
-    const key = designIn(link);
+    const key = link.trim() ? designIn(link) : TRY.key;   // no code: the example
     setWrong(!key);
     if (key) { setLink(''); Keyboard.dismiss();   // or it's back up over the list afterwards
       router.push({ pathname: '/concept/[key]', params: { key } }); }
@@ -31,6 +33,16 @@ export function DesignsList() {
         {wrong && <Txt type="footnote" accessibilityLiveRegion="polite" style={{ color: '#e5484d' }}>That isn’t a code or one of our links. A code is 4 numbers.</Txt>}
         <Button label="Open Design" onPress={open} />
       </View>
+      {!list.length && example && (
+        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/concept/[key]', params: { key: TRY.key } })} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+          <Image source={example.image} style={styles.picture} contentFit="cover" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt type="headline">No code? Try an example</Txt>
+            <Txt type="subheadline" dim>{`The ${example.name}, set out the way we’d show you a design of your own`}</Txt>
+          </View>
+          <SymbolView name={LINKS.next} size={14} tintColor={C.dim} />
+        </Pressable>
+      )}
       {list.map(d => (
         <Pressable key={d.key} accessibilityRole="link" accessibilityLabel={[d.name, d.news].filter(Boolean).join(', ')} accessibilityHint="Press and hold to take it off this list"
           onPress={() => router.push({ pathname: '/concept/[key]', params: { key: d.key } })}

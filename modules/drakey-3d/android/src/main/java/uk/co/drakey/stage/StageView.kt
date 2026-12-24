@@ -387,7 +387,10 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) {
     val s = studio ?: return
     letGo()
-    fitSurface(t, w, h)
+    wide = max(w, 1)
+    high = max(h, 1)
+    view?.viewport = Viewport(0, 0, wide, high)
+    lens()
     surface = Surface(t)
     swap = s.engine.createSwapChain(surface!!, 0L)
     fresh = 0
@@ -437,14 +440,19 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     v.layout(0, 0, w, h)
   }
 
-  /** As sharp as the screen, up to a point: past this it costs more than anyone can see. On a slow phone half the pixels, drawn up to size on the screen. */
-  private fun fitSurface(t: SurfaceTexture, w: Int, h: Int) {
-    val k = min(1f, 2000f / maxOf(w, h, 1)) * if (eased == 2) 0.7f else 1f
-    wide = max((w * k).roundToInt(), 1)
-    high = max((h * k).roundToInt(), 1)
-    if (k < 1) t.setDefaultBufferSize(wide, high)
-    view?.viewport = Viewport(0, 0, wide, high)
-    lens()
+  /**
+   * As sharp as the screen, up to a point: past this it costs more than anyone can see. On a slow phone, half the pixels.
+   * The view's really that much smaller, and drawn up to size: told to have fewer pixels than it's big, Android forgets when you come back to the app.
+   */
+  private fun fitPicture() {
+    val k = min(1f, 2000f / maxOf(width, height, 1)) * if (eased == 2) 0.7f else 1f
+    val w = max((width * k).roundToInt(), 1)
+    val h = max((height * k).roundToInt(), 1)
+    picture.pivotX = 0f
+    picture.pivotY = 0f
+    picture.scaleX = width / w.toFloat()
+    picture.scaleY = height / h.toFloat()
+    fill(picture, w, h)
   }
 
   private fun letGo() {
@@ -490,7 +498,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     last = now
     studio?.let { if (it.pace != eased) {
       ease(it.pace)
-      if (it.pace == 2) picture.surfaceTexture?.let { t -> onSurfaceTextureAvailable(t, picture.width, picture.height) }
+      fitPicture()
       draws = max(draws, 1)
     } }
     val v = view
@@ -747,7 +755,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     val w = r - l
     val h = b - t
-    for (v in listOfNotNull(picture, cover, left, still)) fill(v, w, h)
+    fitPicture()
+    for (v in listOfNotNull(cover, left, still)) fill(v, w, h)
     layRider()
     if (w to h == framedFor || loaded.isEmpty() || w <= 0 || h <= 0) return
     if (!framed) { frame(); return }

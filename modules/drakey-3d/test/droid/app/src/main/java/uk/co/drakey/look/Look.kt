@@ -209,7 +209,10 @@ class Look : Instrumentation() {
   private fun places(all: List<JSONObject>) {
     for (s in all.filter { it.getString("name").let { n -> n < "33" && !n.startsWith("23") || n.startsWith("36") || n.startsWith("37") } }) {
       state = ""
+      val was = StageLook.without
+      if (s.getString("name") == "15c-shelf-of-ten-dark") StageLook.without = was + "smooth"   // seven seconds a picture without a graphics chip, and the phone gives up waiting for it
       open(s, s.getString("name")); rest(40_000)
+      StageLook.without = was
       if (state != "ready") { say("${s.getString("name")}: $state"); continue }
       s.optString("view").takeIf { it.isNotEmpty() }?.let { v -> ui { stage!!.look(v) }; rest(30_000) }
       if (s.has("ride")) { ui { stage!!.rideTo(s.getDouble("ride").toFloat(), true) }; rest(30_000) }

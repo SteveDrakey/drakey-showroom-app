@@ -36,6 +36,7 @@ jobs:
           key: look-gradle-${{ hashFiles('modules/drakey-3d/test/droid/**/*.gradle', 'modules/drakey-3d/android/**') }}
           restore-keys: look-gradle-
       - name: Build
+        env: { ABIS: "x86_64,arm64-v8a" }   # the pretend phone's, and a real one's: it's only looked at
         run: |
           date +%T; gradle --version | grep -E "Gradle|JVM"; ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/platforms" | tr '\n' ' '
           mkdir -p app/src/main/assets; ONLY= node ../look/look.mjs app/src/main/assets/look.json
@@ -126,6 +127,9 @@ jobs:
     needs: app
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { profile: [pixel_7, pixel_tablet] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -145,13 +149,13 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
-          profile: pixel_7
+          profile: ${{ matrix.profile }}
           cores: 4
           ram-size: 6144M
           disk-size: 6000M
           emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot
           disable-animations: false
-          script: bash .maestro/droid-3d.sh
+          script: bash .maestro/droid-3d.sh ${{ matrix.profile }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: tapped, path: shots, retention-days: 5 }
+        with: { name: "tapped-${{ matrix.profile }}", path: shots, retention-days: 5 }

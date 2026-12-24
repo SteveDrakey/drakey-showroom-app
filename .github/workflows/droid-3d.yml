@@ -20,7 +20,7 @@ jobs:
           LOOKS: |
             [{"name":"look","api":34}, {"name":"places","api":36,"args":"-e do places"}, {"name":"closer","api":36,"args":"-e do closer"}, {"name":"pins","api":34,"args":"-e do pins"}, {"name":"prints","api":36,"args":"-e do prints"}, {"name":"fails","api":34,"args":"-e do fails"},
              {"name":"room","alone":true,"api":34,"args":"-e do room","options":"-camera-back virtualscene"}, {"name":"room30","alone":true,"api":30,"args":"-e do room","options":"-camera-back virtualscene"}, {"name":"room32","alone":true,"api":32,"args":"-e do room","options":"-camera-back virtualscene"},
-             {"name":"back","api":34,"args":"-e do back"}, {"name":"changes","api":36,"args":"-e do changes"}, {"name":"pace","api":34,"args":"-e do turn -e pace own"}]
+             {"name":"back","api":34,"args":"-e do back"}, {"name":"changes","api":36,"args":"-e do changes"}, {"name":"pace","api":34,"args":"-e do turn -e pace own"}, {"name":"pages","api":34,"args":"-e do pages -e pace own"}]
         run: |
           # alone: a test that's only run when it's asked for by name
           those() { only=$(grep -oP "\[$1 \K[^\]]+" <<< "$MESSAGE" | head -1 || true); jq -c --arg only "${only:-$2}" '($only | split(" ")) as $o | map(select(($o == ["all"] and (.alone | not)) or (.name | IN($o[]))))' <<< "$3"; }

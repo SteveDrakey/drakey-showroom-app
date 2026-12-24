@@ -184,6 +184,7 @@ class Look : Instrumentation() {
         "closer" -> closer(all.values.toList())
         "prints", "fails" -> prints(all.values.filter { (it.getString("name") < "60") == (job == "prints") })
         "pins" -> pins(all.getValue("30-measure"))
+        "pages" -> pages(all.getValue("30-measure"), all.getValue("01-office"))
         "cost" -> for (n in listOf("30-measure", "07-office-dark", "15-five-tallest", "15a-shelf-of-eight", "15b-shelf-of-ten", "15c-shelf-of-ten-dark")) {
           open(all.getValue(n), n); rest(150_000)
           say("$n: ${ui { stage!!.triangles }} triangles; ms a picture: " + listOf("", "smooth", "pixels", "casting", "shadows").joinToString { w -> "${if (w == "") "all of it" else "without $w"} ${ui { stage!!.cost(w) }.toInt()}" })
@@ -503,6 +504,27 @@ class Look : Instrumentation() {
     return n / all.coerceAtLeast(1).toFloat()
   }
 
+  /** One page after another, 40 of them, with nobody telling the app to tidy up: what it holds on to has to level off. */
+  private fun pages(under: JSONObject, over: JSONObject) {
+    open(under, "Empire State"); rest()
+    val first = stage!!
+    fun native() = android.os.Debug.getNativeHeapAllocatedSize() / 1048576
+    val held = mutableListOf<Long>()
+    val t = SystemClock.uptimeMillis()
+    for (i in 1..40) {
+      open(if (i % 2 == 0) under else over, "page $i"); rest()
+      ui { stage = first; pages.pop() }; SystemClock.sleep(600); rest()
+      if (i % 5 == 0) { held += native(); say("after $i pages: in use ${held.last()} MB; ${memory()}") }
+    }
+    say("40 pages in ${SystemClock.uptimeMillis() - t} ms")
+    shot("after-40-pages")
+    // the second half against the first: something that's never let go of goes on growing
+    val more = held.drop(4).average() - held.take(4).average()
+    say("${if (more > 12) "  WRONG: " else ""}the second 20 pages held %.1f MB more than the first".format(more))
+    ui { targetContext.applicationContext.let { (it as android.app.Application).onTrimMemory(80) } }; SystemClock.sleep(3000)
+    say("after tidying up: in use ${native()} MB; ${memory()}")
+  }
+
   /** the same few moves over and over, to find out which one a phone can't take */
   private fun hammer(s: JSONObject) {
     open(s, "Empire State"); rest()
@@ -563,14 +585,6 @@ class Look : Instrumentation() {
     drag(0.3f to 0.4f, 0.7f to 0.4f); rest(); shot("17-still-turns")
 
     say(memory())
-    t = SystemClock.uptimeMillis()
-    for (i in 1..18) {
-      open(if (i % 2 == 0) esb else willis, "page $i"); rest()
-      ui { stage = first; pages.pop() }; SystemClock.sleep(600); rest()
-      if (i % 6 == 0) say("after $i pages: ${memory()}")
-    }
-    say("18 pages in ${SystemClock.uptimeMillis() - t} ms")
-    shot("18-after-18-pages")
 
     // what's on the phone: locked, every one
     for (f in targetContext.filesDir.parentFile!!.walkTopDown().filter { it.isFile && it.length() > 100_000 && !it.path.contains("shots") }) {

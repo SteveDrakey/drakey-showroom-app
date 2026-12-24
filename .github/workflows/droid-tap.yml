@@ -1,7 +1,8 @@
 name: Android - tap
 # Taps through the Android app on pretend phones, one machine each, and keeps the pictures. droid.yml and droid-3d.yml both call this, with some or all of the
 # tests in .maestro/droid-tests.json and the app they've just built. In there: screen, something to do to the phone first; words, how big its letters are; run,
-# instead of installing the app and tapping through the flow. DrakeySite is the switch for the website's 3D, as on a phone that can't draw its own (Guard.kt).
+# instead of installing the app and tapping through the flow; gpu, the emulator's own graphics, which the website's 3D is quicker on. DrakeySite is the switch for
+# that, as on a phone that can't draw its own (Guard.kt).
 on:
   workflow_call:
     inputs:
@@ -40,7 +41,7 @@ jobs:
           cores: 4
           ram-size: 6144M
           disk-size: 6000M
-          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu ${{ matrix.gpu || 'host' }} -noaudio -no-boot-anim -no-snapshot
           disable-animations: false
           script: adb shell settings put system font_scale ${{ matrix.words || '1.0' }} && ${{ matrix.screen || 'true' }} && ${{ matrix.run || format('adb install app.apk && bash .maestro/run.sh {0}', matrix.name) }}
       - uses: actions/upload-artifact@v7

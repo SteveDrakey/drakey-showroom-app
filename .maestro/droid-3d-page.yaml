@@ -20,6 +20,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "Share"
 - runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 06-share } }
 - tapOn: "Share This Picture"
+- extendedWaitUntil: { visible: "Sharing image", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 07-sharing } }
 - pressKey: Back
 - tapOn: "Share"
@@ -62,6 +63,7 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Drawings", index: 0 }
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 25-drawings } }
 - tapOn: "Share, print or save it"
+- extendedWaitUntil: { visible: "Sharing image", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 26-drawings-shared } }
 - pressKey: Back
 - tapOn: "Close"

@@ -1,6 +1,6 @@
 [
-  {"name": "droid-own-quick", "api": 36, "profile": "pixel_7", "flow": "droid-own", "screen": "adb shell wm size 540x1200 && adb shell wm density 210 && adb shell setprop log.tag.DrakeySite VERBOSE"},
-  {"name": "droid-own", "api": 36, "profile": "pixel_7", "flow": "droid-own", "screen": "adb shell setprop log.tag.DrakeySite VERBOSE"},
+  {"name": "droid-own-quick", "api": 36, "profile": "pixel_7", "flow": "droid-own", "screen": "adb shell wm size 540x1200 && adb shell wm density 210 && adb shell setprop log.tag.DrakeySite VERBOSE", "gpu": "swiftshader_indirect"},
+  {"name": "droid-own", "api": 36, "profile": "pixel_7", "flow": "droid-own", "screen": "adb shell setprop log.tag.DrakeySite VERBOSE", "gpu": "swiftshader_indirect"},
   {"name": "droid", "api": 36, "profile": "pixel_7", "flow": "droid", "screen": "adb shell wm size 540x1200 && adb shell wm density 210"},
   {"name": "droid-pages", "api": 36, "profile": "pixel_7", "flow": "droid-pages"},
   {"name": "droid-big-words", "api": 34, "profile": "small_phone", "flow": "droid-size", "words": "1.5"},

@@ -47,7 +47,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 24-neither } }
 # being printed, line by line
 - tapOn: "Watch It Print"
-- extendedWaitUntil: { visible: "Pause", timeout: 60000 }
+- extendedWaitUntil: { visible: "Line by Line", timeout: 60000 }   # not "Pause": it can be done before Maestro looks
 - runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 40-prints } }
 - tapOn: "Line by Line"
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 41-line-by-line } }
@@ -57,7 +57,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "Whole Print"
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 43-the-whole-of-it } }
 - tapOn: "Stop watching it print"
-- extendedWaitUntil: { notVisible: "Play", timeout: 20000 }
+- extendedWaitUntil: { notVisible: "Line by Line", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 44-put-away } }
 - tapOn: { text: "Drawings", index: 0 }
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 25-drawings } }

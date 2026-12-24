@@ -76,7 +76,7 @@ class Look : Instrumentation() {
 
   private var job = "all"
 
-  /** -e do all|places|changes|closer|pins|prints|room|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
+  /** -e do all|places|changes|closer|pins|prints|fails|room|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
@@ -182,7 +182,7 @@ class Look : Instrumentation() {
         "wait" -> { open(all.getValue("30-measure"), "Empire State"); rest(); say("works: ${uk.co.drakey.stage.Guard.works(targetContext)}"); shot("waiting-${System.currentTimeMillis() / 1000 % 10000}"); SystemClock.sleep(600_000) }
         "changes" -> changes(all)
         "closer" -> closer(all.values.toList())
-        "prints" -> prints(all.values.toList())
+        "prints", "fails" -> prints(all.values.filter { (it.getString("name") < "60") == (job == "prints") })
         "pins" -> pins(all.getValue("30-measure"))
         "cost" -> for (n in listOf("30-measure", "07-office-dark", "15-five-tallest", "15a-shelf-of-eight", "15b-shelf-of-ten", "15c-shelf-of-ten-dark")) {
           open(all.getValue(n), n); rest(150_000)

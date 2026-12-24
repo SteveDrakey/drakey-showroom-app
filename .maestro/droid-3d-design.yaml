@@ -48,7 +48,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 11-opened-again } }
 - tapOn: "Comment 2"
 - swipe: { start: "50%, 92%", end: "50%, 62%", duration: 700 }   # the list, not the 3D over it
-- extendedWaitUntil: { visible: "Reply", timeout: 20000 }
+- extendedWaitUntil: { visible: ".*An answer.*", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 12-read-again } }
 - swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }
 - swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }

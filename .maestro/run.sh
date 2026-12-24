@@ -19,6 +19,7 @@ if [ "$look" = droid-own-quick ]; then
   # Maestro lets go of a tap once the app has dealt with it. On a slow pretend phone that's a second later, which Android takes for a long press. A finger
   # doesn't wait, so here's one: the same two taps through the phone's own touch screen, and both have to work first time
   finger() { adb emu event mouse "$1" "$2" 0 1 > /dev/null; sleep 0.05; adb emu event mouse "$1" "$2" 0 0 > /dev/null; sleep 15; adb exec-out screencap -p > "$look-finger-$3.png"; }
+  adb shell settings put secure stylus_handwriting_enabled 0   # the keyboard takes this finger for a pen, and offers a lesson in handwriting
   adb shell pm clear uk.co.drakey.showroom > /dev/null
   adb shell am start -W -a android.intent.action.VIEW -d drakeyshowroom://concept/example uk.co.drakey.showroom > /dev/null; sleep 90
   adb shell log -t ReactNativeJS "a finger"
@@ -27,7 +28,8 @@ if [ "$look" = droid-own-quick ]; then
 $did" | tee -a "$look.txt"
   if ! echo "$did" | grep -q '"click".*cgo' || ! echo "$did" | grep -q '"focus".*TEXTAREA' || [ "$(echo "$did" | grep -c pointerdown)" != 2 ]; then echo "A finger's tap was lost" | tee -a "$look.txt"; code=1; fi
   told; [ "$code" = 0 ] || exit 1
-  adb shell pm clear uk.co.drakey.showroom > /dev/null; adb logcat -c   # its comment stays out of what follows
+  # its comment stays out of what follows, and so does the keyboard's idea that there's a pen
+  adb shell pm clear uk.co.drakey.showroom > /dev/null; adb shell pm clear com.google.android.inputmethod.latin > /dev/null; adb logcat -c
 fi
 if [ -n "$droid" ]; then   # a tidy bar at the top, and a phone from here: centimetres
   adb shell cmd locale set-app-locales uk.co.drakey.showroom --locales en-GB

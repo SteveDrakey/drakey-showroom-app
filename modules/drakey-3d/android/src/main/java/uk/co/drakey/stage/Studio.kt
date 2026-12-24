@@ -15,7 +15,6 @@ import com.google.android.filament.IndexBuffer
 import com.google.android.filament.IndirectLight
 import com.google.android.filament.Material
 import com.google.android.filament.MaterialInstance
-import com.google.android.filament.PixelBufferDescriptor
 import com.google.android.filament.RenderableManager
 import com.google.android.filament.Renderer
 import com.google.android.filament.Texture
@@ -61,7 +60,7 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
   private val softbox: Texture = sky()
   /** nothing on it: for what has no picture */
   val white: Texture = Texture.Builder().width(1).height(1).levels(1).sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.RGBA8).build(engine).also {
-    it.setImage(engine, 0, PixelBufferDescriptor(direct(4).put(ByteArray(4) { -1 }).rewind() as ByteBuffer, Texture.Format.RGBA, Texture.Type.UBYTE))
+    it.setImage(engine, 0, Texture.PixelBufferDescriptor(direct(4).put(ByteArray(4) { -1 }).rewind() as ByteBuffer, Texture.Format.RGBA, Texture.Type.UBYTE))
   }
   private val models = LinkedHashMap<String, Built>(16, 0.75f, true)
   private val kits = LinkedHashMap<String, PlaceKit>(16, 0.75f, true)
@@ -96,7 +95,7 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
       val b = direct(size * size * 6 * 4)
       repeat(size * size * 6) { val g = grey[at++]; b.put(g).put(g).put(g).put(-1) }
       b.rewind()
-      t.setImage(engine, level, 0, 0, 0, size, size, 6, PixelBufferDescriptor(b, Texture.Format.RGBA, Texture.Type.UBYTE))
+      t.setImage(engine, level, 0, 0, 0, size, size, 6, Texture.PixelBufferDescriptor(b, Texture.Format.RGBA, Texture.Type.UBYTE))
     }
     return t
   }

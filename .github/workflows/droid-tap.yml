@@ -43,7 +43,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu ${{ matrix.gpu || 'host' }} -noaudio -no-boot-anim -no-snapshot
           disable-animations: false
-          script: adb shell settings put system font_scale ${{ matrix.words || '1.0' }} && ${{ matrix.screen || 'true' }} && ${{ matrix.run || format('adb install app.apk && bash .maestro/run.sh {0}', matrix.name) }}
+          script: adb shell settings put global hide_error_dialogs 1 && adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS && adb shell settings put system font_scale ${{ matrix.words || '1.0' }} && ${{ matrix.screen || 'true' }} && ${{ matrix.run || format('adb install app.apk && bash .maestro/run.sh {0}', matrix.name) }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "${{ matrix.name }}", path: shots, retention-days: 5 }

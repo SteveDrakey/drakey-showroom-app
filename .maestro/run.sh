@@ -13,7 +13,7 @@ told() {   # what was on the phone at the end, what it said, and whether the app
 }
 droid=; command -v adb > /dev/null && [ -n "$ANDROID_HOME" ] && [ "${look%%-*}" = droid ] && droid=1
 code=0
-[ -n "$droid" ] && adb logcat -G 16M && adb shell settings put global hide_error_dialogs 1   # the pretend phone's own complaints about being slow, over the top of the app. Ours are looked for (told)
+[ -n "$droid" ] && adb logcat -G 16M && adb shell settings put global hide_error_dialogs 1 && adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null   # the pretend phone's own complaints about being slow, over the top of the app. Ours are looked for (told)
 if [ "$look" = droid-own-quick ]; then
   # First, the part most likely to go wrong: a comment, from a cold start, with nothing on the phone yet. If this fails there's no point in the rest.
   # Maestro lets go of a tap once the app has dealt with it. On a slow pretend phone that's a second later, which Android takes for a long press. A finger

@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
 import { answers, remember, useComments, type Comment } from '@/lib/designs';
@@ -24,7 +25,7 @@ const asDesign = (i: Item, file: string, subtitle: string) => ({
 
 /** Android: a private design on its own page of the website, where the comments and changes are. example: comments already on it, for someone with no design of their own. */
 export function SiteDesign({ item, design, example }: { item: Item; design: NonNullable<Item['design']>; example?: (spot: { point: number[]; normal: number[] }) => Comment[] }) {
-  const router = useRouter();
+  const router = useRouter(), { bottom } = useSafeAreaInsets();
   const { files } = useCatalog();
   const { all } = useComments(item.slug, !!example);
   const [state, setState] = useState('loading'), [again, setAgain] = useState(0);
@@ -39,7 +40,7 @@ export function SiteDesign({ item, design, example }: { item: Item; design: NonN
   const script = example
     ? exampleScript(asDesign(item, files[item.slug] ?? item.model.file, design.subtitle), example({ point: [0, item.model.size[2], 0], normal: [0, 1, 0] })) + DESIGN_SCRIPT : DESIGN_SCRIPT;
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, paddingBottom: bottom, backgroundColor: '#101114' }}>
       <Stack.Screen options={{ title: item.name }} />
       {!example && (
         <Stack.Toolbar placement="right">

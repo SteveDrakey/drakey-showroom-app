@@ -63,6 +63,9 @@ export function Stage({ items, on = items, dark, ratio, mine, show, rides, onRea
     open.push(seat);
     setAway(false);
     open.slice(0, -MOST_OPEN).forEach(s => s.away(true));
+    tell('rest(false)');
+    return () => tell('rest(true)');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leave, seat]));
   useEffect(() => leave, [leave]);
   useEffect(() => { if (away) setState('loading'); }, [away]);

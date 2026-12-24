@@ -23,7 +23,23 @@ const STAGE_CSS = `
 const START = `
   if (location.host !== '${HOST}' || window.Drakey) return;
   const tell = m => window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m));
-  const css = text => { const add = () => { const s = document.createElement('style'); s.textContent = text; document.documentElement.appendChild(s); }; if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true }); };`;
+  const css = text => { const add = () => { const s = document.createElement('style'); s.textContent = text; document.documentElement.appendChild(s); }; if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true }); };
+  // the site draws the 3D again all the time, moving or not. On a phone that's battery: left alone for a few seconds it's drawn twice a second, and with
+  // another screen over it, not at all
+  const frame = requestAnimationFrame.bind(window), drop = cancelAnimationFrame.bind(window), held = new Map();
+  let resting = false, open = false, last = performance.now(), count = 0;
+  const wake = () => { last = performance.now(); if (resting) return; const now = [...held.values()]; held.clear(); now.forEach(f => frame(f)); };
+  window.requestAnimationFrame = f => {
+    if (!resting && (!open || performance.now() - last < 4000)) return frame(f);
+    const id = -(++count);
+    held.set(id, f);
+    if (!resting) setTimeout(() => { if (!resting && held.delete(id)) frame(f); }, 500);
+    return id;
+  };
+  window.cancelAnimationFrame = id => (id < 0 ? void held.delete(id) : drop(id));
+  for (const t of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'input', 'scroll', 'resize']) addEventListener(t, wake, { capture: true, passive: true });
+  addEventListener('model-ready', () => { open = true; wake(); });
+  const rest = yes => { resting = yes; wake(); };`;
 
 /** The 3D and nothing else. The app says what it wants with Drakey.want(...), and the page's own controls do it. */
 export const STAGE_SCRIPT = `(() => {${START}
@@ -33,7 +49,7 @@ export const STAGE_SCRIPT = `(() => {${START}
   const press = (e, to) => { if (e && on(e) !== to) e.click(); };
   // another model, or others beside it: the page goes there itself, without loading again
   const go = () => {
-    ready = false; tell({ t: 'loading' });
+    ready = open = false; wake(); tell({ t: 'loading' });
     history.replaceState(null, '', '/model/' + want.slug + '?' + want.query);
     dispatchEvent(new PopStateEvent('popstate', { state: null }));
   };
@@ -70,8 +86,8 @@ export const STAGE_SCRIPT = `(() => {${START}
   // the site shows its list instead of a model it hasn't got
   setInterval(() => { if (!ready && document.readyState === 'complete' && $('#app').children.length && !$('.stage')) tell({ t: 'missing' }); }, 1500);
   window.Drakey = {
-    want: w => { want = w; apply(); },
-    look: name => { const b = $('[data-view="' + name + '"]'); if (b) b.click(); },
+    rest, want: w => { want = w; wake(); apply(); },
+    look: name => { wake(); const b = $('[data-view="' + name + '"]'); if (b) b.click(); },
     // the box has changed shape: fit the model to it again, once it's stopped
     fit: () => { const b = $('.pb-options'); if (ready && b) { b.click(); b.click(); } },
   };
@@ -86,7 +102,7 @@ const DESIGN_CSS = `
 /** A private design's own page, with its comments and changes. Its links to other pages open in the app. */
 export const DESIGN_SCRIPT = `(() => {${START}
   css(${JSON.stringify(DESIGN_CSS)});
-  window.Drakey = {};
+  window.Drakey = { rest };
   addEventListener('model-ready', () => tell({ t: document.querySelector('.stage .loading') ? (navigator.onLine ? 'failed' : 'offline') : 'ready' }));
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href^="/"]');

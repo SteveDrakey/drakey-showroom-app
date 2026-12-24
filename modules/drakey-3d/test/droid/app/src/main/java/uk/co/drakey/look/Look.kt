@@ -70,13 +70,13 @@ class Look : Instrumentation() {
 
   private var job = "all"
 
-  /** -e do all|places|changes|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
+  /** -e do all|places|changes|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
     arguments?.getString("tone")?.let { StageLook.tone = it }
     arguments?.getString("exposure")?.let { StageLook.exposure = it.toFloat() }
-    arguments?.getString("without")?.let { StageLook.without = it.split(",").toSet() }
+    StageLook.without = (arguments?.getString("without")?.split(",") ?: emptyList()).toSet() + if (arguments?.getString("pace") == null) setOf("pace") else emptySet()
     start()
   }
 

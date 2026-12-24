@@ -113,6 +113,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private var surface: Surface? = null
   private var wide = 0
   private var high = 0
+  private var eased = 0
+  /** when the last one was drawn, if the next is wanted straight after it */
+  private var drewAt = 0L
   /** pictures drawn on this surface */
   private var fresh = 0
 
@@ -220,12 +223,20 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       scene = this@StageView.scene
       camera = eye
       colorGrading = studio.tones
-      multiSampleAntiAliasingOptions = multiSampleAntiAliasingOptions.apply { enabled = "smooth" !in StageLook.without; sampleCount = 4 }
-      antiAliasing = View.AntiAliasing.NONE
       isShadowingEnabled = studio.shadows
       setShadowType(View.ShadowType.PCF)
     }
+    ease(studio.pace)
     picture.surfaceTexture?.let { onSurfaceTextureAvailable(it, picture.width, picture.height) }
+  }
+
+  /** what a slow phone goes without (Studio.pace) */
+  private fun ease(step: Int) {
+    eased = step
+    view?.apply {
+      multiSampleAntiAliasingOptions = multiSampleAntiAliasingOptions.apply { enabled = step == 0 && "smooth" !in StageLook.without; sampleCount = 4 }
+      antiAliasing = if (step == 0) View.AntiAliasing.NONE else View.AntiAliasing.FXAA
+    }
   }
 
   /** Lets go of everything. The page is gone for good. */
@@ -426,9 +437,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     v.layout(0, 0, w, h)
   }
 
-  /** As sharp as the screen, up to a point: past this it costs more than anyone can see. */
+  /** As sharp as the screen, up to a point: past this it costs more than anyone can see. On a slow phone half the pixels, drawn up to size on the screen. */
   private fun fitSurface(t: SurfaceTexture, w: Int, h: Int) {
-    val k = min(1f, 2000f / maxOf(w, h, 1))
+    val k = min(1f, 2000f / maxOf(w, h, 1)) * if (eased == 2) 0.7f else 1f
     wide = max((w * k).roundToInt(), 1)
     high = max((h * k).roundToInt(), 1)
     if (k < 1) t.setDefaultBufferSize(wide, high)
@@ -477,6 +488,11 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     if (closed || !isAttachedToWindow || windowVisibility != VISIBLE) return
     val moving = step(now, if (last == 0L) 0f else min((now - last) / 1e9f, 0.05f))
     last = now
+    studio?.let { if (it.pace != eased) {
+      ease(it.pace)
+      if (it.pace == 2) picture.surfaceTexture?.let { t -> onSurfaceTextureAvailable(t, picture.width, picture.height) }
+      draws = max(draws, 1)
+    } }
     val v = view
     val s = swap
     val r = studio?.renderer
@@ -486,8 +502,10 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       drawn++
       fresh++
       if (!moving) draws--
+      if (drewAt != 0L && fresh > 2) studio?.drew((now - drewAt) / 1e6f)
+      drewAt = now
     }
-    if (moving || draws > 0 && swap != null && loaded.isNotEmpty()) { ticking = true; Choreographer.getInstance().postFrameCallback(this) }
+    if (moving || draws > 0 && swap != null && loaded.isNotEmpty()) { ticking = true; Choreographer.getInstance().postFrameCallback(this) } else drewAt = 0
   }
 
   // MARK: the set
@@ -1115,7 +1133,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     repeat(2) { one() }
     return ((System.nanoTime() - began) / 2e6f).also { set("") }
   }
-  val health get() = "window $isAttachedToWindow, ${wide}x$high, surface ${swap != null}, models ${loaded.size}, room ${room?.id}, drawn $drawn, at %.3f %.3f %.3f, looking at %.3f %.3f %.3f".format(angle, tilt, distance, target.x, target.y, target.z)
+  val health get() = "window $isAttachedToWindow, ${wide}x$high, surface ${swap != null}, models ${loaded.size}, room ${room?.id}, drawn $drawn, step $eased, at %.3f %.3f %.3f, looking at %.3f %.3f %.3f".format(angle, tilt, distance, target.x, target.y, target.z)
   /** what's over the picture, and what's in it */
   val showing get() = "${if (cover.visibility == VISIBLE) "covered" else "clear"}, still ${left?.let { "${if (it.parent != null) "up" else "not up"} ${((it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.getPixel(4, 4) ?: 0).toUInt().toString(16)}" } ?: "none"}, drawn $fresh here, time ${picture.surfaceTexture?.timestamp}, models ${loaded.size}, framed $framed"
   fun held() = studio?.held ?: "nothing"

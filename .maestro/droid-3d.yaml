@@ -14,7 +14,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 04-dark } }
 - tapOn: { text: "Turn room lights on" }
 - tapOn: { text: "Scale", index: 0 }
-- tapOn: { text: "1:2000.*", index: 0, optional: true }
+- tapOn: { text: ".*1:2000.*", index: 0, optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 05-scale } }
 - tapOn: { text: "Place", index: 0 }
 - tapOn: { text: "Mantelpiece", index: 0, optional: true }

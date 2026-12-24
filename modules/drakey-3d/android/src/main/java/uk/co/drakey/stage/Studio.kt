@@ -35,7 +35,7 @@ class StageLook(val sun: Float = 2400f, val sky: Float = 0.4f, val fill: Float =
     @JvmStatic var note: ((String) -> Unit)? = null
     /** RealityKit counts light in lumens and this counts it plain: this many to one */
     const val PLAIN = 1 / 683f
-    /** for a test: "linear" shows the light as it is, `exposure` darkens it so nothing's too bright to measure, and `without` leaves things out ("shadows", "smooth") */
+    /** for a test: "linear" shows the light as it is, `exposure` darkens it so nothing's too bright to measure, and `without` leaves things out ("shadows", "smooth"), or keeps a slow phone from leaving any out itself ("pace") */
     @JvmStatic var tone = ""
     @JvmStatic var exposure = 1f
     @JvmStatic var without: Set<String> = emptySet()
@@ -63,6 +63,21 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
   val tones: ColorGrading = tone(engine)
   /** what this phone can take (Guard.kt) */
   val shadows = Guard.level(app) < Guard.NO_SHADOWS && "shadows" !in StageLook.without
+  /** How much a slow phone leaves out: 1, the smoothest edges (cheaper ones instead); 2, one pixel in two as well. It finds out as it goes, from how long the pictures take. */
+  var pace = 0
+    private set
+  private val took = ArrayDeque<Float>()
+  /** ms between one picture and the next, when they're wanted as fast as they'll come */
+  fun drew(ms: Float) {
+    if (pace == 2 || "pace" in StageLook.without) return
+    took += ms
+    if (took.size > 12) took.removeFirst()
+    // two in a row: the first after a change can be slow on any phone, while it gets ready
+    if (!(took.size > 1 && took.takeLast(2).all { it > 250 }) && !(took.size == 12 && took.average() > 45)) return
+    pace++
+    StageLook.note?.invoke("slow here (${took.joinToString { it.toInt().toString() }} ms): step $pace")
+    took.clear()
+  }
   private val softbox: Texture = sky()
   /** nothing on it: for what has no picture */
   val white: Texture = Texture.Builder().width(1).height(1).levels(1).sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.RGBA8).build(engine).also {

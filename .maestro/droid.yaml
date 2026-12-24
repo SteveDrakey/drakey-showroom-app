@@ -1,0 +1,29 @@
+# The Android app: opens it, taps through and takes a picture of each screen.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: ${LOOK}-01-browse
+- tapOn: { text: "Tallest First, see all .*", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-02-tallest
+- tapOn: { text: "Jeddah Tower.*", index: 0, optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 20000, optional: true }
+- takeScreenshot: ${LOOK}-03-model
+- tapOn: { text: "View in 3D", optional: true }
+- waitForAnimationToEnd: { timeout: 45000 }
+- takeScreenshot: ${LOOK}-04-3d
+- pressKey: Back
+- pressKey: Back
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-05-back
+- tapOn: { text: "Collection", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-06-collection
+- tapOn: { text: "Live", optional: true }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-07-live
+- tapOn: { text: "Search", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-08-search

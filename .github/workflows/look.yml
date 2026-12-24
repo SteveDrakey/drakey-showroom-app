@@ -1,5 +1,5 @@
 name: Phone apps - look
-# Runs the apps on a pretend iPhone and Android phone, taps through them (.maestro/look.yaml) and keeps the pictures.
+# Runs the app on a pretend iPhone, taps through it (.maestro/look.yaml) and keeps the pictures.
 # Push to the branch look to run it ([dark] in the message: in dark mode too; [explore]: only a model's page and its closer looks; [pages]: only one 3D page over another; [printing]: only the printers and a model being printed; [links]: only links from the web; [tips]: only the fun fact and the lists in groups; [slide]: the panel under the 3D, away and back; [cut]: the page on how it's cut; [live]: the cameras' tab, filmed; [design]: My Designs with no code). No keys, nothing is uploaded.
 on: { push: { branches: [look] } }
 permissions: { contents: read }
@@ -60,32 +60,3 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: iphone, path: shots, retention-days: 3 }
-  # iPhone only for now: put [android] in the commit message to run this
-  android:
-    if: ${{ contains(github.event.head_commit.message, '[android]') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22 }
-      - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21 }
-      - run: npm ci && npx expo prebuild --platform android --no-install
-      - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
-      - name: Make room for the emulator (this machine is thrown away afterwards)
-        run: mv android/app/build/outputs/apk/release/app-release.apk app.apk && rm -rf android node_modules /home/runner/.gradle/caches && sudo rm -rf /usr/share/dotnet && df -h . | tail -1
-      - run: |
-          for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done   # a big download that sometimes breaks off
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7
-          script: adb install app.apk && bash .maestro/run.sh android
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: android, path: shots, retention-days: 3 }

@@ -9,8 +9,8 @@ if [ "$code" != 0 ]; then   # what was on the screen when it stopped, and whethe
   f=$(find ~/.maestro/tests -name "screenshot*.png" 2>/dev/null | sort | tail -1); [ -n "$f" ] && cp "$f" "$look-stopped.png"
   cp ~/Library/Logs/DiagnosticReports/DrakeyShowroom* . 2>/dev/null
 fi
-if [ "$code" != 0 ] && command -v adb > /dev/null && [ "$look" = android ]; then
-  adb exec-out screencap -p > android-stopped.png
-  adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime|FATAL|showroom" | tail -80 > android-log.txt
+if command -v adb > /dev/null && [ -n "$ANDROID_HOME" ] && [ "${look%%-*}" = droid ]; then
+  adb exec-out screencap -p > "$look-screen.png"
+  adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime|FATAL|showroom" | tail -150 > "$look-log.txt"
 fi
 exit "$code"

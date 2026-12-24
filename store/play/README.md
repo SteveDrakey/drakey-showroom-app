@@ -5,14 +5,22 @@ Words and pictures are in `en-GB`. What to answer in the Play Console is below. 
 ## Getting a build
 
 Actions > "Android - bundle for Google Play" > Run workflow. It builds `drakey-showroom.aab`, signs it with the upload key in the repo's secrets
-(`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, alias `upload`) and keeps it with the run, as `play`, for 30 days. Nothing is sent to Google. The workflow has to be
+(`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, alias `upload`), keeps it with the run, as `play`, for 30 days, and sends it to Google Play's Internal testing. The workflow has to be
 on `main` before Actions offers it. Until then, push to the branch `droid` with `[bundle]` in the commit message: that taps through the app first, then builds the same thing. To check a fix, `[only droid-own-quick]` runs that one test (`.maestro/droid-tests.json` has the names) and never builds a bundle.
 
 The build number is the minutes since 1 December 2026, so it always goes up.
 
 Google wants new apps to target Android 16 (API 36) from 31 August 2026. The app does.
 
+## How it gets to Google
+
+`scripts/play.mjs`, with no key anywhere. Google Cloud project `drakey-app-publishing` trusts GitHub Actions runs of this repo (by its ID) on `main` and `droid`, and lets them
+sign in as `play-upload`. In the Play Console that account can see this app and release it to testing. It can't publish to the public, and it can't see any other app.
+`[play check]` in a commit message on `droid` tries the sign-in and nothing else. To cut it off: Play Console > Users and permissions > play-upload > Remove.
+
 ## First time
+
+Done on 24 December 2026, up to number 1: Google wants the first bundle put in by hand.
 
 1. Test and release > Internal testing > new release. Take Google's offer to hold the app signing key (Play App Signing), then upload the `.aab`.
 2. Try it on a real phone from the internal testing link.

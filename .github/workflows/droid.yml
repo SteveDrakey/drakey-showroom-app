@@ -1,13 +1,22 @@
 name: Android - look
 # Builds the Android app, runs it on a pretend phone, taps through it (.maestro/droid.yaml) and keeps the pictures.
-# Push to the branch droid to run it. Nothing is sent to Google. The app that's tapped through is signed with Android's own test key; with [bundle] in the
-# commit message the upload key is looked at too and, if the tap-through passes, the bundle for Google Play is built, signed and kept with the run (play.yml).
+# Push to the branch droid to run it. The app that's tapped through is signed with Android's own test key and stays here; with [bundle] in the commit
+# message the upload key is looked at too and, if the tap-through passes, the bundle for Google Play is built, signed and sent to the internal testers (play.yml).
+# [play check] only signs in to Google Play and looks, with no build and no tests.
 # The tests are in .maestro/droid-tests.json. To check a fix, [only droid-own-quick] in the message runs that one (or several, with spaces between). That never
 # builds a bundle: for Google, all of them have to pass on the very commit it's made from.
 on: { push: { branches: [droid] } }
 permissions: { contents: read }
 concurrency: { group: droid-look, cancel-in-progress: true }
 jobs:
+  google:
+    if: contains(github.event.head_commit.message, '[play check]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/play.mjs check
   key:
     if: contains(github.event.head_commit.message, '[bundle]') && !contains(github.event.head_commit.message, '[only ')
     runs-on: ubuntu-latest
@@ -25,6 +34,7 @@ jobs:
           echo "$B64" | base64 -d > "$key"
           keytool -list -v -keystore "$key" -storepass:env PASS | grep -E '^Alias name:|^Valid from:|SHA256:|^keytool error'
   pick:
+    if: ${{ !contains(github.event.head_commit.message, '[play check]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs: { tests: "${{ steps.pick.outputs.tests }}" }
@@ -40,10 +50,12 @@ jobs:
   bundle:
     needs: [key, look]   # only an app that's been opened and tapped through
     uses: ./.github/workflows/play.yml
+    permissions: { contents: read, id-token: write }
     secrets:
       ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
   build:
+    if: ${{ !contains(github.event.head_commit.message, '[play check]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

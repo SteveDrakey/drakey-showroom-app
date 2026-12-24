@@ -24,7 +24,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 09-measure } }
 - tapOn: { text: "Measure", optional: true }
 - tapOn: { text: "Edges", optional: true }
-- runFlow: { file: wait.yaml, env: { FOR: 120000, PIC: 10-edges } }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 10-edges } }
 - tapOn: { text: "Edges", optional: true }
 - tapOn: { text: "Views", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 11-views } }

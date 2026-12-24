@@ -26,6 +26,8 @@ import java.io.File
 /** Pages that slide over each other as the app's do: one that's covered is taken off the screen, and put back when you go back. */
 class Pages : Activity() {
   val pages = mutableListOf<FrameLayout>()
+  /** the page that's sliding away */
+  var going: FrameLayout? = null
   lateinit var root: FrameLayout
   override fun onCreate(b: Bundle?) {
     super.onCreate(b)
@@ -51,7 +53,9 @@ class Pages : Activity() {
   }
   fun pop() {
     val top = pages.removeAt(pages.size - 1)
-    root.addView(pages.last(), 0)
+    top.animate().cancel()   // it may not have finished arriving
+    if (pages.last().parent == null) root.addView(pages.last(), 0)
+    going = top
     top.animate().translationX(root.width.toFloat()).setDuration(400).withEndAction { root.removeView(top); (top.getChildAt(0) as StageView).close() }.start()
   }
 }
@@ -66,7 +70,7 @@ class Look : Instrumentation() {
 
   private var job = "all"
 
-  /** -e do all|places|back|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
+  /** -e do all|places|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
@@ -153,7 +157,7 @@ class Look : Instrumentation() {
 
   override fun onStart() {
     super.onStart()
-    shots = File(targetContext.filesDir, "shots").apply { deleteRecursively(); mkdirs() }
+    shots = File(targetContext.filesDir, "shots").apply { if (job != "wait") deleteRecursively(); mkdirs() }
     val done = Bundle()
     try {
       StageLook.note = { say("  $it") }
@@ -164,6 +168,7 @@ class Look : Instrumentation() {
       when (job) {
         "all" -> run(all)
         "places" -> places(all.values.toList())
+        "wait" -> { open(all.getValue("30-measure"), "Empire State"); rest(); say("works: ${uk.co.drakey.stage.Guard.works(targetContext)}"); shot("waiting-${System.currentTimeMillis() / 1000 % 10000}"); SystemClock.sleep(600_000) }
         "back" -> back(all.getValue("30-measure"), all.getValue("01-office"))
         else -> hammer(all.getValue("30-measure"))
       }
@@ -224,9 +229,11 @@ class Look : Instrumentation() {
       ui { stage = first; pages.pop() }
       val until = SystemClock.uptimeMillis() + 300 + dice.nextInt(900)
       while (SystemClock.uptimeMillis() < until) {
+        val edge = ui { pages.going?.takeIf { it.parent != null }?.translationX ?: 1e9f }   // left of this it's certainly the page underneath
         val b = uiAutomation.takeScreenshot() ?: continue
+        if (edge < b.width / 4) continue
         seen++
-        if (cover(b) > 0.25f) { dark++; if (dark < 9) File(shots, "dark-%02d-%d.jpg".format(i, seen)).outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 85, it) } }
+        if (cover(b, edge) > 0.25f) { dark++; if (dark < 9) File(shots, "dark-%02d-%d.jpg".format(i, seen)).outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 85, it) } }
       }
       if (i % 3 == 0) drag(0.3f to 0.4f, 0.6f to 0.4f, 5, hold = false)
       if (i % 10 == 0) { rest(); say("back $i times: $dark of $seen pictures dark; ${ui { first.health }}; ${memory()}") }
@@ -234,15 +241,17 @@ class Look : Instrumentation() {
     rest(); shot("back-40-times")
   }
   /** how much of the 3D view is the dark it has before there's a picture */
-  private fun cover(b: Bitmap): Float {
+  private fun cover(b: Bitmap, edge: Float): Float {
     val (x, y) = spot(0f to 0f)
     val (w, h) = ui { stage!!.width to stage!!.height }
     val soft = b.copy(Bitmap.Config.ARGB_8888, false)
     var n = 0
-    for (i in 0 until 20) for (k in 0 until 20) soft.getPixel((x + w * (i + 0.5f) / 20).toInt().coerceIn(0, b.width - 1), (y + h * (k + 0.5f) / 20).toInt().coerceIn(0, b.height - 1)).let {
+    var all = 0
+    for (i in 0 until 20) for (k in 0 until 20) if (x + w * (i + 0.5f) / 20 < edge - 20) soft.getPixel((x + w * (i + 0.5f) / 20).toInt().coerceIn(0, b.width - 1), (y + h * (k + 0.5f) / 20).toInt().coerceIn(0, b.height - 1)).let {
       if (Math.abs(Color.red(it) - 0x1a) < 3 && Math.abs(Color.green(it) - 0x1b) < 3 && Math.abs(Color.blue(it) - 0x1e) < 3) n++
+      all++
     }
-    return n / 400f
+    return n / all.coerceAtLeast(1).toFloat()
   }
 
   /** the same few moves over and over, to find out which one a phone can't take */

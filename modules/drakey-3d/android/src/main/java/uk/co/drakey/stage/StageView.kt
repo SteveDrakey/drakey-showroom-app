@@ -206,10 +206,10 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     eye = engine.createCamera(eyeAt).apply { setExposure(1f, 1.2f, 100f * StageLook.exposure) }   // the lights are in plain numbers already
     sun = EntityManager.get().create()
     val c = colour("#fff4e2")
-    LightManager.Builder(LightManager.Type.DIRECTIONAL).color(c[0], c[1], c[2]).castShadows("shadows" !in StageLook.without).build(engine, sun)
+    LightManager.Builder(LightManager.Type.DIRECTIONAL).color(c[0], c[1], c[2]).castShadows(studio.shadows).build(engine, sun)
     spot = EntityManager.get().create()
     val s = colour("#ffd9a8")
-    LightManager.Builder(LightManager.Type.SPOT).color(s[0], s[1], s[2]).castShadows(true).intensity(0f).build(engine, spot)
+    LightManager.Builder(LightManager.Type.SPOT).color(s[0], s[1], s[2]).castShadows(studio.shadows).intensity(0f).build(engine, spot)
     back = Skybox.Builder().color(0f, 0f, 0f, 1f).build(engine)
     scene!!.apply { addEntity(sun); addEntity(spot); skybox = back }
     view = engine.createView().apply {
@@ -218,6 +218,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       colorGrading = studio.tones
       multiSampleAntiAliasingOptions = multiSampleAntiAliasingOptions.apply { enabled = "smooth" !in StageLook.without; sampleCount = 4 }
       antiAliasing = View.AntiAliasing.NONE
+      isShadowingEnabled = studio.shadows
       setShadowType(View.ShadowType.PCF)
       setDynamicLightingOptions(0.01f, 12f)
     }
@@ -430,6 +431,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     super.onAttachedToWindow()
     StageLook.note?.invoke("${models.firstOrNull()?.slug ?: "?"} joins the window")
     studio?.over(this)
+    watch()
     if (models.isNotEmpty()) refresh()
   }
   override fun onDetachedFromWindow() {
@@ -437,9 +439,12 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     StageLook.note?.invoke("${models.firstOrNull()?.slug ?: "?"} leaves the window")
     Choreographer.getInstance().removeFrameCallback(this)
     ticking = false
+    watch()
     if (!closed) { leaveOne(); studio?.under(this) }
   }
-  override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) wake() }
+  override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); watch(); if (v == VISIBLE) wake() }
+  /** if the app dies while this is on the screen, that's worth knowing the next time */
+  private fun watch() = Guard.showing(context, this, isAttachedToWindow && windowVisibility == VISIBLE)
 
   /** Something's moved: draw it. */
   private fun wake() {
@@ -539,7 +544,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       soft = studio.soft(strength, look.fill * k * StageLook.PLAIN)
       scene?.indirectLight = soft
       old?.let(studio.engine::destroyIndirectLight)
-      val c = colour(if (dark) "#0b0b0d" else if (shown == "studio") "#e8e6e3" else "#1a1b1e")
+      val c = Studio.lightFor(if (dark) "#0b0b0d" else if (shown == "studio") "#e8e6e3" else "#1a1b1e")
       back?.setColor(c[0], c[1], c[2], 1f)
       if (loaded.size == models.size && loaded.isNotEmpty()) light(studio)
     }

@@ -65,7 +65,9 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
   private val workers = Executors.newFixedThreadPool(2)
   private val materials = mutableMapOf<String, Material>()
   private val loader = ModelLoader(app)
-  val tones: ColorGrading = ColorGrading.Builder().toneMapper(tone()).build(engine)
+  val tones: ColorGrading = tone(engine)
+  /** what this phone can take (Guard.kt) */
+  val shadows = Guard.level(app) < Guard.NO_SHADOWS && "shadows" !in StageLook.without
   private val softbox: Texture = sky()
   /** nothing on it: for what has no picture */
   val white: Texture = Texture.Builder().width(1).height(1).levels(1).sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.RGBA8).build(engine).also {
@@ -221,6 +223,7 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
     engine.destroyRenderTarget(target)
     engine.destroyTexture(into)
     engine.flush()
+    main.postDelayed({ engine.flushAndWait() }, 60)   // the answer only comes back when it's asked for again, and with nothing else being drawn nobody would
   }
 
   fun put(entity: Int, at: FloatArray) = engine.transformManager.run { setTransform(getInstance(entity), at) }
@@ -266,15 +269,44 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
 
     fun direct(size: Int): ByteBuffer = ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder())
 
-    private fun tone(): ToneMapper = if (StageLook.tone == "linear") ToneMapper.Linear() else ToneMapper.ACESLegacy()
+    /**
+     * How RealityKit turns light into a picture, red, green and blue each on its own. It isn't written down anywhere: this is what fits the same rooms photographed
+     * on both, by day and in the dark, to about 3 in 255.
+     */
+    private fun shown(light: Float) = ((light * (2.413f * light + 0.0214f)) / (light * (1.0096f * light + 2.581f) + 0.14f)).coerceIn(0f, 1f)
+
+    /** the light that comes out as a colour: for a background, which goes the same way as everything else */
+    fun lightFor(hex: String) = colour(hex).map { want ->
+      var low = 0f
+      var high = 4f
+      repeat(24) { val m = (low + high) / 2; if (shown(m) < want) low = m else high = m }
+      high
+    }.toFloatArray()
+
+    private const val IN = 0.4667f
+    private const val OUT = 1.0778f
+    /** Filament has no curve of that shape. It gets one that can be undone, for all the light there is, and a table that undoes it and does the right one. */
+    private fun tone(engine: Engine): ColorGrading {
+      if (StageLook.tone == "linear") return ColorGrading.Builder().toneMapper(ToneMapper.Linear()).build(engine)
+      val n = 33
+      val line = FloatArray(n) { val y = light(it / (n - 1f)); screen(shown(if (y >= OUT) 1e6f else y * IN / (OUT - y))) }
+      val table = direct(n * n * n * 12)
+      for (b in 0 until n) for (g in 0 until n) for (r in 0 until n) table.putFloat(line[r]).putFloat(line[g]).putFloat(line[b])
+      table.rewind()
+      @Suppress("DEPRECATION")   // it's what keeps the three colours apart: otherwise they're mixed into a wider set of colours first
+      return ColorGrading.Builder().quality(ColorGrading.QualityLevel.HIGH).toneMapping(ColorGrading.ToneMapping.FILMIC).toneMapper(ToneMapper.Generic(1f, 0.18f, 0.3f, 6f)).customLut(table, n).build(engine)
+    }
   }
 }
 
 /** "#rrggbb" as light: red, green, blue */
 internal fun colour(hex: String): FloatArray {
   val n = hex.removePrefix("#").toIntOrNull(16) ?: 0xD1D3D5
-  return FloatArray(3) { val s = (n shr (16 - 8 * it) and 255) / 255f; if (s <= 0.04045f) s / 12.92f else ((s + 0.055f) / 1.055f).pow(2.4f) }
+  return FloatArray(3) { light((n shr (16 - 8 * it) and 255) / 255f) }
 }
+/** from how a screen counts it to how much light it is, and back */
+internal fun light(s: Float) = if (s <= 0.04045f) s / 12.92f else ((s + 0.055f) / 1.055f).pow(2.4f)
+internal fun screen(l: Float) = if (l <= 0.0031308f) l * 12.92f else 1.055f * l.pow(1 / 2.4f) - 0.055f
 /** part of the way from one colour to another, as they look on a screen */
 internal fun mixed(hex: String, other: String, k: Float): String {
   val a = hex.removePrefix("#").toIntOrNull(16) ?: 0xD1D3D5

@@ -1,0 +1,10 @@
+# Android's own 3D, picked to stand on the mantelpiece: what's shown has to stay there when the app falls over and it's the website's 3D (droid-3d.sh does the rest).
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- openLink: "drakeyshowroom://together?these=chrysler-building,empire-state-building"
+- extendedWaitUntil: { visible: "Turn room lights off", timeout: 60000 }
+- tapOn: { text: "Place", index: 0 }
+- tapOn: { text: "Mantelpiece", index: 0 }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 01-mantelpiece } }

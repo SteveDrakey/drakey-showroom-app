@@ -10,7 +10,7 @@ import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
 import { C } from '@/lib/theme';
 
-import { Drakey3DView } from '@/modules/drakey-3d';
+import { canDraw, cannotDraw } from '@/modules/drakey-3d';
 
 import { SiteView } from './site-view';
 import { Stage as OwnStage } from './stage.tsx';   // the iPhone's: without the ending it'd be this file
@@ -26,8 +26,8 @@ type Props = ComponentProps<typeof OwnStage>;
 
 /** The iPhone's (stage.tsx), drawn by the phone itself. The website's 3D on a phone that can't. */
 export function Stage(props: Props) {
-  const [own, setOwn] = useState(!!Drakey3DView);
-  return own ? <OwnStage {...props} onFail={() => { setOwn(false); props.onFail?.(); }} /> : <SiteStage {...props} />;
+  const [own, setOwn] = useState(canDraw);
+  return own ? <OwnStage {...props} onFail={() => { cannotDraw(); setOwn(false); props.onFail?.(); }} /> : <SiteStage {...props} />;
 }
 
 /** The same again, but it's the website's 3D that's showing, in a web page the app steers (src/lib/page.ts). */

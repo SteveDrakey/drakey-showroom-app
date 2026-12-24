@@ -58,9 +58,9 @@ bool clear(JNIEnv *env, jbyteArray bytes, jbyteArray key, std::vector<uint8_t> &
   return true;
 }
 
-/// Loose triangles (nine numbers each) as a skin `out` clear of the model, 12 bytes a point. told: the box they fill, low then high, and the way most of them
+/// Loose triangles (nine numbers each) as a film `out` clear of the model, 12 bytes a point. told: the box they fill, low then high, and the way most of them
 /// face, or nothing when it's all ways.
-jobject skin(JNIEnv *env, const uint8_t *v, size_t n, float out, jfloatArray told) {
+jobject film(JNIEnv *env, const uint8_t *v, size_t n, float out, jfloatArray told) {
   auto *p = static_cast<float *>(malloc(n * 36));
   if (!p) return nullptr;
   float t[9] = {INFINITY, INFINITY, INFINITY, -INFINITY, -INFINITY, -INFINITY, 0, 0, 0};
@@ -211,7 +211,7 @@ DK(jint, ray)(JNIEnv *env, jobject, jlong shape, jfloatArray ray, jfloatArray ou
   return jint(which);
 }
 
-/// The whole flat face round a triangle, as a skin. told: as `skin` has it, and then how big the face is.
+/// The whole flat face round a triangle, as a film. told: as `film` has it, and then how big the face is.
 DK(jobject, face)(JNIEnv *env, jobject, jlong shape, jint triangle, jfloat out, jfloatArray told) {
   const dk_mesh &m = reinterpret_cast<Shape *>(shape)->raw;
   try {
@@ -223,17 +223,17 @@ DK(jobject, face)(JNIEnv *env, jobject, jlong shape, jint triangle, jfloat out, 
     for (size_t i = 0; i < n * 3; i++) memcpy(&loose[i * 3], m.vertices + m.indices[all[i / 3] * size_t(3) + i % 3] * size_t(6), 12);
     const float a = float(area);
     env->SetFloatArrayRegion(told, 9, 1, &a);
-    return skin(env, reinterpret_cast<uint8_t *>(loose.data()), n, out, told);
+    return film(env, reinterpret_cast<uint8_t *>(loose.data()), n, out, told);
   } catch (...) { return nullptr; }
 }
 
-/// What a change to a design added (which: 0) or took away (1), as a skin. Null: nothing, or it's damaged.
+/// What a change to a design added (which: 0) or took away (1), as a film. Null: nothing, or it's damaged.
 DK(jobject, change)(JNIEnv *env, jobject, jbyteArray bytes, jbyteArray key, jint which, jfloat out, jfloatArray told) {
   std::vector<uint8_t> b;
   if (!clear(env, bytes, key, b)) return nullptr;
   const size_t added = u32(b.data()), removed = u32(b.data() + 4), n = which ? removed : added;
   if (!n || added + removed > (b.size() - 8) / 36) return nullptr;
-  return skin(env, b.data() + 8 + (which ? added * 36 : 0), n, out, told);
+  return film(env, b.data() + 8 + (which ? added * 36 : 0), n, out, told);
 }
 
 /// Its sharp edges as thin strips (dk_edges): their points, 12 bytes each, and their corners. Null: it hasn't any.

@@ -237,13 +237,16 @@ class Look : Instrumentation() {
     for (s in all.filter { it.has("measure") || it.has("lines") || it.has("apart") }) {
       state = ""
       val name = s.getString("name")
+      val kit = s.optBoolean("apart")
+      s.put("apart", false)
       open(s, name); rest(60_000)
+      if (kit) { ui { stage!!.run { apart = true; refresh() } }; rest(30_000) }
       s.optString("view").takeIf { it.isNotEmpty() }?.let { v -> ui { stage!!.look(v) }; rest(30_000) }
       if (s.optBoolean("lines")) { SystemClock.sleep(3000); rest() }   // they're worked out on the side
       if (s.has("ride")) { ui { stage!!.rideTo(s.getDouble("ride").toFloat(), true) }; rest(30_000) }
       close(name)
       if (name == "3a-apart") {
-        ui { stage!!.run { apart = false; refresh() } }; SystemClock.sleep(550); close("3a-coming-together"); rest(); close("3a-together")
+        ui { stage!!.run { apart = false; refresh() } }; rest(); close("3a-together")
         ui { stage!!.run { lines = true; apart = true; refresh() } }; SystemClock.sleep(4000); rest(); close("3a-apart-with-lines")
       }
       if (name == "33-lines") { ui { stage!!.run { lines = false; measure = "cm"; refresh() } }; rest(); close("33-lines-off-measured") }

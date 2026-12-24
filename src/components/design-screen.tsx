@@ -11,7 +11,7 @@ import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
 import { keepPhoto, shareCode, shareDesign, sharePicture } from '@/lib/share';
 import { BUSY, C } from '@/lib/theme';
-import { Drakey3DView, roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
+import { canDraw, roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
 
 import { useExplore } from './explore';
 import { GlassButton } from './glass';
@@ -57,7 +57,7 @@ export default function DesignScreen() {
   const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
   useEffect(() => { if (sold) router.dismissTo({ pathname: '/model/[slug]', params: { slug: sold } }); }, [sold, router]);
   // an Android phone that can't draw it shows the design's page on the website, which has its own comments
-  const [own, setOwn] = useState(!!Drakey3DView), fail = ios ? undefined : () => setOwn(false);
+  const [own, setOwn] = useState(canDraw), fail = ios ? undefined : () => setOwn(false);
   if (example && !own) return <SiteDesign item={example} design={EXAMPLE} example={starter} />;
   if (state === 'ready' && item?.design && !own) return <SiteDesign key={key} item={item} design={item.design} />;
   if (example) return <Design item={example} design={EXAMPLE} fresh={0} example onFail={fail} />;

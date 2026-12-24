@@ -60,6 +60,10 @@ const found = requireOptionalNativeModule<{
 /** The phone's own 3D: Apple's on iPhone and iPad (ios/StageView.swift), Google's Filament on Android (android/.../StageView.kt).
  *  Null on an Android phone that can't draw it, or that fell over the last time it tried: that shows the website's instead (stage.android.tsx). */
 export const Drakey3DView: ComponentType<Props> | null = found && (ios || found.works?.()) ? requireNativeView<Props>('Drakey3D') : null;
+let draws = !!Drakey3DView;
+/** Whether it does draw it. Android: false for as long as the app's open, once a page has been let down (cannotDraw). */
+export const canDraw = () => draws;
+export const cannotDraw = () => { draws = false; };
 export const roomSupported = (Drakey3DView && found?.roomSupported()) ?? false;
 /** Being printed, line by line: not on Android yet. */
 export const canPrint = ios && !!Drakey3DView;

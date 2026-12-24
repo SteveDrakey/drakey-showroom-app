@@ -1118,11 +1118,11 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   private val dots = LinkedHashMap<String, Dot>()
   /** the face they tapped, lit up while they write about it; and which tap that was */
-  private var lit: Skin? = null
+  private var lit: Film? = null
   private var taps = 0
   private var changeShown: String? = null
   private var changeJob: Future<*>? = null
-  private var changed: List<Skin> = emptyList()
+  private var changed: List<Film> = emptyList()
   /** just clear of the model, or the two flicker */
   private val clearOf get() = loaded[0].size.y * 0.0008f
   /** everything laid over the first model, which goes where it goes */
@@ -1157,7 +1157,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       buzz(true)
       onPick(spot)
       unlight()
-      if (face != null) lit = Skin(studio, scene!!, face, null, box(told), "#ff9d1a", 0.6f).also { it.put(l.place()) }
+      if (face != null) lit = Film(studio, scene!!, face, null, box(told), "#ff9d1a", 0.6f).also { it.put(l.place()) }
       wake()
     }
   }
@@ -1228,7 +1228,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val l = loaded[0]
     changeJob = studio.change(url, l.slug, clearOf) { all ->
       if (closed || l !in loaded || url != changeShown) { all.forEach { it?.first?.let(Native::free) }; return@change }
-      changed = all.zip(listOf("#ff9d1a" to 0.65f, "#e0303a" to 0.3f)).mapNotNull { (a, look) -> a?.let { (skin, told) -> Skin(studio, scene!!, skin, null, box(told), look.first, look.second).also { it.put(l.place()) } } }
+      changed = all.zip(listOf("#ff9d1a" to 0.65f, "#e0303a" to 0.3f)).mapNotNull { (a, look) -> a?.let { (film, told) -> Film(studio, scene!!, film, null, box(told), look.first, look.second).also { it.put(l.place()) } } }
       if (changed.isNotEmpty()) find(l, all.filterNotNull().firstOrNull { way(it.second) != V3.ZERO }?.second?.let(::way) ?: V3.ZERO)
       wake()
     }
@@ -1250,7 +1250,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private var apartAt = 0f
   private var apartTo = 0f
   /** the edges, and the piece each lot belongs to */
-  private var strips: List<Pair<Piece, Skin>> = emptyList()
+  private var strips: List<Pair<Piece, Film>> = emptyList()
   private var linesShown = false
   private var linesTurn = 0
 
@@ -1284,7 +1284,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
         studio.leave(l.built)
         val (points, corners) = r.getOrNull() ?: return@work
         if (closed || mine != linesTurn || l !in loaded) { Native.free(points); Native.free(corners); return@work }
-        strips = strips + (p to Skin(studio, scene!!, points, corners, p.shape.box, "#1f3373", 1f))
+        strips = strips + (p to Film(studio, scene!!, points, corners, p.shape.box, "#1f3373", 1f))
         spread(studio)
         fadeLines()
         wake()
@@ -1423,8 +1423,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
         val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         b.copyPixelsFromBuffer(pixels)
         b.setHasAlpha(false)
-        // graphics chips count from the bottom up
-        done(android.graphics.Bitmap.createBitmap(b, 0, 0, w, h, android.graphics.Matrix().apply { setScale(1f, -1f) }, false))
+        done(b)
       })
       s.renderer.endFrame()
       s.engine.destroySwapChain(sheet)

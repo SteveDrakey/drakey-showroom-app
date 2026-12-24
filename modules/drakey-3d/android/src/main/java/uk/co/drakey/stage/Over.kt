@@ -7,12 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.View
-import android.widget.TextView
 import com.google.android.filament.IndexBuffer
 import com.google.android.filament.Scene
 import com.google.android.filament.VertexBuffer
@@ -23,8 +18,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** A see-through colour laid over the model: triangles just clear of it (Native.kt). The two pieces of memory are its own from here on. */
-internal class Skin(private val studio: Studio, private val scene: Scene, points: ByteBuffer, corners: ByteBuffer?, val box: Box3, private val hex: String, clear: Float) {
-  private val stuff = studio.material("skin").createInstance()
+internal class Film(private val studio: Studio, private val scene: Scene, points: ByteBuffer, corners: ByteBuffer?, val box: Box3, private val hex: String, clear: Float) {
+  private val stuff = studio.material("film").createInstance()
   private val n = points.capacity() / 12
   private val verts = VertexBuffer.Builder().vertexCount(n).bufferCount(1).attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12).build(studio.engine)
   private val index = IndexBuffer.Builder().indexCount(corners?.let { it.capacity() / 4 } ?: n).bufferType(IndexBuffer.Builder.IndexType.UINT).build(studio.engine)
@@ -55,32 +50,35 @@ internal class Skin(private val studio: Studio, private val scene: Scene, points
   }
 }
 
-/** A numbered disc on the picture, where a comment is. */
-@SuppressLint("ViewConstructor", "AppCompatCustomView")
-internal class Dot(context: Context, val id: String, tapped: () -> Unit) : TextView(context) {
+/** A numbered disc on the picture, where a comment is: 30 across, with room round it for a finger. */
+@SuppressLint("ViewConstructor")
+internal class Dot(context: Context, val id: String, tapped: () -> Unit) : View(context) {
   private val dp = resources.displayMetrics.density
-  private val disc = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke((2 * dp).toInt(), Color.WHITE) }
-  private var colour = 0
-  private val fresh = id == "new"
+  private val fresh = id == "new"   // where they just tapped: black shows on every colour we print
+  private var pin = StagePin()
+  private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { setShadowLayer(3 * dp, 0f, dp, Color.argb(89, 0, 0, 0)) }
+  private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (fresh) Color.WHITE else Color.BLACK; textSize = 14 * dp; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
 
-  init {
-    // 30 across, with room round it for a finger
-    background = InsetDrawable(disc, (7 * dp).toInt())
-    elevation = 3 * dp
-    gravity = Gravity.CENTER
-    includeFontPadding = false
-    setPadding(0, 0, 0, 0)
-    setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-    typeface = Typeface.DEFAULT_BOLD
-    setTextColor(if (fresh) Color.WHITE else Color.BLACK)   // where they just tapped: black shows on every colour we print
-    if (fresh) { isClickable = false; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO } else setOnClickListener { tapped() }
-  }
+  init { if (fresh) importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO else setOnClickListener { tapped() } }
 
   fun say(p: StagePin) {
-    if (text.toString() != p.label) text = p.label
-    val c = Color.parseColor(if (p.closed) "#8e8e93" else if (fresh) "#000000" else "#f0b63f")
-    if (c != colour) { colour = c; disc.setColor(c) }
+    if (p == pin) return
+    pin = p
     if (!fresh) contentDescription = if (p.closed) "Comment, dealt with" else "Comment ${p.label}"
+    invalidate()
+  }
+  override fun getAccessibilityClassName(): CharSequence = "android.widget.Button"
+  override fun onDraw(canvas: Canvas) {
+    val x = width / 2f
+    val y = height / 2f
+    disc.color = Color.WHITE
+    canvas.drawCircle(x, y, 15 * dp, disc)
+    words.color.let { ink ->
+      words.color = Color.parseColor(if (pin.closed) "#8e8e93" else if (fresh) "#000000" else "#f0b63f")
+      canvas.drawCircle(x, y, 13 * dp, words)
+      words.color = ink
+    }
+    canvas.drawText(pin.label, x, y - (words.ascent() + words.descent()) / 2, words)
   }
 }
 

@@ -1,5 +1,5 @@
 material {
-    name : skin,
+    name : film,
     shadingModel : unlit,
     blending : transparent,
     parameters : [

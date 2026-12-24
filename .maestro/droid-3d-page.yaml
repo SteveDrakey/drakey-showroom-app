@@ -1,0 +1,61 @@
+# Android's own 3D on a model's page: turned, up the tower, the views, the lights, the panel put away, and a picture of it shared and saved. Then the closer looks.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- openLink: "drakeyshowroom://model/burj-khalifa"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 01-model } }
+- swipe: { start: "30%, 30%", end: "60%, 30%", duration: 600 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 02-turned } }
+- tapOn: "Views"
+- runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 03-views } }
+- tapOn: "Top, Close Up"
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 04-top } }
+- tapOn: "Views"
+- tapOn: "Whole Model"
+- tapOn: "Turn room lights off"
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 05-dark } }
+- tapOn: "Turn room lights on"
+- tapOn: "Share"
+- runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 06-share } }
+- tapOn: "Share This Picture"
+- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 07-sharing } }
+- pressKey: Back
+- tapOn: "Share"
+- tapOn: "Save This Picture"
+- runFlow: { file: wait.yaml, env: { FOR: 3500, PIC: 08-saved } }
+- tapOn: "Options"
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 09-panel-away } }
+- swipe: { start: "94%, 50%", end: "94%, 30%", duration: 900 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 10-up-the-tower } }
+- tapOn: "Options"
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 11-panel-back } }
+- openLink: "drakeyshowroom://model/chrysler-building"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- tapOn: { text: "Explore", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 20-explore } }
+- tapOn: "Measure"
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 21-measure } }
+- tapOn: "Edges"
+- runFlow: { file: wait.yaml, env: { FOR: 7000, PIC: 22-edges } }
+- tapOn: "Views"
+- tapOn: "Top, Close Up"
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 23-edges-close } }
+- tapOn: "Measure"
+- tapOn: "Edges"
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 24-neither } }
+- tapOn: { text: "Drawings", index: 0 }
+- runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 25-drawings } }
+- tapOn: "Share, print or save it"
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 26-drawings-shared } }
+- pressKey: Back
+- tapOn: "Close"
+- openLink: "drakeyshowroom://model/st-peters-square"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- tapOn: { text: "Explore", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 30-a-kit } }
+- tapOn: "Take Apart"
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 31-apart } }
+- tapOn: "Take Apart"
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 32-together } }

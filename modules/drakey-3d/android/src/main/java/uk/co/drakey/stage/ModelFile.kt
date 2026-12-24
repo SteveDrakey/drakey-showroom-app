@@ -90,7 +90,7 @@ internal class ModelLoader(private val app: Context) {
     return plain
   }
 
-  /** What a change added and what it took away, as skins `out` clear of the model, each with its box and the way it faces (Native.change). */
+  /** What a change added and what it took away, as films `out` clear of the model, each with its box and the way it faces (Native.change). */
   fun change(url: String, slug: String, out: Float): List<Pair<ByteBuffer, FloatArray>?> {
     val plain = unlock(fetch(url), url)
     return (0..1).map { which -> val told = FloatArray(10); Native.change(plain, key(slug), which, out, told)?.let { it to told } }

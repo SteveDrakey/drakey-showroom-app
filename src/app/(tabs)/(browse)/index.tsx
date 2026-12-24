@@ -9,7 +9,7 @@ import { anyFive } from '@/lib/choice';
 import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
 import { tally } from '@/lib/search';
-import { C } from '@/lib/theme';
+import { C, PULL } from '@/lib/theme';
 import { tallest } from '@/lib/towers';
 
 /** Christmas comes first from mid November, while there's time to post it, and goes with the decorations. */
@@ -38,7 +38,7 @@ export default function Browse() {
         <Stack.Toolbar.Button icon={bar('info')} accessibilityLabel="About the shop" onPress={() => router.push('/about')} />
       </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.bg }} contentContainerStyle={styles.page}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }} />}>
+        refreshControl={<RefreshControl {...PULL} refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }} />}>
         {shelves.map((s, i) => (
           <Fragment key={s.of}>
             <Shelf title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} items={s.items} big={!i} onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />

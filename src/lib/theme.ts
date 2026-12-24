@@ -3,6 +3,10 @@ import { DynamicColorIOS, Platform, type ColorValue } from 'react-native';
 
 type Palette = Record<'bg' | 'grouped' | 'card' | 'line' | 'text' | 'dim' | 'faint' | 'tint' | 'fill' | 'onFill' | 'soft' | 'heart', ColorValue>;
 
+/** Spinners, and pulling down to refresh. iPhone has its own grey; Android's own is the wrong colour for the shop. */
+export const BUSY = Platform.OS === 'ios' ? {} : { color: '#e8b04b' };
+export const PULL = Platform.OS === 'ios' ? {} : { colors: ['#e8b04b'], progressBackgroundColor: '#26282c' };
+
 /** iPhone and iPad use the system's colours, so light, dark and Increase Contrast all work. Android keeps the shop's dark look. */
 export const C: Palette = Platform.OS === 'ios'
   ? {

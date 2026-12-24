@@ -10,7 +10,7 @@ import { ratioOf, useChoice } from '@/lib/choice';
 import { answers, designAt, inShop, isCode, remember, TRY, useComments, useOpenDesign, type Comment } from '@/lib/designs';
 import { usePrefs } from '@/lib/prefs';
 import { shareCode, shareDesign, sharePicture } from '@/lib/share';
-import { C } from '@/lib/theme';
+import { BUSY, C } from '@/lib/theme';
 import { Drakey3DView, roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
 
 import { useExplore } from './explore';
@@ -65,7 +65,7 @@ export default function DesignScreen() {
       <Stack.Screen options={{ title: 'Your Design' }} />
       {state === 'gone' && !sold ? <Empty symbol={{ ios: 'link', android: 'link_off' }} title="Design Not Found" text={why ?? 'We don’t have a design at this link any more. Check it against our message, or ask us for a new one.'}
         action="Go to My Designs" onAction={() => router.dismissTo({ pathname: '/saved', params: { show: 'designs' } })} />
-        : state === 'offline' ? <Offline onRetry={load} /> : <ActivityIndicator size="large" style={{ flex: 1 }} />}
+        : state === 'offline' ? <Offline onRetry={load} /> : <ActivityIndicator {...BUSY} size="large" style={{ flex: 1 }} />}
     </View>
   );
 }
@@ -186,7 +186,7 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
                 <Word label="Comment on All of It" onPress={say('all')} />
                 <Word label="I’m Happy With It" onPress={say('happy')} />
               </View>
-              {all === null ? failed ? <Word label="The comments didn’t load. Try Again" onPress={() => void reload()} /> : <ActivityIndicator /> : !shown.length ? <Txt dim style={{ textAlign: 'center' }}>{closed ? 'Every comment has been dealt with.' : 'No comments yet. Something not right? Tap Comment on a Spot, then tap the model.'}</Txt> : null}
+              {all === null ? failed ? <Word label="The comments didn’t load. Try Again" onPress={() => void reload()} /> : <ActivityIndicator {...BUSY} /> : !shown.length ? <Txt dim style={{ textAlign: 'center' }}>{closed ? 'Every comment has been dealt with.' : 'No comments yet. Something not right? Tap Comment on a Spot, then tap the model.'}</Txt> : null}
               {shown.map(({ c, n, thread, done, no }) => {
                 const on = reading === c.id, ours = design.replies[c.id];
                 return (
@@ -301,7 +301,7 @@ function Form({ closing, writing, name, start, example, onClose, onPost }: { clo
         <View style={styles.bar}>
           <Word label="Cancel" onPress={close} />
           <Txt type="headline" accessibilityRole="header">{'answer' in writing ? 'Reply' : 'edit' in writing ? 'Edit Your Comment' : about === 'happy' ? 'Happy With It' : about ? 'Comment on All of It' : 'Comment on This Spot'}</Txt>
-          {busy ? <ActivityIndicator /> : <View style={!text.trim() && { opacity: 0.4 }} pointerEvents={text.trim() ? 'auto' : 'none'}><Word label={'edit' in writing ? 'Save' : 'Post'} onPress={post} /></View>}
+          {busy ? <ActivityIndicator {...BUSY} /> : <View style={!text.trim() && { opacity: 0.4 }} pointerEvents={text.trim() ? 'auto' : 'none'}><Word label={'edit' in writing ? 'Save' : 'Post'} onPress={post} /></View>}
         </View>
         {'answer' in writing && <Txt type="subheadline" dim numberOfLines={3}>{writing.answer.text}</Txt>}
         <TextInput autoFocus multiline maxLength={2000} value={text} onChangeText={setText} accessibilityLabel="Your comment" placeholder={'answer' in writing ? 'Write a reply' : about ? 'What do you think of it so far?' : 'What should change here? For example: this window should be taller.'}

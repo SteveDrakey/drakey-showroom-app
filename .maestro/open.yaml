@@ -8,4 +8,4 @@ appId: uk.co.drakey.showroom
     while: { notVisible: "${SEE}" }
     commands:
       - tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "${SEE}", timeout: 30000 }
+- extendedWaitUntil: { visible: "${SEE}", timeout: 180000 }   # some of GitHub's Macs take a minute or more to read a page with 3D on it

@@ -8,7 +8,7 @@ appId: uk.co.drakey.showroom
 - scrollUntilVisible: { element: "How It.s Cut", direction: RIGHT, timeout: 9000, optional: true }
 - takeScreenshot: ${LOOK}-c1-explore
 - tapOn: "How It.s Cut"
-- extendedWaitUntil: { visible: "Where We Cut", timeout: 9000, optional: true }
+- extendedWaitUntil: { visible: "Burj Khalifa", timeout: 60000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
 - takeScreenshot: ${LOOK}-c2-burj
 - tapOn: "1:600"
@@ -22,7 +22,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
 - takeScreenshot: ${LOOK}-c5-end
 - tapOn: "Close"
-- assertVisible: "Buy on Etsy"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 90000 }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/chrysler-building", SEE: "We haven.t drawn.*" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
 - takeScreenshot: ${LOOK}-c6-example

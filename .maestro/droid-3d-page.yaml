@@ -45,6 +45,20 @@ appId: uk.co.drakey.showroom
 - tapOn: "Measure"
 - tapOn: "Edges"
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 24-neither } }
+# being printed, line by line
+- tapOn: "Watch It Print"
+- extendedWaitUntil: { visible: "Pause", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 40-prints } }
+- tapOn: "Line by Line"
+- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 41-line-by-line } }
+- tapOn: "Pause"
+- extendedWaitUntil: { visible: "Play", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 42-stopped-there } }
+- tapOn: "Whole Print"
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 43-the-whole-of-it } }
+- tapOn: "Stop watching it print"
+- extendedWaitUntil: { notVisible: "Play", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 44-put-away } }
 - tapOn: { text: "Drawings", index: 0 }
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 25-drawings } }
 - tapOn: "Share, print or save it"

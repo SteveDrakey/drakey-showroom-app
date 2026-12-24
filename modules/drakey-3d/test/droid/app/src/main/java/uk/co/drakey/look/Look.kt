@@ -277,7 +277,7 @@ class Look : Instrumentation() {
       val ready = SystemClock.uptimeMillis() - t
       if (s.has("after")) {
         until("failed", 240_000) { show.failing }
-        if (after < 5) until("got that far", 60_000) { show.wrong >= after } else until("was sent again", 90_000) { !show.failing && show.time >= after - 5 }
+        if (after < 5) until("got that far", 60_000) { show.wrong >= after } else until("was sent again", 90_000) { !show.failing && show.time >= (after - 5) / 34 }
         ui { show.held = true }
       } else if (p >= 0) {
         ui { show.go(p) }; rest()

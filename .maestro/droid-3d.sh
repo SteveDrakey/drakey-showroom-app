@@ -4,6 +4,7 @@
 # the website's 3D, in the same place, and what each of them takes is written down
 app=uk.co.drakey.showroom
 adb install app.apk || exit 1
+[ "$2" = pixel_tablet ] && { adb shell wm size 1600x1000; adb shell wm density 200; sleep 5; }   # the same page, in fewer dots: Maestro can't take a picture of more than 4 MB
 bash .maestro/run.sh "droid-3d-$1-$2"; code=$?
 drawing() { adb shell dumpsys activity top | grep -oE "(Drakey3DView|WebView)[{][^}]*[}]" | sed "s/^/$1: /" | tee -a shots/views.txt; }
 memory() {   # the website's 3D is drawn by a second program, so that counts too

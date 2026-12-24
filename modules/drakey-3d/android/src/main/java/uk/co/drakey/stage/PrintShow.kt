@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.opengl.Matrix
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import com.google.android.filament.IndexBuffer
@@ -36,6 +37,8 @@ import kotlin.random.Random
 
 /** One moment of a print, worked out off the main thread (Native.print...): what's solid so far, and the lines of the layers on top of that. */
 private class Frame(val shell: List<Pair<Int, Array<ByteBuffer>?>>, val floor: Array<ByteBuffer>?, val lines: List<Pair<Int, Lines?>>) {
+  /** ms the processor spent on it, and not on anything else that was going on */
+  var took = 0L
   fun free() {
     shell.forEach { it.second?.forEach(Native::free) }
     floor?.forEach(Native::free)
@@ -152,7 +155,7 @@ internal class PrintShow(
   val wrong get() = since ?: 0f
   /** a test can stop it where it is, for a picture; and what's wanted has been worked out */
   var held = false
-  val settled get() = !busy && (at >= layers || shown.first == at.toInt() + 1)
+  val settled get() = !busy && (failing || at >= layers || shown.first == at.toInt() + 1)
   /** the model's own corners again, in the order they're finished: it's drawn only as far as it's been printed */
   private var order: List<IndexBuffer?> = emptyList()
 
@@ -598,8 +601,7 @@ internal class PrintShow(
     val want = (first..k).filter { it !in older }
     val under = low.y + (first - 1) * tall
     val (l, t, w) = Triple(low.y, tall, wide)
-    val began = System.nanoTime()
-    studio.work({ frame(under, want, l, t, w) }, { it.free() }) { r ->
+    studio.work({ val from = SystemClock.currentThreadTimeMillis(); frame(under, want, l, t, w).also { it.took = SystemClock.currentThreadTimeMillis() - from } }, { it.free() }) { r ->
       busy = false
       val f = r.getOrNull()
       if (stopped) { f?.free(); free(); return@work }
@@ -607,7 +609,7 @@ internal class PrintShow(
       if (f == null || t != tall) { f?.free(); if (f != null) ask(); return@work }   // another size since
       show(f, first, k)
       shown = k to deep
-      made = made.first + 1 to made.second + (System.nanoTime() - began) / 1e6f
+      made = made.first + 1 to made.second + f.took
       place()
       ask()
       onWake()

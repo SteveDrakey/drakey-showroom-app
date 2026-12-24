@@ -1,3 +1,4 @@
+import CoreVideo
 import RealityKit
 import UIKit
 
@@ -54,6 +55,21 @@ final class Page: UIViewController {
   }
 }
 
+/// As the camera gives them: on its side, brightness first and colour after.
+func room() -> CVPixelBuffer {
+  let w = 960, h = 720
+  var made: CVPixelBuffer?
+  CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &made)
+  let p = made!
+  CVPixelBufferLockBaseAddress(p, [])
+  let light = CVPixelBufferGetBaseAddressOfPlane(p, 0)!.assumingMemoryBound(to: UInt8.self), a = CVPixelBufferGetBytesPerRowOfPlane(p, 0)
+  let tint = CVPixelBufferGetBaseAddressOfPlane(p, 1)!.assumingMemoryBound(to: UInt8.self), b = CVPixelBufferGetBytesPerRowOfPlane(p, 1)
+  for y in 0..<h { for x in 0..<w { light[y * a + x] = UInt8(60 + 160 * x / w) } }
+  for y in 0..<h / 2 { for x in 0..<w / 2 { tint[y * b + x * 2] = y < h / 4 ? 170 : 110; tint[y * b + x * 2 + 1] = y < h / 4 ? 110 : 170 } }
+  CVPixelBufferUnlockBaseAddress(p, [])
+  return p
+}
+
 final class LookScene: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
   var pages: UINavigationController?
@@ -99,7 +115,14 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
             switch way {
             case "push": pages!.pushViewController(new, animated: true)
             case "pop": pages!.popViewController(animated: true)
-            case "camera":   // a simulator has none, but it's a second 3D view all the same
+            case "room":   // the camera's picture, drawn by us: grey, darkest at the top, bluer to the right and redder to the left
+              new.stage.camera = true
+              pages!.pushViewController(new, animated: true)
+              try await ready()
+              log += "  \(await new.stage.pretend(room()))\n"
+              let shared = await withCheckedContinuation { c in new.stage.picture { c.resume(returning: $0) } }
+              if let shared { try? FileManager.default.copyItem(at: shared, to: docs.appendingPathComponent("shared.jpg")) }
+            case "camera":   // a simulator has none, but the 3D view's handed over all the same
               new.stage.camera = true
               pages!.pushViewController(new, animated: true)
               try await ready()
@@ -109,7 +132,7 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
               pages!.pushViewController(UIViewController(), animated: true)
               try await Task.sleep(for: .seconds(2))
               var frames = 0
-              let count = StageView.views[false]!.scene.subscribe(to: SceneEvents.Update.self) { _ in frames += 1 }
+              let count = StageView.one!.scene.subscribe(to: SceneEvents.Update.self) { _ in frames += 1 }
               try await Task.sleep(for: .seconds(2))
               count.cancel()
               log += "  frames in 2 s with no 3D on the screen: \(frames)\n"

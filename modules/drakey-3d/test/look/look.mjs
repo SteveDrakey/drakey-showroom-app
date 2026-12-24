@@ -50,6 +50,8 @@ writeFileSync(process.argv[2], JSON.stringify([
   { name: '43-back', models: [], place: '', page: 'pop' },
   { name: '44-back-again', models: [], place: '', page: 'pop' },
   { name: '47-after-the-camera', models: [esb], place: 'living', page: 'camera' },
+  { name: '4a-our-own-camera-picture', models: [esb], place: 'living', page: 'room' },
+  { name: '4b-back-from-it', models: [], place: '', page: 'pop' },
   { name: '48-after-a-list', models: [], place: '', page: 'list' },
   { name: '49-changed-your-mind', models: [esb], place: 'living', page: 'cover' },
   // being printed (ONLY=5): how far up, and close in to see the lines

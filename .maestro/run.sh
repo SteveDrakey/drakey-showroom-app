@@ -26,7 +26,7 @@ if [ "$look" = droid-own-quick ]; then
   adb shell am force-stop uk.co.drakey.showroom
   adb shell am start -W -a android.intent.action.VIEW -d drakeyshowroom://concept/example uk.co.drakey.showroom > /dev/null; sleep 90
   adb shell log -t ReactNativeJS "a finger"
-  finger 270 912 1; finger 540 1440 2
+  finger 270 912 1; finger 540 1200 2   # above the comment that's already there
   did=$(adb logcat -d | sed -n '/ReactNativeJS.*a finger/,$p' | grep '"touch"' | sed 's/.*ReactNativeJS: //'); echo "The finger's taps:
 $did" | tee -a "$look.txt"
   if ! echo "$did" | grep -q '"click".*cgo' || ! echo "$did" | grep -q '"focus".*TEXTAREA' || [ "$(echo "$did" | grep -c pointerdown)" != 2 ]; then echo "A finger's tap was lost" | tee -a "$look.txt"; code=1; fi

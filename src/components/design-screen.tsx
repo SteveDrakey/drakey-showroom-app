@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SITE, useCatalog, type Change, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
-import { answers, designAt, inShop, isCode, remember, useComments, useOpenDesign, type Comment } from '@/lib/designs';
+import { answers, designAt, inShop, isCode, remember, TRY, useComments, useOpenDesign, type Comment } from '@/lib/designs';
 import { usePrefs } from '@/lib/prefs';
 import { shareCode, shareDesign, sharePicture } from '@/lib/share';
 import { C } from '@/lib/theme';
@@ -34,7 +34,10 @@ export default function DesignScreen() {
   const open = useOpenDesign();
   const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'offline'>('loading');
   const [fresh, setFresh] = useState(0);
+  // no code: a building from the shop, set out as a design
+  const shop = bySlug.get(TRY.slug), example = useMemo(() => (at === TRY.key && shop ? { ...shop, variants: null, design: EXAMPLE } : null), [at, shop]);
   const load = useCallback(() => {
+    if (at === TRY.key) return setState('gone');   // never seen, unless that building leaves the shop
     setState('loading');
     if (isCode(key)) return void designAt(key).then(got => {
       if (got.key) return setKnown({ at, key: got.key });
@@ -51,6 +54,7 @@ export default function DesignScreen() {
 
   const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
   useEffect(() => { if (sold) router.dismissTo({ pathname: '/model/[slug]', params: { slug: sold } }); }, [sold, router]);
+  if (example) return <Design item={example} design={EXAMPLE} fresh={0} example />;
   if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -62,19 +66,20 @@ export default function DesignScreen() {
   );
 }
 
+const EXAMPLE: NonNullable<Item['design']> = { subtitle: 'An example, to show how a private design works', inShop: null, history: [], done: [], replies: {} };
 const FEW = 10;
 const day = (iso: string) => new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T12:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 /** about: said about all of it, or that they're happy with it. The site wants a spot for every comment, so those go on the top. */
 type Writing = { spot: Spot; about?: 'all' | 'happy' } | { answer: Comment } | { edit: Comment };
 
-function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item['design']>; fresh: number }) {
+function Design({ item, design, fresh, example }: { item: Item; design: NonNullable<Item['design']>; fresh: number; example?: boolean }) {
   const router = useRouter();
   const { pick } = useLocalSearchParams<{ pick?: string }>();
   const { bySlug } = useCatalog();
   const { picks } = usePrefs();
   const { size, colour, sizeLabel } = useChoice(item);
   const open = useOpenDesign();
-  const { all, failed, mine, name, post, edit, remove, reload } = useComments(item.slug);
+  const { all: wrote, failed, mine, name, post, edit, remove, reload } = useComments(example ? TRY.key : item.slug);
   const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
   const view = useRef<StageRef>(null);
   const [tab, setTab] = useState(fresh && design.history.length ? 1 : 0);
@@ -87,13 +92,17 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
   const [showing, setShowing] = useState<number | null>(null);
   const [closedToo, setClosedToo] = useState(false);
   const [older, setOlder] = useState(false);
+  // the example has a comment on it already, put on the top once the model's up
+  const [top, setTop] = useState<Spot | null>(null);
+  const all = useMemo(() => (top && wrote ? [...starter(top), ...wrote] : wrote), [top, wrote]);
 
   // back from another app: we may have changed it, or answered
   useEffect(() => {
+    if (example) return;
     const sub = AppState.addEventListener('change', s => { if (s === 'active') { void open(item.slug).catch(() => {}); void reload().catch(() => {}); } });
     return () => sub.remove();
-  }, [open, reload, item.slug]);
-  useEffect(() => { if (all) void remember({ key: item.slug, said: answers(all, design), seen: design.history.length, file: item.model.file }); }, [all, design, item]);
+  }, [open, reload, item.slug, example]);
+  useEffect(() => { if (all && !example) void remember({ key: item.slug, said: answers(all, design), seen: design.history.length, file: item.model.file }); }, [all, design, item, example]);
   // "Comment" in their own room comes back here to tap the spot
   useEffect(() => {
     if (!pick) return;
@@ -120,7 +129,7 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
     setReading(reading === id ? null : id);
     if (c && reading !== id) void view.current?.show(c.point, c.normal);
   };
-  const ask = (id: string) => Alert.alert('Delete this comment?', 'It goes for everyone with the link.', [
+  const ask = (id: string) => Alert.alert('Delete this comment?', example ? 'It’s only on this phone.' : 'It goes for everyone with the link.', [
     { text: 'Keep', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: () => void remove(id).catch((e: Error) => Alert.alert('Not Deleted', e.message)) },
   ]);
@@ -135,13 +144,13 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
           <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction icon="link" onPress={() => shareDesign(item.slug)}>Share the Private Link</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction icon="number" onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>
+          {!example && <Stack.Toolbar.MenuAction icon="link" onPress={() => shareDesign(item.slug)}>Share the Private Link</Stack.Toolbar.MenuAction>}
+          {!example && <Stack.Toolbar.MenuAction icon="number" onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>}
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Split stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides show={picking ? undefined : show} pins={pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
-          onPick={setSpot}>
+          onPick={setSpot} onReady={example ? () => void view.current?.top().then(setTop).catch(() => {}) : undefined}>
           {!(show.prints && !picking) && <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
@@ -199,7 +208,7 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
           {tab === 1 && (design.history.length ? design.history.slice(0, older ? undefined : Math.max(FEW, fresh)).map((h, i) => (
             <Changed key={i} change={h} isNew={i < fresh} on={showing === i} numbers={(h.answers ?? []).flatMap(id => list.find(x => x.c.id === id)?.n ?? [])}
               onPress={h.mesh ? () => { setShowing(showing === i ? null : i); } : undefined} />
-          )) : <Txt dim style={{ textAlign: 'center' }}>No changes listed yet.</Txt>)}
+          )) : <Txt dim style={{ textAlign: 'center' }}>{example ? 'When we change your design, it’s listed here. Tap a change to light it up on the model.' : 'No changes listed yet.'}</Txt>)}
           {tab === 1 && !older && design.history.length > Math.max(FEW, fresh) && <Word label={`Show All ${design.history.length} Changes`} onPress={() => setOlder(true)} />}
 
           {tab === 2 && <Choices item={item} onVersion={key => router.setParams({ key })} explore={tiles} />}
@@ -208,7 +217,7 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
           </>
         )}
       </Split>
-      <Write writing={writing} name={name} start={writing && 'edit' in writing ? writing.edit.text : writing && 'spot' in writing && writing.about === 'happy' ? `Happy with this one: ${[size && sizeLabel(size), colour].filter(Boolean).join(', ') || 'as shown'}.` : ''} onClose={() => { setWriting(null); stop(); }}
+      <Write writing={writing} name={name} example={example} start={writing && 'edit' in writing ? writing.edit.text : writing && 'spot' in writing && writing.about === 'happy' ? `Happy with this one: ${[size && sizeLabel(size), colour].filter(Boolean).join(', ') || 'as shown'}.` : ''} onClose={() => { setWriting(null); stop(); }}
         onPost={async (text, by) => {
           if (!writing) return;
           if ('edit' in writing) await edit(writing.edit.id, text);
@@ -219,6 +228,15 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
     </>
   );
 }
+
+/** What's on the example to start with. */
+const starter = ({ point, normal }: Spot): Comment[] => {
+  const created = new Date().toISOString();
+  return [
+    { id: 'example', created, name: 'Example', text: 'This is a comment. It’s pinned to the very top, and yours go wherever you tap.', point, normal },
+    { id: 'example-answer', created, parent: 'example', shop: true, text: 'Our answers go here. We read every comment on a design we’re making for you.', point, normal },
+  ];
+};
 
 function Word({ label, bad, onPress }: { label: string; bad?: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress} style={({ pressed }) => [{ minHeight: 36, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Txt type="subheadline" bold style={{ color: bad ? '#e5484d' : C.tint }}>{label}</Txt></Pressable>;
@@ -251,16 +269,16 @@ function Pic({ src }: { src: string }) {
   return <Image accessible accessibilityLabel="Before and after" source={SITE + src} style={{ width: '100%', aspectRatio: shape, borderRadius: 12, backgroundColor: C.soft }} contentFit="contain" onLoad={e => setShape(e.source.width / Math.max(e.source.height, 1))} />;
 }
 
-function Write({ writing, name, start, onClose, onPost }: { writing: Writing | null; name: string; start: string; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {
+function Write({ writing, name, start, example, onClose, onPost }: { writing: Writing | null; name: string; start: string; example?: boolean; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {
   const closing = useRef(onClose);   // swiping it down asks too, once something's been written
   return (
     <Modal visible={!!writing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => closing.current()}>
-      {writing && <SafeAreaProvider><Form closing={closing} writing={writing} name={name} start={start} onClose={onClose} onPost={onPost} /></SafeAreaProvider>}
+      {writing && <SafeAreaProvider><Form closing={closing} writing={writing} name={name} start={start} example={example} onClose={onClose} onPost={onPost} /></SafeAreaProvider>}
     </Modal>
   );
 }
 
-function Form({ closing, writing, name, start, onClose, onPost }: { closing: RefObject<() => void>; writing: Writing; name: string; start: string; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {
+function Form({ closing, writing, name, start, example, onClose, onPost }: { closing: RefObject<() => void>; writing: Writing; name: string; start: string; example?: boolean; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {
   const [text, setText] = useState(start);
   const [by, setBy] = useState(name);
   const [busy, setBusy] = useState(false);
@@ -285,7 +303,7 @@ function Form({ closing, writing, name, start, onClose, onPost }: { closing: Ref
         <TextInput autoFocus multiline maxLength={2000} value={text} onChangeText={setText} accessibilityLabel="Your comment" placeholder={'answer' in writing ? 'Write a reply' : about ? 'What do you think of it so far?' : 'What should change here? For example: this window should be taller.'}
           placeholderTextColor={C.dim} style={[styles.input, { minHeight: 140, textAlignVertical: 'top' }]} />
         {!('edit' in writing) && <TextInput value={by} onChangeText={setBy} maxLength={80} textContentType="name" autoComplete="name" accessibilityLabel="Your name, optional" placeholder="Your name (optional)" placeholderTextColor={C.dim} style={styles.input} />}
-        <Txt type="footnote" dim>{`${about === 'happy' ? 'This doesn’t place an order: you order and pay on Etsy. ' : ''}Everyone with this private link can see it.`}</Txt>
+        <Txt type="footnote" dim>{`${about === 'happy' ? 'This doesn’t place an order: you order and pay on Etsy. ' : ''}${example ? 'This is an example, so it stays on your phone.' : 'Everyone with this private link can see it.'}`}</Txt>
         {!!error && <Txt type="subheadline" accessibilityLiveRegion="assertive" style={{ color: '#e5484d' }}>{error}</Txt>}
       </KeyboardAvoidingView>
     </SafeAreaView>

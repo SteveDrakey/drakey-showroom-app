@@ -15,6 +15,9 @@ type Raw = {
 };
 
 const LIST = 'designs';
+/** For someone with no code or link: a building from the shop, set out as a design, to see how it works. Nothing written on it leaves the phone. */
+export const TRY = { key: 'example', slug: 'empire-state-building' };
+const TRIED = 'example-comments';
 // a private link's last part: the design's name, then ten letters and numbers nobody could guess
 export const keyIn = (text: string) => /(?:^|concept\/|\s)([a-z0-9-]{3,80}-[0-9a-f]{10})(?![\w-])/.exec(text.trim())?.[1] ?? null;
 
@@ -126,13 +129,13 @@ export function useComments(key: string) {
   const [mine, setMine] = useState<Record<string, string>>({});
   const [name, setName] = useState('');
   const [failed, setFailed] = useState(false);
-  const store = `comment-keys:${key}`;
+  const store = `comment-keys:${key}`, here = key === TRY.key;
 
   const reload = useCallback(async () => {
-    const now = await comments(key).catch(() => null);
+    const now = here ? JSON.parse(await AsyncStorage.getItem(TRIED) ?? '[]') as Comment[] : await comments(key).catch(() => null);
     if (now) setAll(now);
     setFailed(!now);
-  }, [key]);
+  }, [key, here]);
   useEffect(() => {
     void reload().catch(() => {});
     AsyncStorage.getItem(store).then(s => { if (s) setMine(JSON.parse(s)); }).catch(() => {});
@@ -147,25 +150,36 @@ export function useComments(key: string) {
     return out;
   };
   const keep = (next: Record<string, string>) => { setMine(next); void AsyncStorage.setItem(store, JSON.stringify(next)); };
+  const keepHere = (next: Comment[]) => { setAll(next); void AsyncStorage.setItem(TRIED, JSON.stringify(next)); };
 
   /** on: where it is, or the comment it answers. model: the file it was looking at. */
   const post = async (text: string, by: string, on: { spot: Spot; model: string } | { parent: string }) => {
-    const { comment, secret } = await send('POST', {
-      text, name: by, ...('parent' in on ? on : { point: on.spot.point, normal: on.spot.normal, area: on.spot.area?.[0], view: { cam: on.spot.cam, target: on.spot.target }, model: on.model }),
-    });
-    if (comment && all) setAll([...all, comment]);
-    else void reload();
-    if (comment && secret) keep({ ...mine, [comment.id]: secret });
+    if (here) {
+      const id = String(Date.now());
+      keepHere([...(all ?? []), { id, created: new Date().toISOString(), text, name: by.trim() || undefined, ...('parent' in on ? { ...on, point: [], normal: [] } : { point: on.spot.point, normal: on.spot.normal }) }]);
+      keep({ ...mine, [id]: 'here' });
+    } else {
+      const { comment, secret } = await send('POST', {
+        text, name: by, ...('parent' in on ? on : { point: on.spot.point, normal: on.spot.normal, area: on.spot.area?.[0], view: { cam: on.spot.cam, target: on.spot.target }, model: on.model }),
+      });
+      if (comment && all) setAll([...all, comment]);
+      else void reload();
+      if (comment && secret) keep({ ...mine, [comment.id]: secret });
+    }
     setName(by.trim());
     void AsyncStorage.setItem('comment-name', by.trim());
   };
   const edit = async (id: string, text: string) => {
+    if (here) return keepHere((all ?? []).map(c => (c.id === id ? { ...c, text, edited: new Date().toISOString() } : c)));
     const { comment } = await send('PATCH', { id, text, token: mine[id] });
     if (comment) setAll(old => (old ?? []).map(c => (c.id === id ? comment : c)));
   };
   const remove = async (id: string) => {
-    await send('DELETE', { id, token: mine[id] });
-    setAll(old => (old ?? []).filter(c => c.id !== id));
+    if (here) keepHere((all ?? []).filter(c => c.id !== id && c.parent !== id));
+    else {
+      await send('DELETE', { id, token: mine[id] });
+      setAll(old => (old ?? []).filter(c => c.id !== id));
+    }
     const { [id]: _, ...rest } = mine;
     keep(rest);
   };

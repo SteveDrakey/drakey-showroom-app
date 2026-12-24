@@ -22,11 +22,14 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 30000, PIC: 3-shelf } }
 - pressKey: Back
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 4-collection } }
+- launchApp: { stopApp: true }   # the screens underneath have a light button too
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
 - openLink: "drakeyshowroom://model/world-trade-center"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
-- extendedWaitUntil: { visible: "a pause", timeout: 15000, optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 30000, optional: true }
 - tapOn: "Turn room lights off"
-- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 5-lit } }
+- extendedWaitUntil: { visible: "Turn room lights on", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 5-lit } }
 - openLink: "drakeyshowroom://list?by=all&of=All%20Models"
 - extendedWaitUntil: { visible: "Group and sort", timeout: 30000, optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 6-list } }

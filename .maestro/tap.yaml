@@ -1,0 +1,10 @@
+# Android: a tap on the website's 3D, by where it is. The log shows how many it took: one, on a phone that can keep up.
+appId: uk.co.drakey.showroom
+---
+- repeat:
+    times: 5
+    while: { notVisible: "${THEN}" }
+    commands:
+      - tapOn: { point: "${AT}" }
+      - extendedWaitUntil: { visible: "${THEN}", timeout: 15000, optional: true }
+- assertVisible: "${THEN}"

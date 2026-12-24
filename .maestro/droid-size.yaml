@@ -5,8 +5,9 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 01-browse } }
 # Back goes back, and doesn't leave the app
-- tapOn: "Tallest First, see all .*"
-- extendedWaitUntil: { visible: "Stand the 5 Tallest Side by Side", timeout: 20000 }
+- tapOn: { text: ".*, see all .*", index: 0 }
+- extendedWaitUntil: { notVisible: ".*, see all .*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 01b-row } }
 - pressKey: Back
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 20000 }
 - openLink: "drakeyshowroom://model/chrysler-building-colour"

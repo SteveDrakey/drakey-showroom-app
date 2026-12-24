@@ -11,11 +11,9 @@ appId: uk.co.drakey.showroom
 # the whole of leaving a comment: every step has to be there before the next one's tapped
 - extendedWaitUntil: { visible: "Just looking", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 03-example } }
-- tapOn: { point: "25%, 38%" }   # Leave a comment. The page has another button with the same words, out of sight
-- extendedWaitUntil: { visible: "Tap the part of the model.*", timeout: 60000 }
+- runFlow: { file: tap.yaml, env: { AT: "25%, 38%", THEN: "Tap the part of the model.*" } }   # Leave a comment. The page has another button with the same words, out of sight
 - takeScreenshot: ${LOOK}-03b-commenting
-- tapOn: { point: "50%, 60%" }
-- extendedWaitUntil: { visible: "Comment on this spot", timeout: 60000 }
+- runFlow: { file: tap.yaml, env: { AT: "50%, 60%", THEN: "Comment on this spot" } }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 04-spot } }
 - tapOn: { text: ".*What should change here.*", optional: true }
 - inputText: "Only a test"

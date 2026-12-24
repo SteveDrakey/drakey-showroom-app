@@ -395,7 +395,14 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       left?.let { fill(it, width, height) }
     }
   }
-  private fun arrived() { leaving++; left?.let(::removeView); left = null }
+  /** Android says there's a new picture while it's busy drawing, and a view can't be taken away in the middle of that: hidden now, gone a moment later. */
+  private fun arrived() {
+    leaving++
+    val v = left ?: return
+    left = null
+    v.visibility = GONE
+    post { removeView(v) }
+  }
   private fun fill(v: android.view.View, w: Int, h: Int) {
     v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
     v.layout(0, 0, w, h)

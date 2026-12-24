@@ -57,6 +57,7 @@ jobs:
           - { name: old-pinch, api: 34, gpu: swiftshader_indirect, args: "-e do pinch", core: 1 }
           - { name: old-turn, api: 34, gpu: swiftshader_indirect, args: "-e do turn" }
           - { name: old-pinch-no-shadows, api: 34, gpu: swiftshader_indirect, args: "-e do pinch -e without shadows" }
+          - { name: old-turn-no-shadows, api: 34, gpu: swiftshader_indirect, args: "-e do turn -e without shadows" }
           - { name: old-pinch-not-smooth, api: 34, gpu: swiftshader_indirect, args: "-e do pinch -e without smooth" }
     defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
     steps:

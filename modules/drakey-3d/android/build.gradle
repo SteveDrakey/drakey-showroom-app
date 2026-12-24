@@ -19,6 +19,6 @@ android {
 }
 
 dependencies {
-  implementation 'com.google.android.filament:filament-android:1.82.0'   // the materials in assets/drakey3d are made by its matc: change both together
+  implementation('com.google.android.filament:filament-android:1.82.0') { exclude group: 'org.jetbrains.kotlin' }   // it's Java, and asks for a newer Kotlin than React Native has. The materials in assets/drakey3d are made by its matc: change both together
   implementation 'androidx.core:core:1.16.0'
 }

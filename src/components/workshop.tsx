@@ -13,7 +13,7 @@ import { Txt } from './ui';
 export function useLive() {
   const { cameras, failed, reload } = useWorkshop();
   useFocusEffect(useCallback(() => {
-    void reload();
+    void reload(true);
     const timer = setInterval(() => { if (AppState.currentState === 'active') void reload(); }, 60_000);
     const back = AppState.addEventListener('change', s => { if (s === 'active') void reload(); });
     return () => { clearInterval(timer); back.remove(); };
@@ -35,6 +35,12 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
   const [wanted, setWanted] = useState(!!auto);
   const [playing, setPlaying] = useState(false);
   const [wide, setWide] = useState(1);
+  // a new layer's come in, and the film may now be every 4th picture instead of every 2nd: stay on the layer that's showing
+  const [had, setHad] = useState(frames);
+  if (had !== frames) {
+    setHad(frames);
+    setAt(at >= had.length - 1 ? frames.length - 1 + (at - had.length + 1) : Math.max(frames.findIndex(x => x.layer >= had[at].layer), 0));
+  }
   const n = Math.min(at, frames.length - 1), f = frames[n];
   const here = useIsFocused();   // a tab stays open behind the others: it waits there, and carries on
 
@@ -50,8 +56,8 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
     })();
     return () => { gone = true; };
   }, [frames, wanted]);
-  const loaded = ready >= frames.length;
   const [started, setStarted] = useState(false);
+  const loaded = started || ready >= frames.length;   // a layer that's added later doesn't put it back to loading
   useEffect(() => {
     if (!loaded || started || frames.length < 3) return;
     setStarted(true);
@@ -74,6 +80,7 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
         onAccessibilityAction={e => (e.nativeEvent.actionName === 'activate' ? press() : step(e.nativeEvent.actionName === 'increment' ? 6 : -6))}>
         <Image source={f.url} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
         {live && n === frames.length - 1 && <Now />}
+        {n < frames.length - 1 && <View style={[styles.live, styles.layer]}><Txt type="footnote" bold style={{ color: '#ffffff', fontVariant: ['tabular-nums'] }}>{layer(camera, f.layer)}</Txt></View>}
         <Pressable accessible={false} onPress={press} style={StyleSheet.absoluteFill}>
           {!playing && (loaded || !wanted) && <View style={styles.play}><SymbolView name={{ ios: 'play.fill', android: 'play_arrow' }} size={26} tintColor="#ffffff" /></View>}
         </Pressable>
@@ -83,7 +90,7 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
       </View>
       <View style={{ gap: 2 }}>
         <Txt type="headline">{name}</Txt>
-        <Txt type="subheadline" dim>{live ? `Printing now. ${layer(camera)}, ${ago(last.timestamp)}` : `Last picture: ${layer(camera).toLowerCase()}, ${ago(last.timestamp)}`}{n < frames.length - 1 ? ` · showing ${f.layer.toLocaleString()}` : ''}</Txt>
+        <Txt type="subheadline" dim>{live ? `Printing now. ${layer(camera)}, ${ago(last.timestamp)}` : `Last picture: ${layer(camera).toLowerCase()}, ${ago(last.timestamp)}`}</Txt>
       </View>
     </View>
   );
@@ -92,6 +99,7 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
 const styles = StyleSheet.create({
   picture: { width: '100%', aspectRatio: 14 / 9, borderRadius: 22, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#15171a' },
   live: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: 'rgba(0,0,0,.65)' },
+  layer: { left: undefined, right: 12 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff453a' },
   play: { position: 'absolute', alignSelf: 'center', top: '50%', marginTop: -30, width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,.55)' },
   track: { position: 'absolute', left: 16, right: 16, bottom: 0, height: 44, justifyContent: 'center' },

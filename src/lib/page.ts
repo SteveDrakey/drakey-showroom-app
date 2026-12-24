@@ -1,4 +1,5 @@
-// Android only: runs inside the website's 3D page, before the site's own script (site-stage.tsx, site-design.tsx).
+// Android only: runs inside the website's 3D page (stage.android.tsx, site-design.tsx). It's handed over as the page opens, which is nearly always before the
+// site's own script. When the app's just been started, the site can be quicker: each of these has to work then too.
 
 /** What the app wants to see. Everything's in the page's own address too, so it opens that way. */
 export type Want = {
@@ -46,7 +47,8 @@ const START = `
   addEventListener('pointerdown', () => { still = open; clearTimeout(down); down = setTimeout(wake, 700); }, { capture: true, passive: true });
   for (const t of ['pointerup', 'pointercancel', 'pointermove', 'touchmove', 'wheel', 'input', 'scroll', 'resize']) addEventListener(t, wake, { capture: true, passive: true });
   addEventListener('model-ready', () => { open = true; wake(); });
-  const rest = yes => { resting = yes; wake(); };${TOUCHES}`;
+  const rest = yes => { resting = yes; wake(); };
+  const loaded = () => { const l = document.querySelector('.stage .loading'); return !!document.querySelector('.stage') && !(l && l.textContent.startsWith('Loading')); };${TOUCHES}`;
 
 /** The 3D and nothing else. The app says what it wants with Drakey.want(...), and the page's own controls do it. */
 export const STAGE_SCRIPT = `(() => {${START}
@@ -98,6 +100,7 @@ export const STAGE_SCRIPT = `(() => {${START}
     // the box has changed shape: fit the model to it again, once it's stopped
     fit: () => { const b = $('.pb-options'); if (ready && b) { b.click(); b.click(); } },
   };
+  if (loaded()) dispatchEvent(new Event('model-ready'));   // it's been said already
 })(); true;`;
 
 const DESIGN_CSS = `
@@ -111,7 +114,8 @@ const DESIGN_CSS = `
 export const DESIGN_SCRIPT = `(() => {${START}
   css(${JSON.stringify(DESIGN_CSS)});
   window.Drakey = { rest };
-  addEventListener('model-ready', () => tell({ t: document.querySelector('.stage .loading') ? (navigator.onLine ? 'failed' : 'offline') : 'ready' }));
+  // (the example's own page of the shop can open first: that's not it yet)
+  addEventListener('model-ready', () => location.pathname.startsWith('/concept/') && tell({ t: document.querySelector('.stage .loading') ? (navigator.onLine ? 'failed' : 'offline') : 'ready' }));
   // a button that's held a bit long is still pressed, like the rest of the app's. Android would select its words instead, and nothing would happen
   let slow = null;
   const button = e => (e.target.closest ? e.target.closest('button') : null);
@@ -125,13 +129,17 @@ export const DESIGN_SCRIPT = `(() => {${START}
     e.preventDefault(); e.stopImmediatePropagation();
     tell({ t: 'open', path: a.getAttribute('href') });
   }, true);
+  if (loaded()) dispatchEvent(new Event('model-ready'));   // it's been said already
 })(); true;`;
 
 /** The example: a shop model set out as a design, on the same page. The page asks for the design and its comments as it would for a real one, and it's
  *  answered here, so nothing written on it leaves the phone. */
 export const exampleScript = (design: { slug: string }, first: object[]) => `(() => {
   if (location.host !== '${HOST}' || window.fetch.example) return;
-  history.replaceState(null, '', '/concept/${design.slug}');
+  const here = () => history.replaceState(null, '', '/concept/${design.slug}'), stage = document.querySelector('.stage'), l = document.querySelector('.stage .loading');
+  // if the site's started, it's opening the shop's page: that has to finish before it can be sent to another
+  const turn = () => setTimeout(() => { here(); dispatchEvent(new PopStateEvent('popstate', { state: null })); });
+  if (!stage) here(); else if (l && l.textContent.startsWith('Loading')) addEventListener('model-ready', turn, { once: true }); else turn();
   const real = window.fetch.bind(window), KEY = 'example-comments';
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
   const say = (body, status) => Promise.resolve(new Response(JSON.stringify(body), { status: status || 200, headers: { 'Content-Type': 'application/json' } }));

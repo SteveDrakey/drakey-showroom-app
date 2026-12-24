@@ -1,10 +1,10 @@
 name: Phone apps
-# iOS -> TestFlight, Android -> a signed .aab kept with the run (not sent to Google Play yet).
+# iOS -> TestFlight. Android has its own: play.yml.
 # Runs when the app changes on main, or by hand (Actions > Phone apps > Run workflow). See README.md.
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', '.maestro/**', 'modules/drakey-3d/test/**', 'scripts/**', '.github/workflows/stage.yml', '.github/workflows/look.yml']
+    paths-ignore: ['**.md', '.maestro/**', 'modules/drakey-3d/test/**', 'scripts/**', '.github/workflows/stage.yml', '.github/workflows/look.yml', '.github/workflows/droid.yml', '.github/workflows/play.yml', 'store/play/**']
   workflow_dispatch:
     inputs:
       testflight: { description: Upload the iPhone app to TestFlight, type: boolean, default: true }
@@ -85,34 +85,3 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/dist.p12"
           security delete-keychain "$RUNNER_TEMP/build.keychain-db" || true
-
-  # iPhone only for now: put [android] in the commit message to build this
-  android:
-    if: ${{ contains(github.event.head_commit.message, '[android]') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22 }
-      - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21 }
-      - run: npm ci
-      - name: Build
-        env:
-          B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          echo "$B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
-          export ANDROID_KEYSTORE="$RUNNER_TEMP/upload.keystore"
-          export BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 6))
-          npx expo prebuild --platform android --no-install
-          cd android && chmod +x gradlew && ./gradlew --no-daemon bundleRelease assembleRelease
-          rm -f "$RUNNER_TEMP/upload.keystore"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: android
-          path: |
-            android/app/build/outputs/bundle/release/*.aab
-            android/app/build/outputs/apk/release/*.apk
-          retention-days: 30

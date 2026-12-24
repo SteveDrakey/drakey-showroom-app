@@ -1,0 +1,39 @@
+# Google Play's pictures. Never the printers' cameras: whatever's on the bed is somebody's. Each page is opened by its link.
+appId: uk.co.drakey.showroom
+---
+- launchApp
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- openLink: "drakeyshowroom://model/willis-tower-colour"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 1-model } }
+- openLink: "drakeyshowroom://together?these=jeddah-tower,burj-khalifa,merdeka-118,shanghai-tower,one-wtc"
+- extendedWaitUntil: { visible: "Next to", timeout: 30000 }
+- tapOn: "Place"
+- tapOn: "Living room"
+- runFlow: { file: wait.yaml, env: { FOR: 30000, PIC: 2-side-by-side } }
+- runFlow: { file: store-own.yaml, env: { SLUG: merdeka-118 } }
+- runFlow: { file: store-own.yaml, env: { SLUG: shanghai-tower } }
+- runFlow: { file: store-own.yaml, env: { SLUG: the-shard } }
+- runFlow: { file: store-own.yaml, env: { SLUG: one-wtc } }
+- runFlow: { file: store-own.yaml, env: { SLUG: burj-khalifa } }
+- tapOn: "Collection"
+- tapOn: "See My Shelf in 3D"
+- extendedWaitUntil: { visible: "Next to", timeout: 20000, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 30000, PIC: 3-shelf } }
+- pressKey: Back
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 4-collection } }
+- openLink: "drakeyshowroom://model/world-trade-center"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 15000, optional: true }
+- tapOn: "Turn room lights off"
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 5-lit } }
+- openLink: "drakeyshowroom://list?by=all&of=All%20Models"
+- extendedWaitUntil: { visible: "Group and sort", timeout: 30000, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 6-list } }
+- openLink: "drakeyshowroom://drawings/willis-tower-colour"
+- runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 7-drawings } }
+- tapOn: "Close"
+- openLink: "drakeyshowroom://cut/burj-khalifa"
+- extendedWaitUntil: { visible: "1:1200", timeout: 30000 }
+- tapOn: "1:1200"
+- runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 8-cut } }

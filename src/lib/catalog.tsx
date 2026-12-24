@@ -7,6 +7,8 @@ import bundled from '@/assets/catalog.json';
 export const SITE = 'https://print-showcase.drakey.co.uk';
 
 export type Size = { key: string; ratio: number | null; cm: number; dim: string; days: number[] | null };
+/** How it's cut at a size, with a drawing of it. keys and dowels: how many join the pieces. */
+export type Cut = { ratio: number | null; cm: number; pieces: number; keys: number; dowels: number; u: string; w: number; h: number };
 export type Review = { r: number; t: string; d?: string };
 export type Item = {
   slug: string; name: string; category: string; url: string; card: boolean; image: string;
@@ -17,7 +19,7 @@ export type Item = {
   model: { file: string; size: [number, number, number]; basis: number | null; turn: number; crease: number; mount: string | null; keepsFront: boolean; room: string | null;
     basisTo: string | null; lamps: number[][]; glows: boolean; lampNote: string | null; pieces?: number[][] };
   /** from the slicer, by scale; whether the site has instructions for it; and a picture of its drawings */
-  print?: Record<string, { cm: number; pieces: number; nozzle: number; time: string; grams: number; note?: string }> | null; guide?: boolean; drawing?: boolean;
+  print?: Record<string, { cm: number; pieces: number; nozzle: number; time: string; grams: number; note?: string }> | null; guide?: boolean; drawing?: boolean; cuts?: Cut[];
   paint: Record<string, string[]>;
   /** a private design, made for one customer */
   design?: Design;
@@ -28,7 +30,7 @@ export type Design = {
 };
 /** The 3D files the site has now. A model that's been updated gets a new file name, and the old one goes. */
 type Live = { models?: Record<string, { file?: string }> };
-type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; items: Item[] };
+type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; items: Item[] };
 
 const KEY = 'feed-v3';
 const start = bundled as unknown as Feed;

@@ -1,5 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 
+import { bar } from '@/lib/icons';
+
 import { Empty, type Symbol } from './ui';
 
 /** A full screen with nothing to show on it, and its Close button. */
@@ -8,7 +10,7 @@ export function Lost({ symbol = { ios: 'building.2', android: 'apartment' }, tit
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <>
-      <Stack.Toolbar placement="left"><Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={close} /></Stack.Toolbar>
+      <Stack.Toolbar placement="left"><Stack.Toolbar.Button icon={bar('xmark')} accessibilityLabel="Close" onPress={close} /></Stack.Toolbar>
       <Empty symbol={symbol} title={title} text={text} action="Close" onAction={close} />
     </>
   );

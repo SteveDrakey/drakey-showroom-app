@@ -1,0 +1,16 @@
+material {
+    name : film,
+    shadingModel : unlit,
+    blending : transparent,
+    parameters : [
+        { type : float4, name : tint }
+    ],
+    culling : none,
+    variantFilter : [ skinning, stereo, ssr, vsm, shadowReceiver ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(materialParams.tint.rgb * materialParams.tint.a, materialParams.tint.a);
+    }
+}

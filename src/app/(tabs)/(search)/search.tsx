@@ -1,13 +1,16 @@
 import { Stack, useRouter } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 
 import { Grid } from '@/components/grid';
+import { SearchField } from '@/components/search-field';
 import { Empty, Row, Section } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
 import { designIn } from '@/lib/designs';
 import { search, tally } from '@/lib/search';
 import { C } from '@/lib/theme';
+
+const HINT = 'Buildings, cities, countries', android = Platform.OS === 'android';
 
 export default function Search() {
   const router = useRouter();
@@ -25,12 +28,13 @@ export default function Search() {
 
   return (
     <>
-      <Stack.Screen options={{
+      {!android && <Stack.Screen options={{
         headerSearchBarOptions: {
-          placeholder: 'Buildings, cities, countries', autoCapitalize: 'none', hideWhenScrolling: false,
+          placeholder: HINT, autoCapitalize: 'none', hideWhenScrolling: false,
           onChangeText: e => setTyped(e.nativeEvent.text), onCancelButtonPress: () => setTyped(''), onClose: () => setTyped(''),
         },
-      }} />
+      }} />}
+      {android && <View style={{ backgroundColor: C.bg }}><SearchField value={typed} hint={HINT} onChange={setTyped} /></View>}
       {design && !found.length ? (
         // at the top, clear of the keyboard
         <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" style={{ backgroundColor: C.grouped }} contentContainerStyle={{ padding: 16, maxWidth: 700, width: '100%', alignSelf: 'center' }}>

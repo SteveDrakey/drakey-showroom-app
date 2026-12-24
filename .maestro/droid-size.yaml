@@ -1,0 +1,27 @@
+# The Android app on other sizes of phone, and with big words: the screens that have the most on them.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 01-browse } }
+# Back goes back, and doesn't leave the app
+- tapOn: { text: ".*, see all .*", index: 0 }
+- extendedWaitUntil: { notVisible: ".*, see all .*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 01b-row } }
+- pressKey: Back
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 20000 }
+- openLink: "drakeyshowroom://model/chrysler-building-colour"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 02-model } }
+- tapOn: { text: "Explore", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 03-explore } }
+- tapOn: { text: "I own this one", optional: true }
+- openLink: "drakeyshowroom://details/chrysler-building-colour"
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 04-details } }
+- pressKey: Back
+- tapOn: "Collection"
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 05-collection } }
+- tapOn: { text: "My Designs", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 06-designs } }
+- openLink: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin"
+- runFlow: { file: wait.yaml, env: { FOR: 45000, PIC: 07-together } }

@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.co.drakey.showroom",
+      "sha256_cert_fingerprints": ["THE APP SIGNING KEY'S SHA-256, FROM THE PLAY CONSOLE. NOT THE UPLOAD KEY'S"]
+    }
+  }
+]

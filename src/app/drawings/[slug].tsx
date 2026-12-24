@@ -1,7 +1,6 @@
-import CloseIcon from '@expo/material-symbols/close.xml';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -9,8 +8,10 @@ import { Lost } from '@/components/lost';
 import { Offline } from '@/components/ui';
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice, useNativeModels } from '@/lib/choice';
+import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
-import { keepPicture } from '@/modules/drakey-3d';
+import { shareFile } from '@/lib/share';
+import { DrakeyMapView, keepPicture } from '@/modules/drakey-3d';
 
 const PAPER = '#1c1a17';
 // the website's own drawing code, packed into one page (scripts/drawings)
@@ -43,22 +44,23 @@ function Sheets({ item }: { item: Item }) {
     if (m.t === 'picture' && m.data) {
       const file = await keepPicture(m.data, `${item.name} drawing`).catch(() => null);
       setSaving(false);
-      if (file) await Share.share({ url: file }).catch(() => {});
+      if (file) await shareFile(file);
     }
   };
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ title: 'Drawings' }} />
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon={Platform.OS === 'ios' ? 'xmark' : CloseIcon} accessibilityLabel="Close" onPress={() => router.back()} />
+        <Stack.Toolbar.Button icon={bar('xmark')} accessibilityLabel="Close" onPress={() => router.back()} />
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Stack.Toolbar.Button>
-        <Stack.Toolbar.Button icon="square.and.arrow.up" disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />
+        {DrakeyMapView ? <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Stack.Toolbar.Button>
+          : <Stack.Toolbar.Button icon={bar('ruler')} accessibilityLabel={unit === 'cm' ? 'Show inches' : 'Show cm'} onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')} />}
+        <Stack.Toolbar.Button icon={bar('square.and.arrow.up')} disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />
       </Stack.Toolbar>
       {state !== 'failed' && (
         <WebView<object> key={again} ref={web} source={{ html: page(), baseUrl: SITE }} style={styles.fill} containerStyle={styles.fill} onMessage={e => void heard(e.nativeEvent.data)}
-          accessibilityLabel={`Drawings of ${item.name}`} allowsLinkPreview={false} dataDetectorTypes="none" bounces={false} setSupportMultipleWindows={false}
+          accessibilityLabel={`Drawings of ${item.name}`} allowsLinkPreview={false} {...(DrakeyMapView && { dataDetectorTypes: 'none' as const })} bounces={false} setSupportMultipleWindows={false}
           onShouldStartLoadWithRequest={r => r.url === 'about:blank' || r.url === SITE || r.url === `${SITE}/`} onContentProcessDidTerminate={retry} onError={() => setState('failed')} />
       )}
       {(state === 'loading' || saving) && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#e9dcc0" /></View>}

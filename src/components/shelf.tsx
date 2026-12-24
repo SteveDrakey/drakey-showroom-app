@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Item } from '@/lib/catalog';
@@ -6,6 +5,7 @@ import { C } from '@/lib/theme';
 
 import { Card } from './card';
 import { LINKS, Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** A heading that opens the whole list, over a row to swipe through - the way the App Store does it. */
 export function Shelf({ title, note, items, big, small, onAll }: { title: string; note?: string; items: Item[]; big?: boolean; small?: boolean; onAll?: () => void }) {

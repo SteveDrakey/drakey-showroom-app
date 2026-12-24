@@ -1,18 +1,18 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
 import { inWords, ratioOf, useChoice } from '@/lib/choice';
+import { bar } from '@/lib/icons';
 import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
-import { shareModel, sharePicture } from '@/lib/share';
+import { keepPhoto, shareModel, sharePicture } from '@/lib/share';
 import { tipFor } from '@/lib/tips';
 import { C } from '@/lib/theme';
 import { status, useTowers } from '@/lib/towers';
-import { roomSupported, type StageRef, type View as Look } from '@/modules/drakey-3d';
+import { Drakey3DView, roomSupported, type StageRef, type View as Look } from '@/modules/drakey-3d';
 
 import { drawingOf, useExplore } from './explore';
 import { GlassButton } from './glass';
@@ -22,8 +22,9 @@ import { Split } from './split';
 import { Stage } from './stage';
 import { Tip } from './tip';
 import { Button, Empty, Txt } from './ui';
+import { SymbolView } from './symbol';
 
-/** The model, standing somewhere, with its choices underneath. Android has its own (model-screen.android.tsx). */
+/** The model, standing somewhere, with its choices underneath. */
 export default function ModelScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -90,20 +91,23 @@ function Model({ item }: { item: Item }) {
     <>
       <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '' }} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon="rotate.3d" title="Look at It From" accessibilityLabel="Views">
+        <Stack.Toolbar.Menu icon={bar('rotate.3d')} title="Look at It From" accessibilityLabel="Views">
           {VIEWS.map(([id, name]) => <Stack.Toolbar.MenuAction key={id} onPress={() => void view.current?.look(id)}>{name}</Stack.Toolbar.MenuAction>)}
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
-          <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction icon="link" onPress={() => shareModel(item, link())}>Share a Link</Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
+        {Drakey3DView ? (
+          <Stack.Toolbar.Menu icon={bar('square.and.arrow.up')} accessibilityLabel="Share">
+            <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
+            {Platform.OS === 'android' && <Stack.Toolbar.MenuAction onPress={() => void keepPhoto(view.current)}>Save This Picture</Stack.Toolbar.MenuAction>}
+            <Stack.Toolbar.MenuAction icon="link" onPress={() => shareModel(item, link())}>Share a Link</Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+        ) : <Stack.Toolbar.Button icon={bar('square.and.arrow.up')} accessibilityLabel="Share a link" onPress={() => shareModel(item, link())} />}
         {owned ? (
-          <Stack.Toolbar.Menu icon="cabinet.fill" title={['On Your Shelf', inWords(item, owned, len)].filter(Boolean).join(': ')} accessibilityLabel="On your shelf">
+          <Stack.Toolbar.Menu icon={bar('cabinet.fill')} title={['On Your Shelf', inWords(item, owned, len)].filter(Boolean).join(': ')} accessibilityLabel="On your shelf">
             {(owned.size !== size?.key || owned.colour !== colour) && <Stack.Toolbar.MenuAction icon="arrow.triangle.2.circlepath" onPress={mine}>{`Mine Is ${as}`}</Stack.Toolbar.MenuAction>}
             <Stack.Toolbar.MenuAction icon="minus.circle" onPress={() => own(item.slug, null)}>Take It Off My Shelf</Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
-        ) : <Stack.Toolbar.Button icon="cabinet" accessibilityLabel="I own this one" onPress={mine} />}
-        {!owned && <Stack.Toolbar.Button icon={saved ? 'heart.fill' : 'heart'} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug, saved ? undefined : { size: size?.key, colour }); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); }} />}
+        ) : <Stack.Toolbar.Button icon={bar('cabinet')} accessibilityLabel="I own this one" onPress={mine} />}
+        {!owned && <Stack.Toolbar.Button icon={bar(saved ? 'heart.fill' : 'heart')} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug, saved ? undefined : { size: size?.key, colour }); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); }} />}
       </Stack.Toolbar>
       <Split more={others.items.length > 0 && !show.prints && (
         <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />

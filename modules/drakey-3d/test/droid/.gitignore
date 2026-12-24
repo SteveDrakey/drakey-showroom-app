@@ -1,0 +1,5 @@
+.gradle/
+build/
+.cxx/
+app/src/main/assets/look.json
+shots/

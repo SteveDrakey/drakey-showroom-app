@@ -26,8 +26,28 @@
         "backgroundColor": "#15171A",
         "foregroundImage": "./assets/adaptive.png"
       },
-      "predictiveBackGestureEnabled": true,
+      "predictiveBackGestureEnabled": false,
       "userInterfaceStyle": "dark",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPrefix": "/concept/" },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/0..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/1..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/2..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/3..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/4..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/5..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/6..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/7..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/8..." },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/9..." }
+          ]
+        }
+      ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",

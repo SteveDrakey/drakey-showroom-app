@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
 import { useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCatalog, type Item } from '@/lib/catalog';
@@ -11,6 +10,7 @@ import { C } from '@/lib/theme';
 import { useTowers } from '@/lib/towers';
 
 import { Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** Models to tick, tallest first, the ones already ticked before the rest. all: the ones with no known scale too, which can't stand with the others. more: shown under a ticked one. */
 export function Picker({ open, title, note, on, all, more, onToggle, onClose }: { open: boolean; title: string; note?: string; on: string[]; all?: boolean; more?: (item: Item) => ReactNode; onToggle: (item: Item) => void; onClose: () => void }) {
@@ -28,7 +28,7 @@ function List({ title, note, on, all, more, onToggle, onClose }: { title: string
   const [was] = useState(() => new Set(on));   // when it opened: one that's ticked now doesn't jump to the top
   const some = useMemo(() => items.filter(i => (i.card || was.has(i.slug)) && (all || (!i.model.mount && atScale(i, 1000)))).sort((a, b) => Number(was.has(b.slug)) - Number(was.has(a.slug)) || (b.realHeight ?? 0) - (a.realHeight ?? 0)), [items, all, was]);
   return (
-    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: C.bg }}>
+    <SafeAreaView edges={Platform.OS === 'ios' ? ['left', 'right'] : ['left', 'right', 'top']} style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={styles.head}>
         <View style={styles.bar}>
           <Txt type="title3" bold accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>

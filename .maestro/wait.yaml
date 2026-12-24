@@ -1,0 +1,5 @@
+# Android: a pause of FOR milliseconds, then a picture. The pretend phone draws 3D without a graphics card, so it needs longer than a real one.
+appId: uk.co.drakey.showroom
+---
+- extendedWaitUntil: { visible: "a pause", timeout: "${FOR}", optional: true }
+- takeScreenshot: ${LOOK}-${PIC}

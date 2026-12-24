@@ -17,8 +17,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "Write About This Spot", timeout: 20000, optional: true }
 - takeScreenshot: ${LOOK}-3-picked
 - tapOn: "Write About This Spot"
-- extendedWaitUntil: { visible: "Comment on This Spot", timeout: 20000 }
-- tapOn: { text: "Continue", optional: true }   # a new phone's keyboard explains itself first
+- extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
 - inputText: "Only a test"
 - takeScreenshot: ${LOOK}-4-writing
 - tapOn: "Post"

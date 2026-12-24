@@ -1,0 +1,22 @@
+material {
+    name : lines,
+    shadingModel : lit,
+    parameters : [
+        { type : sampler2d, name : colours },
+        { type : float3, name : finish }
+    ],
+    requires : [ uv0 ],
+    culling : back,
+    specularAntiAliasing : true,
+    variantFilter : [ skinning, stereo, ssr ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor.rgb = texture(materialParams_colours, getUV0()).rgb;
+        material.roughness = materialParams.finish.x;
+        material.metallic = materialParams.finish.y;
+        material.clearCoat = materialParams.finish.z;
+        material.clearCoatRoughness = 0.4;
+    }
+}

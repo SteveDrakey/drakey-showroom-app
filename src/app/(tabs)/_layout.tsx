@@ -14,7 +14,7 @@ export default function Tabs() {
     return () => sub.remove();
   }, [reload]);
   return (
-    <NativeTabs tintColor={C.tint}>
+    <NativeTabs tintColor={C.tint} labelVisibilityMode="labeled">
       <NativeTabs.Trigger name="(browse)">
         <NativeTabs.Trigger.Label>Browse</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="building.2.fill" md="apartment" />

@@ -1,0 +1,52 @@
+# The Android app's own 3D: several side by side, and a shelf. The rest of the app is droid.yaml's.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- openLink: "drakeyshowroom://together?these=chrysler-building,burj-khalifa,empire-state-building,goldin-finance-117"
+- extendedWaitUntil: { visible: "Turn room lights off", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 01-side-by-side } }
+- swipe: { start: "25%, 35%", end: "70%, 35%", duration: 600 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 02-turned } }
+- doubleTapOn: { point: "50%, 30%" }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 03-double-tapped } }
+- tapOn: { text: "Turn room lights off" }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 04-dark } }
+- tapOn: { text: "Turn room lights on" }
+- tapOn: { text: "Scale", index: 0 }
+- tapOn: { text: ".*1:2000.*", index: 0, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 05-scale } }
+- tapOn: { text: "Place", index: 0 }
+- tapOn: { text: "Mantelpiece", index: 0, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 06-place } }
+- tapOn: { text: "Next to", index: 0 }
+- tapOn: { text: "Coffee mug", index: 0, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 07-next-to } }
+- tapOn: { text: "Options", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 08-panel-away } }
+- tapOn: { text: "Options", optional: true }
+- tapOn: { text: "Open one of these" }
+- runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 09-which } }
+- tapOn: { text: "Burj Khalifa.*", index: 0 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- tapOn: { text: "I own this one", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 10-its-page } }
+- pressKey: Back
+- takeScreenshot: ${LOOK}-11-back-at-once
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 12-back } }
+- pressKey: Home
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 13-home } }
+- launchApp: { stopApp: false }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 14-from-home } }
+- openLink: "drakeyshowroom://model/empire-state-building"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- tapOn: { text: "I own this one", optional: true }
+- openLink: "drakeyshowroom://model/chrysler-building"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- tapOn: { text: "I own this one", optional: true }
+- tapOn: { text: "Collection.*" }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 15-collection } }
+- tapOn: { text: "See My Shelf in 3D", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 16-my-shelf } }
+- pressKey: Back
+- runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 17-collection-again } }

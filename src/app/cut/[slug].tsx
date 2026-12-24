@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Choice, Offline, Row, Section, Txt } from '@/components/ui';
 import { SITE, useCatalog, type Cut, type Item } from '@/lib/catalog';
@@ -36,9 +36,12 @@ function HowItsCut({ item, from }: { item: Item; from?: Item }) {
   return (
     <>
     <Stack.Screen options={{ title: 'How It’s Cut' }} />
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
-    </Stack.Toolbar>
+    {/* Android has its own arrow back */}
+    {Platform.OS === 'ios' && (
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
+      </Stack.Toolbar>
+    )}
     <ScrollView contentInsetAdjustmentBehavior="automatic" onAccessibilityEscape={() => router.back()} style={{ backgroundColor: C.grouped }} contentContainerStyle={styles.page}>
       <View style={styles.gap}>
         {own && <Txt type="title2" bold accessibilityRole="header">{item.name}</Txt>}

@@ -1,53 +1,45 @@
-import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { useRef, type ReactNode, type Ref } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { SITE } from '@/lib/catalog';
-import { PAGE_SCRIPT } from '@/lib/page';
-import { C } from '@/lib/theme';
-
-import { Offline } from './ui';
 
 const ours = (url: string) => url === SITE || url.startsWith(SITE + '/');
 
-/** The website's 3D view, for Android. iPhone and iPad have their own (modules/drakey-3d). */
-export function SiteView({ url }: { url: string }) {
-  const [failed, setFailed] = useState(false);
-
-  const onMessage = (e: WebViewMessageEvent) => {
+/** A page of the website, for Android, with a script of ours in it (src/lib/page.ts). iPhone and iPad have their own 3D (modules/drakey-3d).
+ *  What the script says goes to onSay; links out of the website open in the browser. */
+export function SiteView({ url, script, label, onSay, ref, children }: { url: string; script: string; label: string; onSay: (say: { t: string; [k: string]: unknown }) => void; ref?: Ref<WebView<object>>; children?: ReactNode }) {
+  const start = useRef({ url, script }).current;   // as it opened: the page goes on from there by itself
+  const heard = (e: WebViewMessageEvent) => {
     if (!ours(e.nativeEvent.url)) return;
-    try {
-      const m = JSON.parse(e.nativeEvent.data) as { t?: string; url?: string };
-      if (m.t === 'chrome-ar' && m.url && ours(m.url)) void WebBrowser.openBrowserAsync(m.url, { toolbarColor: '#111214' });
-    } catch { /* not one of ours */ }
+    if (process.env.EXPO_PUBLIC_TOUCHES && e.nativeEvent.data.includes('"touch"')) return console.log(e.nativeEvent.data);
+    try { onSay(JSON.parse(e.nativeEvent.data)); } catch { /* not one of ours */ }
   };
-
-  if (failed) return <View style={styles.fill}><Offline onRetry={() => setFailed(false)} /></View>;
   return (
-    <WebView<object>
-      source={{ uri: url }}
-      style={styles.fill}
-      containerStyle={styles.fill}
-      injectedJavaScriptBeforeContentLoaded={PAGE_SCRIPT}
-      onMessage={onMessage}
-      applicationNameForUserAgent="DrakeyApp/2.0"
-      setSupportMultipleWindows={false}
-      overScrollMode="never"
-      startInLoadingState
-      renderLoading={() => <View style={[styles.middle, StyleSheet.absoluteFill]}><ActivityIndicator color={C.fill} size="large" /></View>}
-      onShouldStartLoadWithRequest={r => {
-        if (ours(r.url) || r.url.startsWith('about:') || r.url.startsWith('blob:') || r.isTopFrame === false) return true;
-        if (r.url.startsWith('https://')) void Linking.openURL(r.url).catch(() => {});
-        return false;
-      }}
-      onError={() => setFailed(true)}
-      onRenderProcessGone={() => setFailed(true)}   // Android stops pages that run out of memory, and the app with them if this isn't handled
-    />
+    <View style={styles.fill}>
+      <WebView<object>
+        ref={ref}
+        source={{ uri: start.url }}
+        style={styles.fill}
+        containerStyle={styles.fill}
+        accessibilityLabel={label}
+        injectedJavaScriptBeforeContentLoaded={start.script}
+        onMessage={heard}
+        applicationNameForUserAgent="DrakeyApp/2.1"
+        setSupportMultipleWindows={false}
+        overScrollMode="never"
+        textZoom={100}
+        onShouldStartLoadWithRequest={r => {
+          if (ours(r.url) || r.url.startsWith('about:') || r.url.startsWith('blob:') || r.isTopFrame === false) return true;
+          if (r.url.startsWith('https://')) void Linking.openURL(r.url).catch(() => {});
+          return false;
+        }}
+        onError={() => onSay({ t: 'offline' })}
+        onRenderProcessGone={() => onSay({ t: 'failed' })}   // Android stops pages that run out of memory, and the app with them if this isn't handled
+      />
+      {children}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: '#111214' },
-  middle: { backgroundColor: '#111214', alignItems: 'center', justifyContent: 'center' },
-});
+const styles = StyleSheet.create({ fill: { flex: 1, backgroundColor: '#1a1b1e' } });

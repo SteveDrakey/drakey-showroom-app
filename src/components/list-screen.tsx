@@ -1,9 +1,8 @@
-import SortIcon from '@expo/material-symbols/sort.xml';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform } from 'react-native';
 
 import { newInShop, priceAt, useCatalog, type Item } from '@/lib/catalog';
+import { bar } from '@/lib/icons';
 import { tally } from '@/lib/search';
 import { tallest, useTowers } from '@/lib/towers';
 
@@ -47,14 +46,14 @@ export default function ListScreen() {
   // only the ways that split this list up
   const ways = useMemo(() => GROUPS.map(g => [g, groupBy(g, shown, metres)] as const).filter(([, l]) => l.length > 1), [shown, metres]);
   const groups = ways.find(([g]) => g === group)?.[1];
-  const top = Platform.OS === 'ios' ? tallest(shown) : [];
+  const top = tallest(shown);
   const beside = top.length > 1 ? <Button symbol={{ ios: 'chart.bar.fill', android: 'bar_chart' }} label={`Stand the ${top.length} Tallest Side by Side`}
         onPress={() => router.push({ pathname: '/together', params: { these: top.map(i => i.slug).join() } })} /> : undefined;
   return (
     <>
       <Stack.Screen options={{ title: of }} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon={Platform.OS === 'ios' ? 'arrow.up.arrow.down' : SortIcon} accessibilityLabel="Group and sort">
+        <Stack.Toolbar.Menu icon={bar('arrow.up.arrow.down')} accessibilityLabel="Group and sort">
           {ways.length > 0 && (
             <Stack.Toolbar.Menu inline title="Group By">
               {[null, ...ways.map(([g]) => g)].map(g => <Stack.Toolbar.MenuAction key={g ?? 'none'} isOn={g === (groups ? group : null)} onPress={() => setGroup(g)}>{g ?? 'No groups'}</Stack.Toolbar.MenuAction>)}

@@ -1,0 +1,37 @@
+# The Android app, part one: a model in 3D, and what's under it.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 01-browse } }
+- tapOn: { text: "Tallest First, see all .*", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 02-tallest } }
+- tapOn: { text: "Burj Khalifa.*", index: 0 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 03-model } }
+- tapOn: { text: "Colour.*", index: 0, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 04-colours } }
+- tapOn: { text: "Place", index: 0, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 05-places } }
+- tapOn: { text: "Bookcase.*", index: 0, optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 06-bookcase } }
+- tapOn: { text: "Turn room lights off", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 7000, PIC: 07-dark } }
+- tapOn: { text: "Turn room lights on", optional: true }
+- tapOn: { text: "Explore", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 08-explore } }
+- tapOn: { text: "Measure", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 09-measure } }
+- tapOn: { text: "Measure", optional: true }
+- tapOn: { text: "Edges", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 10-edges } }
+- tapOn: { text: "Edges", optional: true }
+- tapOn: { text: "Views", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 11-views } }
+- tapOn: { text: "From Above", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 7000, PIC: 12-above } }
+- tapOn: { text: "Options", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 7000, PIC: 13-panel-away } }
+- swipe: { start: "30%, 45%", end: "70%, 45%", duration: 600 }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 14-turned } }
+- tapOn: { text: "Options", optional: true }

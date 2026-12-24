@@ -3,10 +3,12 @@ import * as Haptics from 'expo-haptics';
 import { getLocales } from 'expo-localization';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { Drakey3DView } from '@/modules/drakey-3d';
+
 /** The most models that stand side by side. */
 export const MOST = 5;
-/** And of the ones they own, on their own shelf. */
-export const SHELF = 10;
+/** And of the ones they own, on their own shelf. The website's 3D, on a phone that can't draw its own, has room for fewer. */
+export const SHELF = Drakey3DView ? 10 : 6;
 
 type Unit = 'cm' | 'in';
 type Value = { owned: Own[]; isOwned: (slug: string) => boolean; own: (slug: string, as: Pick | null) => void; scale: number | null; setScale: (n: number | null) => void; saved: string[]; isSaved: (slug: string) => boolean; toggle: (slug: string, as?: Pick) => void; wants: Record<string, Pick>; want: (slug: string, as: Pick) => void; picks: Record<string, Pick>; pick: (slug: string, p: Pick) => void; unit: Unit; setUnit: (u: Unit) => void; place: string; setPlace: (id: string) => void; things: string[]; setThings: (ids: string[]) => void; len: (cm: number) => string };

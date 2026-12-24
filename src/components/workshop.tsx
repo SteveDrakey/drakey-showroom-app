@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, AppState, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
@@ -8,6 +7,7 @@ import { C } from '@/lib/theme';
 import { ago, spread, useWorkshop, type Camera } from '@/lib/workshop';
 
 import { Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** Looks at the cameras while their tab's showing, once a minute and when the app's opened again: they take a picture a layer. */
 export function useLive() {

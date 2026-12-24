@@ -1,0 +1,17 @@
+material {
+    name : shade,
+    shadingModel : unlit,
+    blending : transparent,
+    shadowMultiplier : true,
+    depthWrite : false,
+    culling : none,
+    parameters : [ { type : float, name : strength } ],
+    variantFilter : [ skinning, stereo, ssr, vsm, fog ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        // nothing but the shadow that falls on it
+        material.baseColor = vec4(0.0, 0.0, 0.0, materialParams.strength);
+    }
+}

@@ -1,0 +1,24 @@
+material {
+    name : camera,
+    shadingModel : unlit,
+    blending : opaque,
+    vertexDomain : device,
+    depthWrite : false,
+    depthCulling : false,
+    culling : none,
+    parameters : [
+        { type : samplerExternal, name : picture },
+        { type : float2, name : corner, precision : high },
+        { type : float2, name : along, precision : high },
+        { type : float2, name : up, precision : high }
+    ],
+    variantFilter : [ skinning, stereo, ssr, vsm, shadowReceiver, fog ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        // which part of the camera's picture the screen shows, from its bottom left corner
+        highp vec2 p = getNormalizedViewportCoord().xy;
+        material.baseColor = vec4(texture(materialParams_picture, materialParams.corner + p.x * materialParams.along + p.y * materialParams.up).rgb, 1.0);
+    }
+}

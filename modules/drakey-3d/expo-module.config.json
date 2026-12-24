@@ -1,12 +1,18 @@
 {
   "platforms": [
-    "apple"
+    "apple",
+    "android"
   ],
   "apple": {
     "modules": [
       "Drakey3DModule",
       "DrakeySegmentsModule",
       "DrakeyMapModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "uk.co.drakey.stage.Drakey3DModule"
     ]
   }
 }

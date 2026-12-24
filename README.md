@@ -16,9 +16,11 @@ looking at in the app and on the site, not for printing or passing on.
 - `src/components/design-screen.tsx`, `src/lib/designs.ts` - a private design (`/concept/<key>` on the site): comments pinned on the
   model, through the site's own `/api/comments`, and what's changed. Opens from its link pasted into Collection > My Designs,
   or `drakeyshowroom://concept/<key>`. It's read with the site's own code (`src/lib/app-feed.js`).
-- `src/components/model-screen.tsx` - the model page on iPhone and iPad: the 3D (`stage.tsx`) with Size, Colour, Place and
-  Next to under it (`options.tsx`). Android has its own, `model-screen.android.tsx`, and shows the website's 3D view
-  (`site-view.tsx`, `src/lib/page.ts`), with AR in Chrome.
+- `src/components/model-screen.tsx` - the model page: the 3D (`stage.tsx`) with Size, Colour, Place and Next to under it (`options.tsx`).
+- Android has the same screens. Its 3D (`stage.android.tsx`) is the website's own, in a web page that the app steers with a script
+  (`site-view.tsx`, `src/lib/page.ts`), so the models stay locked there too. A private design is the website's page for it
+  (`site-design.tsx`). It has no camera view, no Watch It Print and no picture sharing. Buttons in the top bar need a picture there
+  (`src/lib/icons.android.ts`): one with only an Apple symbol isn't drawn.
 - `modules/drakey-3d` - the 3D and AR on iPhone and iPad, with Apple's RealityKit (Swift). Needs iOS 18.
   `StageView.swift` is the view: lights, camera, touch, and where things stand, following the website's `src/viewer.js`.
   `PlaceFile.swift` reads the rooms and everyday objects. `ModelFile.swift` fetches the website's own model files, unlocks each with a key the site
@@ -45,7 +47,7 @@ Colours are in `src/lib/theme.ts`, text styles and buttons in `src/components/ui
 
 ## Releases
 `.github/workflows/release.yml` runs when the app changes on `main`, or from Actions > Phone apps, and sends the iPhone app to
-TestFlight. Android is off for now: `[android]` in the commit message builds a signed `.aab` / `.apk`. The build number is the run
+TestFlight. The build number is the run
 number plus 6; the version is in `app.json`. iPhone builds use Xcode 27 (Apple wants the iOS 27 SDK from April 2027).
 
 Three runs, each started by a push to its branch. None has a camera, so your own room needs a real phone:
@@ -59,3 +61,6 @@ This repo is public, so anyone can see a run's log and download its pictures: ne
 The signing keys are GitHub secrets, which logs and other people's copies of the repo don't get. Keep them out of the files.
 
 Local work needs Node 22: `npm ci`, then `npm run typecheck` and `npx expo-doctor`.
+
+Android: `play.yml` (by hand, from Actions) builds a signed bundle for Google Play and sends nothing to Google; see `store/play/README.md`.
+`droid.yml` runs on the branch `droid`: it builds the app, taps through it on a pretend phone (`.maestro/droid.yaml`, `droid-own.yaml`) and keeps the pictures.

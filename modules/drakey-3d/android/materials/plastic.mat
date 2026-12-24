@@ -1,0 +1,23 @@
+material {
+    name : plastic,
+    shadingModel : lit,
+    parameters : [
+        { type : float3, name : tint },
+        { type : float3, name : glow },
+        { type : float3, name : finish }
+    ],
+    culling : back,
+    specularAntiAliasing : true,
+    variantFilter : [ skinning, stereo, ssr ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor.rgb = materialParams.tint;
+        material.roughness = materialParams.finish.x;
+        material.metallic = materialParams.finish.y;
+        material.clearCoat = materialParams.finish.z;
+        material.clearCoatRoughness = 0.4;
+        material.emissive = vec4(materialParams.glow, 0.0);
+    }
+}

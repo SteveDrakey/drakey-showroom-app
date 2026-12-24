@@ -1,0 +1,149 @@
+name: Android - 3D
+# The Android 3D view on its own (modules/drakey-3d/android), without the rest of the app: built into a tiny app, run on a pretend phone, turned and pinched, and
+# the screen photographed. Push to the branch droid-3d to run it. No keys, nothing is uploaded anywhere.
+# In the commit message: [looks closer pins] runs only those of the tiny app's tests, [looks none] none of them; [taps droid-3d-page droid] builds the whole app too
+# and runs those of its tests (.maestro/droid-tests.json), [taps all] all of them: the same ones that droid.yml runs before anything goes to Google.
+on: { push: { branches: [droid-3d] } }
+permissions: { contents: read }
+concurrency: { group: droid-3d, cancel-in-progress: true }
+env: { FILAMENT: 1.82.0 }   # the same as modules/drakey-3d/android/build.gradle
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { looks: "${{ steps.pick.outputs.looks }}", taps: "${{ steps.pick.outputs.taps }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: pick
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+          LOOKS: |
+            [{"name":"look","api":34}, {"name":"places","api":36,"args":"-e do places"}, {"name":"closer","api":36,"args":"-e do closer"}, {"name":"pins","api":34,"args":"-e do pins"}, {"name":"prints","api":36,"args":"-e do prints"}, {"name":"fails","api":34,"args":"-e do fails"},
+             {"name":"room","alone":true,"api":34,"args":"-e do room","options":"-camera-back virtualscene"}, {"name":"room30","alone":true,"api":30,"args":"-e do room","options":"-camera-back virtualscene"}, {"name":"room32","alone":true,"api":32,"args":"-e do room","options":"-camera-back virtualscene"},
+             {"name":"back","api":34,"args":"-e do back"}, {"name":"changes","api":36,"args":"-e do changes"}, {"name":"pace","api":34,"args":"-e do turn -e pace own"}, {"name":"pages","api":34,"args":"-e do pages -e pace own"}]
+        run: |
+          # alone: a test that's only run when it's asked for by name
+          those() { only=$(grep -oP "\[$1 \K[^\]]+" <<< "$MESSAGE" | head -1 || true); jq -c --arg only "${only:-$2}" '($only | split(" ")) as $o | map(select(($o == ["all"] and (.alone | not)) or (.name | IN($o[]))))' <<< "$3"; }
+          echo "looks=$(those looks all "$LOOKS")" | tee -a "$GITHUB_OUTPUT"; echo "taps=$(those taps none "$(cat .maestro/droid-tests.json)")" | tee -a "$GITHUB_OUTPUT"
+  build:
+    needs: pick
+    if: ${{ needs.pick.outputs.looks != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v5
+        with: { path: ~/matc, key: "matc-${{ env.FILAMENT }}" }
+      - name: Materials
+        run: |
+          if [ ! -x ~/matc/matc ]; then mkdir -p ~/matc; curl -fsSL "https://github.com/google/filament/releases/download/v$FILAMENT/filament-v$FILAMENT-linux.tgz" | tar xz -C ~/matc --strip-components=2 filament/bin/matc; fi
+          for m in ../../android/materials/*.mat; do ~/matc/matc -p mobile -a opengl -o "made-$(basename "$m" .mat).filamat" "$m"; done
+          for f in made-*.filamat; do   # the ones for the view of your room are with the rest of it
+            n=${f#made-}; to=../../android/src/main/assets/drakey3d/$n; [ -f "../../android/src/room/assets/drakey3d/$n" ] && to=../../android/src/room/assets/drakey3d/$n
+            cmp "$f" "$to" || echo "::warning::$n isn't the one its .mat makes: take it from this run"; mv "$f" "$to"
+          done
+          mkdir materials; cp ../../android/src/{main,room}/assets/drakey3d/* materials; ls -la materials
+      - uses: actions/upload-artifact@v7
+        with: { name: materials, path: modules/drakey-3d/test/droid/materials, retention-days: 5 }
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            modules/drakey-3d/test/droid/.gradle
+            modules/drakey-3d/android/.cxx
+          key: look-gradle-${{ hashFiles('modules/drakey-3d/test/droid/**/*.gradle', 'modules/drakey-3d/android/**') }}
+          restore-keys: look-gradle-
+      - name: Build
+        env: { ABIS: "x86_64,arm64-v8a" }   # the pretend phone's, and a real one's: it's only looked at
+        run: |
+          date +%T; gradle --version | grep -E "Gradle|JVM"; ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/platforms" | tr '\n' ' '
+          mkdir -p app/src/main/assets; ONLY= node ../look/look.mjs app/src/main/assets/look.json
+          gradle --no-daemon assembleDebug
+          date +%T; cp app/build/outputs/apk/debug/app-debug.apk look.apk; ls -la look.apk
+          unzip -v look.apk | grep -E "\.so|filamat|\.sky" ; mkdir -p so; unzip -qo look.apk 'lib/*' -d so; for f in so/lib/*/*.so; do echo "$f $(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')"; done
+      - uses: actions/upload-artifact@v7
+        with: { name: app, path: modules/drakey-3d/test/droid/look.apk, retention-days: 3 }
+  look:
+    needs: [pick, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { ARGS: "${{ matrix.args }}", CORE: "${{ matrix.core }}", KILLS: "${{ matrix.kills }}" }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pick.outputs.looks) }}
+    defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/download-artifact@v7
+        with: { name: app, path: modules/drakey-3d/test/droid }
+      - if: startsWith(matrix.name, 'room')   # what a real phone gets from the Play Store, for pretend ones. The same version as modules/drakey-3d/android/build.gradle
+        run: curl -fsSL -o ar.apk https://github.com/google-ar/arcore-android-sdk/releases/download/1.58.0/Google_Play_Services_for_AR_1.58.0_x86_for_emulator.apk; unzip -l ar.apk | grep "\.so"
+      - name: Let the pretend phone use the real chip
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers > /dev/null
+          Xvfb :7 -screen 0 1280x1024x24 +extension GLX & echo "DISPLAY=:7" >> "$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot ${{ matrix.options }}
+          disable-animations: false
+          working-directory: modules/drakey-3d/test/droid
+          script: bash look.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "${{ matrix.name }}", path: modules/drakey-3d/test/droid/shots, retention-days: 5 }
+  app:
+    needs: pick
+    if: ${{ needs.pick.outputs.taps != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: built
+        with:
+          path: app.apk
+          key: droid-3d-touches-${{ hashFiles('app.json', 'package-lock.json', 'metro.config.js', 'tsconfig.json', 'plugins/**', 'modules/drakey-3d/*', 'modules/drakey-3d/android/**', 'modules/drakey-3d/ios/**', 'src/**', 'assets/**') }}
+      - uses: actions/setup-node@v7
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v5
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-3d-${{ hashFiles('app.json', 'package-lock.json') }}
+          restore-keys: gradle-
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        env: { EXPO_PUBLIC_TOUCHES: "1" }   # for droid-own-quick, as in droid.yml
+        run: |
+          npm ci && npm run typecheck && npx expo prebuild --platform android --no-install
+          cd android && chmod +x gradlew && ./gradlew --no-daemon --build-cache assembleRelease -PreactNativeArchitectures=x86_64
+          mv app/build/outputs/apk/release/app-release.apk ../app.apk
+      - run: unzip -v app.apk | grep -E "filament|drakey|filamat|\.room"; bash scripts/apk.sh app.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: whole-app, path: app.apk, retention-days: 3 }
+  tap:
+    needs: [pick, app]
+    uses: ./.github/workflows/droid-tap.yml
+    with: { tests: "${{ needs.pick.outputs.taps }}", app: whole-app }

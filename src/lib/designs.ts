@@ -123,7 +123,7 @@ export type Comment = {
 };
 
 /** The comments on a design, which everyone with its link can see. The site keeps them (api/comments.js). */
-export function useComments(key: string) {
+export function useComments(key: string, skip = false) {
   const [all, setAll] = useState<Comment[] | null>(null);
   // the site gives a comment's writer its delete key, once; it stays on this phone
   const [mine, setMine] = useState<Record<string, string>>({});
@@ -137,10 +137,11 @@ export function useComments(key: string) {
     setFailed(!now);
   }, [key, here]);
   useEffect(() => {
+    if (skip) return;
     void reload().catch(() => {});
     AsyncStorage.getItem(store).then(s => { if (s) setMine(JSON.parse(s)); }).catch(() => {});
     AsyncStorage.getItem('comment-name').then(n => { if (n) setName(n); }).catch(() => {});
-  }, [reload, store]);
+  }, [reload, store, skip]);
 
   const send = async (method: 'POST' | 'PATCH' | 'DELETE', body: object) => {
     const res = await fetch(`${SITE}/api/comments`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }) })

@@ -271,7 +271,7 @@ class Look : Instrumentation() {
         val b = uiAutomation.takeScreenshot() ?: continue
         if (edge < b.width / 4) continue
         seen++
-        if (cover(b, edge) > 0.25f) { dark++; if (dark < 9) File(shots, "dark-%02d-%d.jpg".format(i, seen)).outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 85, it) } }
+        if (cover(b, edge) > 0.25f) { dark++; say("  dark, $i: ${ui { first.showing }}"); if (dark < 9) File(shots, "dark-%02d-%d.jpg".format(i, seen)).outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 85, it) } }
       }
       if (i % 3 == 0) drag(0.3f to 0.4f, 0.6f to 0.4f, 5, hold = false)
       if (i % 10 == 0) { rest(); say("back $i times: $dark of $seen pictures dark; ${ui { first.health }}; ${memory()}") }

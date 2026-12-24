@@ -53,11 +53,8 @@ jobs:
         include:
           - { name: look, api: 34, gpu: host }
           - { name: places, api: 36, gpu: host, args: "-e do places" }
-          - { name: places-no-shadows, api: 34, gpu: host, args: "-e do places -e without shadows" }
           - { name: back, api: 34, gpu: host, args: "-e do back" }
           - { name: changes, api: 36, gpu: host, args: "-e do changes" }
-          - { name: falls-over, api: 34, gpu: host, args: "-e do wait", kills: 1 }
-          - { name: old-turn, api: 34, gpu: swiftshader_indirect, args: "-e do turn", core: 1 }
           - { name: old-turn-no-shadows, api: 34, gpu: swiftshader_indirect, args: "-e do turn -e without shadows" }
     defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
     steps:

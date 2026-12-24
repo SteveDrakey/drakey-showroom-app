@@ -96,6 +96,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private var still: ImageView? = null
   /** another page went over this one: a picture of how it was, for when you come back to it, until it's drawing again */
   private var left: ImageView? = null
+  private companion object { /** looked at the first picture, once each time the app's started */ var checked = false }
   /** where you were looking from, for a page that had to let go of its models */
   private var kept: Shot? = null
 
@@ -112,6 +113,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private var surface: Surface? = null
   private var wide = 0
   private var high = 0
+  /** pictures drawn on this surface */
+  private var fresh = 0
 
   private var loaded: List<Loaded> = emptyList()
   private var loading: List<Future<*>?> = emptyList()
@@ -221,7 +224,6 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       antiAliasing = View.AntiAliasing.NONE
       isShadowingEnabled = studio.shadows
       setShadowType(View.ShadowType.PCF)
-      setDynamicLightingOptions(0.01f, 12f)
     }
     picture.surfaceTexture?.let { onSurfaceTextureAvailable(it, picture.width, picture.height) }
   }
@@ -377,11 +379,31 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     fitSurface(t, w, h)
     surface = Surface(t)
     swap = s.engine.createSwapChain(surface!!, 0L)
+    fresh = 0
     wake()
   }
   override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = onSurfaceTextureAvailable(t, w, h)
   override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { letGo(); cover.visibility = VISIBLE; return true }
-  override fun onSurfaceTextureUpdated(t: SurfaceTexture) { cover.visibility = GONE; arrived() }
+  override fun onSurfaceTextureUpdated(t: SurfaceTexture) { uncover() }
+
+  /** Android says "updated" when a page is put back too, with nothing on it yet. A picture that's really there has a time on it. */
+  private fun uncover() {
+    val t = picture.surfaceTexture
+    if (closed || t == null || swap == null || cover.visibility != VISIBLE && left == null) return
+    if (t.timestamp == 0L) { if (fresh > 0) picture.postOnAnimation(::uncover); return }
+    cover.visibility = GONE
+    arrived()
+    if (!checked) { checked = true; studio?.main?.postDelayed(::check, 1500) }
+  }
+
+  /** Some phones don't fall over, they just show nothing. There's always a model on something, so a picture that's all one colour is a phone that can't do this. */
+  private fun check() {
+    val b = if (!isAttachedToWindow || !picture.isAvailable || cover.visibility == VISIBLE) null else picture.getBitmap(24, 30)
+    if (b == null) { checked = false; return }
+    val all = IntArray(24 * 30).also { b.getPixels(it, 0, 24, 0, 0, 24, 30) }
+    fun far(shift: Int) = all.map { it shr shift and 255 }.let { it.max() - it.min() }
+    if (far(0) < 4 && far(8) < 4 && far(16) < 4) { Guard.blank(context); onState("failed") }
+  }
 
   /** Another page is over it, and its picture's about to go: it keeps a copy, to show from the first moment you're back. */
   private fun leaveOne() {
@@ -462,6 +484,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       r.render(v)
       r.endFrame()
       drawn++
+      fresh++
       if (!moving) draws--
     }
     if (moving || draws > 0 && swap != null && loaded.isNotEmpty()) { ticking = true; Choreographer.getInstance().postFrameCallback(this) }
@@ -680,7 +703,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val r = max(size.y, max(size.x, 0.4f)) * 1.6f + 0.5f
     val s = lm.getInstance(sun)
     lm.setDirection(s, 0.9f, -1.4f, -0.8f)
-    lm.setShadowOptions(s, LightManager.ShadowOptions().apply { mapSize = 2048; shadowFar = r * 5; constantBias = 0.001f; normalBias = 1f })
+    lm.setShadowOptions(s, LightManager.ShadowOptions().apply { mapSize = 2048; shadowFar = r * 5; constantBias = 0.001f; normalBias = 1f
+      stable = true; lispsm = false })   // as soft everywhere as the iPhone's, and it doesn't crawl as you turn
     // the spotlight's on the models, not on whoever stands beside them
     val tall = row.size
     val far = max(tall.x, max(tall.y, tall.z))
@@ -860,6 +884,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   private fun lens() {
     if (high > 0) eye?.setProjection(22.0, wide.toDouble() / high, max(distance / 200, 0.002f).toDouble(), 60.0, Camera.Fov.VERTICAL)
+    view?.setDynamicLightingOptions(max(distance / 50, 0.01f), distance + 8)   // how near and how far a lamp can be seen to light anything
   }
 
   private fun aim() {
@@ -1071,5 +1096,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   /** waits for the graphics chip to finish what it's been given */
   fun settle() { studio?.engine?.flushAndWait() }
   val health get() = "window $isAttachedToWindow, ${wide}x$high, surface ${swap != null}, models ${loaded.size}, room ${room?.id}, drawn $drawn, at %.3f %.3f %.3f, looking at %.3f %.3f %.3f".format(angle, tilt, distance, target.x, target.y, target.z)
+  /** what's over the picture, and what's in it */
+  val showing get() = "${if (cover.visibility == VISIBLE) "covered" else "clear"}, still ${left?.let { "${if (it.parent != null) "up" else "not up"} ${((it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.getPixel(4, 4) ?: 0).toUInt().toString(16)}" } ?: "none"}, drawn $fresh here, time ${picture.surfaceTexture?.timestamp}, models ${loaded.size}, framed $framed"
   fun held() = studio?.held ?: "nothing"
 }

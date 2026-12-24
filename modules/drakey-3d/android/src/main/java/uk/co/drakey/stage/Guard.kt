@@ -30,9 +30,18 @@ object Guard {
     val mark = file(c, "showing")
     level = if (mark.exists() && fell(c, mark.lastModified())) (was + 1).coerceAtMost(NONE) else was
     mark.delete()
-    if (level != was) runCatching { kept.writeText("$level ${version(c)}") }
+    if (level != was) keep(c)
     StageLook.note?.invoke("this phone: ${listOf("everything", "without shadows", "no 3D")[level]}")
     return level
+  }
+
+  private fun keep(c: Context) = runCatching { file(c, "level").writeText("$level ${version(c)}") }
+
+  /** It draws, but there's nothing in the picture: the website's from the next start. */
+  internal fun blank(c: Context) {
+    level = NONE
+    keep(c)
+    StageLook.note?.invoke("this phone: a blank picture")
   }
 
   /** Was it the drawing? Closed by hand, updated or restarted doesn't count, and nor does a mistake somewhere else in the app. */

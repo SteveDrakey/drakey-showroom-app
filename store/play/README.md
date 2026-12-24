@@ -6,7 +6,7 @@ Words and pictures are in `en-GB`. What to answer in the Play Console is below. 
 
 Actions > "Android - bundle for Google Play" > Run workflow. It builds `drakey-showroom.aab`, signs it with the upload key in the repo's secrets
 (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, alias `upload`) and keeps it with the run, as `play`, for 30 days. Nothing is sent to Google. The workflow has to be
-on `main` before Actions offers it. Until then, push to the branch `droid` with `[bundle]` in the commit message: that taps through the app first, then builds the same thing.
+on `main` before Actions offers it. Until then, push to the branch `droid` with `[bundle]` in the commit message: that taps through the app first, then builds the same thing. To check a fix, `[only droid-own-quick]` runs that one test (`.maestro/droid-tests.json` has the names) and never builds a bundle.
 
 The build number is the minutes since 1 December 2026, so it always goes up.
 

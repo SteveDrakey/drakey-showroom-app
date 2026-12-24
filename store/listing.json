@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "copyright": "2026 Drakey3DPrints",
   "categories": ["SHOPPING", "LIFESTYLE"],
   "locale": "en-GB",
@@ -23,7 +23,7 @@
     "",
     "WATCH IT PRINT",
     "• See any model being printed from the first layer to the last, or go in close and follow the nozzle line by line",
-    "• Look in on our own printers: a camera takes a photo after every layer, so you can see what's being made today",
+    "• Look in on our own printers in the Live tab: a camera takes a photo after every layer, so you can see what we've been making",
     "",
     "PUT THEM SIDE BY SIDE",
     "Stand up to five buildings together at one scale and see which is really taller. Or let the app pick five at random.",
@@ -41,7 +41,11 @@
     "",
     "Building names describe what each model shows. We aren't affiliated with or endorsed by any building's owners or architects. The term \"Etsy\" is a trademark of Etsy, Inc. This application uses the Etsy API but is not endorsed or certified by Etsy, Inc."
   ],
-  "whatsNew": null,
+  "whatsNew": [
+    "• The cameras on our printers have their own tab, Live.",
+    "• Slide the panel under a model away to see more of the 3D. Tap its name to bring it back.",
+    "• How It's Cut shows where a tall model comes apart and how the pieces join, drawn from the file we print."
+  ],
   "reviewNotes": [
     "There is no account or sign-in. Everything can be used straight away.",
     "",
@@ -49,7 +53,7 @@
     "",
     "To try the main features: open any model in Browse, turn it with a finger, and use the Scale, Colour, Place, Next to and Explore tabs under it. 'In Your Room' uses the camera to stand it in your room (it needs a real device). In Collection, tap 'Add Models I Own' and tick a few to see them on a shelf in 3D.",
     "",
-    "'On Our Printers' on the Browse page shows photos from the cameras inside our own 3D printers.",
+    "The Live tab shows photos from the cameras inside our own 3D printers.",
     "",
     "Collection > My Designs is for customers we're making a design for. We send them a private link or a 4-digit code, and they can leave comments for us on that design. Only people with the link see them, and we read and can remove every one."
   ]

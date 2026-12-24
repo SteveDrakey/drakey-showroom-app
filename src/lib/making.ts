@@ -15,11 +15,14 @@ export function printMinutes(item: Item, size?: Size) {
   return Math.exp(Math.log(a.min) + (Math.log(b.min) - Math.log(a.min)) * t);
 }
 
-/** Too tall for one go on the printer, or too wide. Up to about 25 cm tall they mostly print in one piece. */
-export function isBig(item: Item, size: Size) {
+function measured(item: Item, size: Size) {
   const { size: [w, d, h], basis } = item.model, k = size.cm / (size.dim === 'width' ? Math.max(w, d) : basis ?? h);
-  return h * k > 25.6 || Math.max(w, d) * k > 32;
+  return { tall: h * k, wide: Math.max(w, d) * k };
 }
+/** Too tall for our smaller printers. Up to there they mostly print in one piece. */
+export const isBig = (item: Item, size: Size) => { const { tall, wide } = measured(item, size); return tall > 25.6 || wide > 32; };
+/** Too big for the biggest one, so it's always in pieces. */
+export const tooBig = (item: Item, size: Size) => { const { tall, wide } = measured(item, size); return tall > 32.5 || wide > 32; };
 
 /** Drawn at more than one size, the drawing nearest to the one they've picked. */
 export const nearestCut = (cuts: Item['cuts'], size?: Size) => (cuts ?? []).reduce<NonNullable<Item['cuts']>[number] | undefined>(

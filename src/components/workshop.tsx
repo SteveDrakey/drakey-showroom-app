@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, AppState, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
@@ -7,38 +7,22 @@ import { AccessibilityInfo, AppState, Pressable, StyleSheet, View, type GestureR
 import { C } from '@/lib/theme';
 import { ago, spread, useWorkshop, type Camera } from '@/lib/workshop';
 
-import { LINKS, Txt } from './ui';
+import { Txt } from './ui';
 
-/** Looks at the cameras while it's on the screen, once a minute: they take a picture a layer. */
+/** Looks at the cameras while their tab's showing, once a minute and when the app's opened again: they take a picture a layer. */
 export function useLive() {
   const { cameras, failed, reload } = useWorkshop();
   useFocusEffect(useCallback(() => {
     void reload();
     const timer = setInterval(() => { if (AppState.currentState === 'active') void reload(); }, 60_000);
-    return () => clearInterval(timer);
+    const back = AppState.addEventListener('change', s => { if (s === 'active') void reload(); });
+    return () => { clearInterval(timer); back.remove(); };
   }, [reload]));
   return { cameras, failed, reload };
 }
 
 const Now = () => <View style={styles.live}><View style={styles.dot} /><Txt type="footnote" bold style={{ color: '#ffffff' }}>Printing Now</Txt></View>;
 const layer = (c: Camera, n = c.last.layer) => `Layer ${n.toLocaleString()}`;
-
-/** On the first screen: the newest picture from the workshop. Nothing at all when the cameras aren't answering. */
-export function WorkshopCard() {
-  const router = useRouter();
-  const { cameras } = useLive();
-  const c = cameras?.[0];
-  if (!c) return null;
-  const many = cameras.filter(x => x.live).length, title = c.live ? 'On Our Printers' : 'Last off Our Printers';
-  const words = c.live ? `${many > 1 ? `${many} printing. ` : ''}${layer(c)}, ${ago(c.last.timestamp)}` : `${layer(c)}, ${ago(c.last.timestamp)}`;
-  return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${title}. ${words}`} accessibilityHint="Watch it being printed" onPress={() => router.push('/workshop')} style={({ pressed }) => [{ gap: 8, paddingHorizontal: 16 }, pressed && { opacity: 0.7 }]}>
-      <View style={styles.title}><Txt type="title2" bold>{title}</Txt><SymbolView name={LINKS.next} size={16} tintColor={C.dim} /></View>
-      <View style={styles.picture}><Image source={c.last.url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />{c.live && <Now />}</View>
-      <Txt type="subheadline" dim>{words}</Txt>
-    </Pressable>
-  );
-}
 
 const FRAMES = 90, HOLD = 24;
 
@@ -52,6 +36,7 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
   const [playing, setPlaying] = useState(false);
   const [wide, setWide] = useState(1);
   const n = Math.min(at, frames.length - 1), f = frames[n];
+  const here = useIsFocused();   // a tab stays open behind the others: it waits there, and carries on
 
   // the pictures first, a few at a time, so it plays without gaps. Later ones just join the end
   useEffect(() => {
@@ -74,10 +59,10 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
     void AccessibilityInfo.isReduceMotionEnabled().then(still => { if (!still || !auto) { setAt(0); setPlaying(true); } });
   }, [loaded, started, frames.length, auto]);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !here) return;
     const timer = setInterval(() => setAt(i => (i + 1 >= frames.length + HOLD ? 0 : i + 1)), 90);   // it waits at the end before it goes round again
     return () => clearInterval(timer);
-  }, [playing, frames.length]);
+  }, [playing, here, frames.length]);
 
   const press = () => (loaded ? setPlaying(p => !p) : setWanted(true));
   const drag = (e: GestureResponderEvent) => { setPlaying(false); setAt(Math.round(Math.min(Math.max(e.nativeEvent.locationX / wide, 0), 1) * (frames.length - 1))); };
@@ -105,7 +90,6 @@ export function Timelapse({ camera, auto }: { camera: Camera; auto?: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  title: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   picture: { width: '100%', aspectRatio: 14 / 9, borderRadius: 22, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#15171a' },
   live: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: 'rgba(0,0,0,.65)' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff453a' },

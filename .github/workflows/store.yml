@@ -34,7 +34,7 @@ jobs:
         if: steps.built.outputs.cache-hit == 'true'
         run: npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js --bundle-output DrakeyShowroom.app/main.jsbundle --assets-dest DrakeyShowroom.app
       - name: Pictures
-        env: { FLOW: store }
+        env: { FLOW: "${{ contains(github.event.head_commit.message, '[more]') && 'store-more' || 'store' }}" }
         run: |
           for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done   # a big download that sometimes breaks off
           for kind in iphone ipad; do

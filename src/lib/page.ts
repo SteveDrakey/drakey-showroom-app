@@ -1,4 +1,5 @@
-// Android only: runs inside the website's 3D page, before the site's own script (site-stage.tsx, site-design.tsx).
+// Android only: runs inside the website's 3D page (stage.android.tsx, site-design.tsx). It's handed over as the page opens, which is nearly always before the
+// site's own script. When the app's just been started, the site can be quicker: each of these has to work then too.
 
 /** What the app wants to see. Everything's in the page's own address too, so it opens that way. */
 export type Want = {
@@ -20,26 +21,34 @@ const STAGE_CSS = `
   .stage .viewbar { visibility: hidden !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 92px !important; pointer-events: none !important }
   html:not(.rides) .ride { display: none !important }`;
 
+// the test build only (droid.yml): when each touch happened and when the page heard of it, for the phone's log
+const TOUCHES = process.env.EXPO_PUBLIC_TOUCHES ? `
+  for (const t of ['focus', 'pointerdown', 'pointerup', 'pointercancel', 'contextmenu', 'click']) addEventListener(t, e => tell({ t: 'touch', what: t, at: Math.round(e.timeStamp), heard: Math.round(performance.now()),
+    x: Math.round(e.clientX), y: Math.round(e.clientY), on: String(e.target.className || e.target.tagName || 'page').slice(0, 30) }), { capture: true, passive: true });` : '';
+
 const START = `
   if (location.host !== '${HOST}' || window.Drakey) return;
   const tell = m => window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m));
   const css = text => { const add = () => { const s = document.createElement('style'); s.textContent = text; document.documentElement.appendChild(s); }; if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true }); };
   // the site draws the 3D again all the time, moving or not. On a phone that's battery: left alone for a few seconds it's drawn twice a second, and with
-  // another screen over it, not at all
+  // another screen over it, not at all. Nor while a finger's down and hasn't moved: a slow phone would be drawing when it should be noticing a tap
   const frame = requestAnimationFrame.bind(window), drop = cancelAnimationFrame.bind(window), held = new Map();
-  let resting = false, open = false, last = performance.now(), count = 0;
-  const wake = () => { last = performance.now(); if (resting) return; const now = [...held.values()]; held.clear(); now.forEach(f => frame(f)); };
+  let resting = false, open = false, still = false, last = performance.now(), count = 0;
+  const wake = () => { still = false; last = performance.now(); if (resting) return; const now = [...held.values()]; held.clear(); now.forEach(f => frame(f)); };
   window.requestAnimationFrame = f => {
-    if (!resting && (!open || performance.now() - last < 4000)) return frame(f);
+    if (!resting && !still && (!open || performance.now() - last < 4000)) return frame(f);
     const id = -(++count);
     held.set(id, f);
-    if (!resting) setTimeout(() => { if (!resting && held.delete(id)) frame(f); }, 500);
+    if (!resting) setTimeout(() => { if (!resting && !still && held.delete(id)) frame(f); }, 500);
     return id;
   };
   window.cancelAnimationFrame = id => (id < 0 ? void held.delete(id) : drop(id));
-  for (const t of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'input', 'scroll', 'resize']) addEventListener(t, wake, { capture: true, passive: true });
+  let down = 0;
+  addEventListener('pointerdown', () => { still = open; clearTimeout(down); down = setTimeout(wake, 700); }, { capture: true, passive: true });
+  for (const t of ['pointerup', 'pointercancel', 'pointermove', 'touchmove', 'wheel', 'input', 'scroll', 'resize']) addEventListener(t, wake, { capture: true, passive: true });
   addEventListener('model-ready', () => { open = true; wake(); });
-  const rest = yes => { resting = yes; wake(); };`;
+  const rest = yes => { resting = yes; wake(); };
+  const loaded = () => { const l = document.querySelector('.stage .loading'); return !!document.querySelector('.stage') && !(l && l.textContent.startsWith('Loading')); };${TOUCHES}`;
 
 /** The 3D and nothing else. The app says what it wants with Drakey.want(...), and the page's own controls do it. */
 export const STAGE_SCRIPT = `(() => {${START}
@@ -91,11 +100,13 @@ export const STAGE_SCRIPT = `(() => {${START}
     // the box has changed shape: fit the model to it again, once it's stopped
     fit: () => { const b = $('.pb-options'); if (ready && b) { b.click(); b.click(); } },
   };
+  if (loaded()) dispatchEvent(new Event('model-ready'));   // it's been said already
 })(); true;`;
 
 const DESIGN_CSS = `
   .top,.site-foot,.trust-strip,.intro-bar,.ar-btn,.arhint,.panel>.back,.private-note,.plans-mini,.plans-dock,.earth-btn,.sv-btn,.photo-swap,.copy-link { display: none !important }
   html,body { overscroll-behavior: none }
+  button { user-select: none; -webkit-user-select: none }
   .view.full .stage { height: calc(100dvh - 64px) !important }
   .view:not(.full) .stage { top: 0 !important }`;
 
@@ -103,20 +114,32 @@ const DESIGN_CSS = `
 export const DESIGN_SCRIPT = `(() => {${START}
   css(${JSON.stringify(DESIGN_CSS)});
   window.Drakey = { rest };
-  addEventListener('model-ready', () => tell({ t: document.querySelector('.stage .loading') ? (navigator.onLine ? 'failed' : 'offline') : 'ready' }));
+  // (the example's own page of the shop can open first: that's not it yet)
+  addEventListener('model-ready', () => location.pathname.startsWith('/concept/') && tell({ t: document.querySelector('.stage .loading') ? (navigator.onLine ? 'failed' : 'offline') : 'ready' }));
+  // a button that's held a bit long is still pressed, like the rest of the app's. Android would select its words instead, and nothing would happen
+  let slow = null;
+  const button = e => (e.target.closest ? e.target.closest('button') : null);
+  addEventListener('contextmenu', e => { slow = button(e); if (slow) e.preventDefault(); }, true);
+  addEventListener('pointercancel', () => { slow = null; }, true);
+  addEventListener('click', e => { if (e.isTrusted) slow = null; }, true);
+  addEventListener('pointerup', e => { const b = slow; if (b && button(e) === b) setTimeout(() => { if (slow === b) { slow = null; b.click(); } }, 60); else slow = null; }, true);
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href^="/"]');
     if (!a) return;
     e.preventDefault(); e.stopImmediatePropagation();
     tell({ t: 'open', path: a.getAttribute('href') });
   }, true);
+  if (loaded()) dispatchEvent(new Event('model-ready'));   // it's been said already
 })(); true;`;
 
 /** The example: a shop model set out as a design, on the same page. The page asks for the design and its comments as it would for a real one, and it's
  *  answered here, so nothing written on it leaves the phone. */
 export const exampleScript = (design: { slug: string }, first: object[]) => `(() => {
   if (location.host !== '${HOST}' || window.fetch.example) return;
-  history.replaceState(null, '', '/concept/${design.slug}');
+  const here = () => history.replaceState(null, '', '/concept/${design.slug}'), stage = document.querySelector('.stage'), l = document.querySelector('.stage .loading');
+  // if the site's started, it's opening the shop's page: that has to finish before it can be sent to another
+  const turn = () => setTimeout(() => { here(); dispatchEvent(new PopStateEvent('popstate', { state: null })); });
+  if (!stage) here(); else if (l && l.textContent.startsWith('Loading')) addEventListener('model-ready', turn, { once: true }); else turn();
   const real = window.fetch.bind(window), KEY = 'example-comments';
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
   const say = (body, status) => Promise.resolve(new Response(JSON.stringify(body), { status: status || 200, headers: { 'Content-Type': 'application/json' } }));

@@ -5,7 +5,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
 - openLink: "drakeyshowroom://model/burj-khalifa"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
-- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 14-model } }
+- runFlow: { file: wait.yaml, env: { FOR: 45000, PIC: 14-model } }
 - tapOn: "Explore"
 - tapOn: { text: "How It.s Cut", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 15-how-its-cut } }
@@ -18,7 +18,7 @@ appId: uk.co.drakey.showroom
 - doubleTapOn: { point: "50%, 50%" }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 18-photo-closer } }
 - tapOn: { text: "Close", optional: true }
-- tapOn: { text: "Drawings", index: 0, optional: true }
+- tapOn: { text: "Drawings", index: 0 }
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 19-drawings } }
 - tapOn: { text: "Show inches|Show cm", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 20-drawings-unit } }

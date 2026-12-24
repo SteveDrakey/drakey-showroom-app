@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +20,7 @@ import { SiteDesign } from './site-design';
 import { Split } from './split';
 import { Stage } from './stage';
 import { Button, Empty, Offline, Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** A private design, still being worked on: turn it round, stand it in your room, say what should change, see what has. */
 export default function DesignScreen() {

@@ -26,7 +26,7 @@
         "backgroundColor": "#15171A",
         "foregroundImage": "./assets/adaptive.png"
       },
-      "predictiveBackGestureEnabled": true,
+      "predictiveBackGestureEnabled": false,
       "userInterfaceStyle": "dark",
       "intentFilters": [
         {

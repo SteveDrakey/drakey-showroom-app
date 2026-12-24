@@ -22,6 +22,14 @@ Google wants new apps to target Android 16 (API 36) from 31 August 2026. The app
 
 Google's rule about 12 testers for 14 days is for personal accounts. This is an organisation's account, so it doesn't apply.
 
+## Pictures
+
+`images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - look" runs), 1080 x 2400, with the test phone's network icons taken off the top bar. `5-lights-off` is from
+the `droid` one. None of them shows the printers' cameras, and none should: what's on the bed is somebody's order.
+
+The 3D in the app is the website's own for now. When Android gets its own 3D, take these again: `1-side-by-side`, `2-model`, `3-my-shelf`, `5-lights-off`, and `featureGraphic.png` if the
+new 3D looks different enough. `4-collection`, `6-how-its-cut`, `7-drawings` and `8-all-models` have no live 3D in them and can stay. The words don't say how the 3D is drawn, so they can stay too.
+
 ## Store settings
 
 | | |

@@ -54,6 +54,7 @@ jobs:
           restore-keys: gradle-
       - name: Build
         if: steps.built.outputs.cache-hit != 'true'
+        env: { EXPO_PUBLIC_TOUCHES: "1" }   # the phone's log says when each touch on the 3D happened. Not in the bundle
         run: |
           npm ci && npm run typecheck && npx expo prebuild --platform android --no-install
           cd android && chmod +x gradlew && ./gradlew --no-daemon --build-cache assembleRelease -PreactNativeArchitectures=x86_64
@@ -72,10 +73,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: droid, api: 36, profile: pixel_7, flow: droid }
+          - { name: droid, api: 36, profile: pixel_7, flow: droid, screen: "adb shell wm size 540x1200 && adb shell wm density 210" }
           - { name: droid-pages, api: 36, profile: pixel_7, flow: droid-pages }
           - { name: droid-own, api: 36, profile: pixel_7, flow: droid-own }
+          # with a quarter of the picture to draw it's nearer a real phone's speed
+          - { name: droid-own-quick, api: 36, profile: pixel_7, flow: droid-own, screen: "adb shell wm size 540x1200 && adb shell wm density 210" }
           - { name: droid-big-words, api: 34, profile: small_phone, flow: droid-size, words: "1.5" }
+          - { name: droid-store, api: 36, profile: pixel_7, flow: droid-store }
           - { name: droid-tablet, api: 36, profile: pixel_tablet, flow: droid-size }
     steps:
       - uses: actions/checkout@v7
@@ -100,7 +104,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: false
-          script: adb shell settings put system font_scale ${{ matrix.words || '1.0' }} && adb install app.apk && bash .maestro/run.sh ${{ matrix.name }}
+          script: adb shell settings put system font_scale ${{ matrix.words || '1.0' }} && ${{ matrix.screen || 'true' }} && adb install app.apk && bash .maestro/run.sh ${{ matrix.name }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "${{ matrix.name }}", path: shots, retention-days: 5 }

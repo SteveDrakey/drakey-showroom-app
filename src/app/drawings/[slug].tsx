@@ -60,7 +60,7 @@ function Sheets({ item }: { item: Item }) {
       </Stack.Toolbar>
       {state !== 'failed' && (
         <WebView<object> key={again} ref={web} source={{ html: page(), baseUrl: SITE }} style={styles.fill} containerStyle={styles.fill} onMessage={e => void heard(e.nativeEvent.data)}
-          accessibilityLabel={`Drawings of ${item.name}`} allowsLinkPreview={false} dataDetectorTypes="none" bounces={false} setSupportMultipleWindows={false}
+          accessibilityLabel={`Drawings of ${item.name}`} allowsLinkPreview={false} {...(DrakeyMapView && { dataDetectorTypes: 'none' as const })} bounces={false} setSupportMultipleWindows={false}
           onShouldStartLoadWithRequest={r => r.url === 'about:blank' || r.url === SITE || r.url === `${SITE}/`} onContentProcessDidTerminate={retry} onError={() => setState('failed')} />
       )}
       {(state === 'loading' || saving) && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#e9dcc0" /></View>}

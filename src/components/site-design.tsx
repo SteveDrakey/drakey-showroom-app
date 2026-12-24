@@ -1,8 +1,9 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { WebView } from 'react-native-webview';
 
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
 import { answers, remember, useComments, type Comment } from '@/lib/designs';
@@ -30,6 +31,12 @@ export function SiteDesign({ item, design, example }: { item: Item; design: NonN
   const { all } = useComments(item.slug, !!example);
   const [state, setState] = useState('loading'), [again, setAgain] = useState(0);
   useEffect(() => { if (all && !example) void remember({ key: item.slug, said: answers(all, design), seen: design.history.length, file: item.model.file }); }, [all, design, item, example]);
+  const web = useRef<WebView<object>>(null);
+  useFocusEffect(useCallback(() => {
+    const rest = (yes: boolean) => web.current?.injectJavaScript(`window.Drakey && Drakey.rest(${yes}); true;`);
+    rest(false);
+    return () => rest(true);
+  }, []));
   const heard = ({ t, path }: { t: string; path?: unknown }) => {
     if (t !== 'open') return setState(t);
     const [, page, slug] = /^\/(model|concept|guide)\/([\w-]+)/.exec(String(path)) ?? [];
@@ -54,7 +61,7 @@ export function SiteDesign({ item, design, example }: { item: Item; design: NonN
         : state === 'failed' ? <Empty symbol={{ ios: 'exclamationmark.triangle', android: 'warning' }} title="Design Didn’t Load" text="Something went wrong with this one. Try again in a moment." action="Try Again" onAction={() => { setState('loading'); setAgain(n => n + 1); }} />
         : (
           // the site has no page for the example: it opens on that model, and the script puts the design there
-          <SiteView key={again} url={example ? `${SITE}/model/${item.slug}?v=3d` : `${SITE}/concept/${item.slug}`} label={item.name} script={script} onSay={heard}>
+          <SiteView key={again} ref={web} url={example ? `${SITE}/model/${item.slug}?v=3d` : `${SITE}/concept/${item.slug}`} label={item.name} script={script} onSay={heard}>
             {state === 'loading' && <View style={styles.middle}><ActivityIndicator size="large" color="#ffffff" /></View>}
           </SiteView>
         )}

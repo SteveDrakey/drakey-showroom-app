@@ -1,6 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { designIn, TRY, useDesigns } from '@/lib/designs';
 import { C } from '@/lib/theme';
 
 import { Button, LINKS, Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** Private designs, opened with the link we send. */
 export function DesignsList() {

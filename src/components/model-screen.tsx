@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -23,6 +22,7 @@ import { Split } from './split';
 import { Stage } from './stage';
 import { Tip } from './tip';
 import { Button, Empty, Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** The model, standing somewhere, with its choices underneath. */
 export default function ModelScreen() {

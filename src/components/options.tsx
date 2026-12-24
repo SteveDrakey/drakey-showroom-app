@@ -1,7 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource, type ScrollViewInstance } from 'react-native';
 
 import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
@@ -14,14 +13,20 @@ import { SegmentsView } from '@/modules/drakey-3d';
 
 import { Picker } from './picker';
 import { Txt, type Symbol } from './ui';
+import { SymbolView } from './symbol';
 
 export function Segments({ names, at, onPick }: { names: string[]; at: number; onPick: (i: number) => void }) {
-  if (SegmentsView) return <SegmentsView names={names} at={at} onPick={e => onPick(e.nativeEvent.at)} style={styles.segments} />;
-  // Android's kind of tabs. In a row that scrolls, for when the words are big
+  return SegmentsView ? <SegmentsView names={names} at={at} onPick={e => onPick(e.nativeEvent.at)} style={styles.segments} /> : <Tabs names={names} at={at} onPick={onPick} />;
+}
+
+/** Android's kind. In a row that scrolls, for when the words are big: the one that's picked is brought into view. */
+function Tabs({ names, at, onPick }: { names: string[]; at: number; onPick: (i: number) => void }) {
+  const row = useRef<ScrollViewInstance>(null), from = useRef<number[]>([]);
+  useEffect(() => row.current?.scrollTo({ x: Math.max((from.current[at] ?? 0) - 60, 0) }), [at]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.tabs}>
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.tabs}>
       {names.map((n, i) => (
-        <Pressable key={n} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => { tick(); onPick(i); }} android_ripple={{ color: '#ffffff20' }} style={[styles.tab, i === at && styles.picked]}>
+        <Pressable key={n} onLayout={e => { from.current[i] = e.nativeEvent.layout.x; }} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => { tick(); onPick(i); }} android_ripple={{ color: '#ffffff20' }} style={[styles.tab, i === at && styles.picked]}>
           <Txt type="subheadline" bold={i === at} dim={i !== at}>{n}</Txt>
         </Pressable>
       ))}

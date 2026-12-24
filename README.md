@@ -6,8 +6,8 @@ might stand - a desk, a shelf, your own room - at its real size, then buying it 
 © Drakey3DPrints. All rights reserved: the code is here to be read and built, not reused. The models aren't in this repo, and they're for
 looking at in the app and on the site, not for printing or passing on.
 
-- `src/app` - the screens. Three tabs, `(browse)`, `(saved)` (Collection: what you own, your wish list, designs in progress) and
-  `(search)`, each opening models inside itself so the tab bar stays. Over the tabs: `details/[slug]` (words, reviews and the
+- `src/app` - the screens. Four tabs, `(browse)`, `(saved)` (Collection: what you own, your wish list, designs in progress), `(live)`
+  (the cameras on our printers) and `(search)`. Models open inside a tab so the tab bar stays. Over the tabs: `cut/[slug]` (how it's cut to print, with drawings from the site), `details/[slug]` (words, reviews and the
   real building), `photos/[slug]`, `view/[slug]` (your own room), `concept/[key]` (a private design), `about`.
 - `src/app/(tabs)/(saved)/saved.tsx` - Collection: the models they own, standing in 3D (`my-shelf.tsx`) in the size and colour they have
   (`mine.tsx`), sets to finish (`goals.tsx`), and a wish list to send. It's all kept on the phone and goes in its backup.
@@ -30,7 +30,7 @@ looking at in the app and on the site, not for printing or passing on.
   `scripts/drawings/page.js`). Run `npm run site` with that repo beside this one, before a release or when any of those change.
 - `scripts/also.mjs` - "People who bought this also bought": turns the shop's own order counts into a list for each model
   (`assets/also.json`, `npm run also`). Only pairs that two or more people bought, and only the order they come in, never the numbers.
-- `src/components/explore.tsx` - the Explore tab: drawings, measure, lines, take apart, how it prints, the real one (Apple's 3D map)
+- `src/components/explore.tsx` - the Explore tab: drawings, watch it print, measure, lines, take apart, how it's cut, the real one (Apple's 3D map)
   and instructions. Measuring and the rest are drawn by the native view (`StageView.swift`, "the closer looks").
 - `src/lib/catalog.tsx` - the list of models. It starts from `assets/catalog.json`, then uses the site's `/app.json` if there is
   one. The names of the current 3D files come from the site's `/live.json`, so an updated model shows without an app update.

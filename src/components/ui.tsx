@@ -2,7 +2,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 
-import { usePrefs } from '@/lib/prefs';
+import { usePrefs, type Pick } from '@/lib/prefs';
 import { C } from '@/lib/theme';
 
 export type Symbol = SymbolViewProps['name'];
@@ -49,10 +49,11 @@ export function Disc({ label, symbol, on, onPress, style }: { label: string; sym
   );
 }
 
-export function Heart({ slug, name, style }: { slug: string; name: string; style?: StyleProp<ViewStyle> }) {
+/** as: the size and colour they'd want it in. */
+export function Heart({ slug, name, as, style }: { slug: string; name: string; as?: Pick; style?: StyleProp<ViewStyle> }) {
   const { isSaved, toggle } = usePrefs();
   const on = isSaved(slug);
-  return <Disc label={`${on ? 'Remove' : 'Save'} ${name}`} symbol={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} on={on} onPress={() => toggle(slug)} style={style} />;
+  return <Disc label={`${on ? 'Remove' : 'Save'} ${name}`} symbol={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} on={on} onPress={() => toggle(slug, on ? undefined : as)} style={style} />;
 }
 
 /** Nothing to show here: a symbol, what's going on, and what to do about it. */
@@ -80,9 +81,10 @@ const styles = StyleSheet.create({
   empty: { flexGrow: 1, minHeight: 360, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 32 },
 });
 
-export function Offline({ onRetry }: { onRetry: () => void }) {
-  return <Empty symbol={{ ios: 'wifi.slash', android: 'wifi_off' }} title="No connection"
-    text="The 3D models load from the internet. Check your signal or Wi-Fi, then try again." action="Try again" onAction={onRetry} />;
+/** what: the thing that comes from the internet. */
+export function Offline({ onRetry, what = 'The 3D models load' }: { onRetry: () => void; what?: string }) {
+  return <Empty symbol={{ ios: 'wifi.slash', android: 'wifi_off' }} title="No Connection"
+    text={`${what} from the internet. Check your signal or Wi-Fi, then try again.`} action="Try Again" onAction={onRetry} />;
 }
 
 export const LINKS: Record<'out' | 'next', Symbol> = {
@@ -102,7 +104,7 @@ export function Section({ title, note, children }: { title?: string; note?: stri
 
 export function Row({ label, detail, symbol = LINKS.next, last, onPress }: { label: string; detail?: string; symbol?: Symbol; last?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="link" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.soft }]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={[label, detail].filter(Boolean).join(', ')} onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.soft }]}>
       <Txt style={{ flex: 1 }}>{label}</Txt>
       {detail && <Txt dim>{detail}</Txt>}
       <SymbolView name={symbol} size={14} tintColor={C.dim} />

@@ -1,3 +1,4 @@
+import CoreVideo
 import RealityKit
 import UIKit
 
@@ -15,7 +16,7 @@ struct Shot: Decodable {
   struct Pin: Decodable { let label: String; let closed: Bool; let point, normal: [Float] }
   let name: String; let models: [Model]; let place: String; let things: [String]?; let dark: Bool?; let view: String?; let look: [Float]?; let wide: Bool?
   let pins: [Pin]?; let change: URL?; let turn: Float?; let tap: [CGFloat]?; let then: Float?; let picking: Bool?
-  let measure: String?; let lines, apart, rides: Bool?; let plan: [Int]?; let ride: Float?
+  let measure: String?; let lines, apart, rides: Bool?; let ride: Float?
   /// push: opens as another page, sliding over the last as the app does. pop: goes back. Both are photographed off the screen, not by the 3D view
   let page: String?
   /// being printed: how far up it's got (less than 0: let it run), and close in on the lines
@@ -52,6 +53,21 @@ final class Page: UIViewController {
     super.viewDidLayoutSubviews()
     stage.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: view.bounds.height * 0.52)
   }
+}
+
+/// As the camera gives them: on its side, brightness first and colour after.
+func room() -> CVPixelBuffer {
+  let w = 960, h = 720
+  var made: CVPixelBuffer?
+  CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &made)
+  let p = made!
+  CVPixelBufferLockBaseAddress(p, [])
+  let light = CVPixelBufferGetBaseAddressOfPlane(p, 0)!.assumingMemoryBound(to: UInt8.self), a = CVPixelBufferGetBytesPerRowOfPlane(p, 0)
+  let tint = CVPixelBufferGetBaseAddressOfPlane(p, 1)!.assumingMemoryBound(to: UInt8.self), b = CVPixelBufferGetBytesPerRowOfPlane(p, 1)
+  for y in 0..<h { for x in 0..<w { light[y * a + x] = UInt8(60 + 160 * x / w) } }
+  for y in 0..<h / 2 { for x in 0..<w / 2 { tint[y * b + x * 2] = y < h / 4 ? 170 : 110; tint[y * b + x * 2 + 1] = y < h / 4 ? 110 : 170 } }
+  CVPixelBufferUnlockBaseAddress(p, [])
+  return p
 }
 
 final class LookScene: UIResponder, UIWindowSceneDelegate {
@@ -99,7 +115,14 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
             switch way {
             case "push": pages!.pushViewController(new, animated: true)
             case "pop": pages!.popViewController(animated: true)
-            case "camera":   // a simulator has none, but it's a second 3D view all the same
+            case "room":   // the camera's picture, drawn by us: grey, darkest at the top, bluer to the right and redder to the left
+              new.stage.camera = true
+              pages!.pushViewController(new, animated: true)
+              try await ready()
+              log += "  \(await new.stage.pretend(room()))\n"
+              let shared = await withCheckedContinuation { c in new.stage.picture { c.resume(returning: $0) } }
+              if let shared { try? FileManager.default.copyItem(at: shared, to: docs.appendingPathComponent("shared.jpg")) }
+            case "camera":   // a simulator has none, but the 3D view's handed over all the same
               new.stage.camera = true
               pages!.pushViewController(new, animated: true)
               try await ready()
@@ -109,7 +132,7 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
               pages!.pushViewController(UIViewController(), animated: true)
               try await Task.sleep(for: .seconds(2))
               var frames = 0
-              let count = StageView.views[false]!.scene.subscribe(to: SceneEvents.Update.self) { _ in frames += 1 }
+              let count = StageView.one!.scene.subscribe(to: SceneEvents.Update.self) { _ in frames += 1 }
               try await Task.sleep(for: .seconds(2))
               count.cancel()
               log += "  frames in 2 s with no 3D on the screen: \(frames)\n"
@@ -136,7 +159,7 @@ final class LookScene: UIResponder, UIWindowSceneDelegate {
           stage.pins = (s.pins ?? []).enumerated().map { StagePin(id: "\($0.offset)", label: $0.element.label, closed: $0.element.closed, point: SIMD3($0.element.point[0], $0.element.point[1], $0.element.point[2]), normal: SIMD3($0.element.normal[0], $0.element.normal[1], $0.element.normal[2])) }
           stage.change = s.change
           stage.picking = s.picking ?? false
-          stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.plan = s.plan ?? []; stage.rides = s.rides ?? false; stage.prints = false
+          stage.measure = s.measure ?? ""; stage.lines = s.lines ?? false; stage.apart = false; stage.rides = s.rides ?? false; stage.prints = false
           stage.onPick = { p, n, from, _, area in log += "  tapped \(p) facing \(n) from \(from), face \(area) mm2\n" }
           stage.refresh()
           for _ in 0..<150 where state == "loading" || state == "" { try await Task.sleep(for: .milliseconds(200)) }

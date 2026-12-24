@@ -46,6 +46,9 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
     <>
       <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: true, fullScreenGestureEnabled: false }} />
       <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu icon="info.circle" title="Open One" accessibilityLabel="Open one of these">
+          {items.map(i => <Stack.Toolbar.MenuAction key={i.slug} onPress={() => router.push({ pathname: '/model/[slug]', params: { slug: i.slug } })}>{i.name}</Stack.Toolbar.MenuAction>)}
+        </Stack.Toolbar.Menu>
         {!mine && <Stack.Toolbar.Button icon="dice" accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />}
         <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />
       </Stack.Toolbar>
@@ -57,8 +60,7 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
               onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: on[0], with: on.slice(1).join(), at: ratio ?? '', mine: mine ? '1' : '' } })} />}
           </View>
         </Stage>
-      }>
-        <Segments names={['Models', 'Scale', 'Place', 'Next to']} at={tab} onPick={setTab} />
+      } head={(_, show) => <Segments names={['Models', 'Scale', 'Place', 'Next to']} at={tab} onPick={i => { setTab(i); show(); }} />}>
         {tab === 0 ? <Models items={these} on={on} onToggle={toggle} onMore={() => setAdding(true)} /> : tab === 1 ? <Scales at={scale} mixed={mixed} onPick={n => { setMixed(false); setAt(n); }} onMixed={() => setMixed(true)} mine={mine && owned.some(o => o.size)} tall={n => len(Math.max(...items.map(i => tallAt(i, n))))} />
           : tab === 2 ? <Places items={these} /> : <Things items={these} />}
         {odd.length > 0 && <Txt type="footnote" dim>{`Not to scale: ${odd.map(i => i.name).join(', ')}`}</Txt>}

@@ -6,9 +6,9 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-01-browse
-- scrollUntilVisible: { element: "Tallest Buildings, see all .*", timeout: 20000, centerElement: true, optional: true }
+- scrollUntilVisible: { element: "Tallest First, see all .*", timeout: 20000, centerElement: true, optional: true }
 - takeScreenshot: ${LOOK}-02-browse-down
-- tapOn: { text: "Tallest Buildings, see all .*", optional: true }
+- tapOn: { text: "Tallest First, see all .*", optional: true }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-03-tallest
 
@@ -22,12 +22,12 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-05-scale
 - tapOn: { text: "Models", optional: true }
-- tapOn: { text: "More", optional: true }
+- tapOn: { text: "Add a Model", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-05-more
 - tapOn: { text: "Done", optional: true }
 - waitForAnimationToEnd: { timeout: 2000 }
-- tapOn: { text: "Back|Tallest Buildings", optional: true }
+- tapOn: { text: "Back|Tallest First", optional: true }
 
 # a model
 - tapOn: { text: "Jeddah Tower.*", index: 0, optional: true }

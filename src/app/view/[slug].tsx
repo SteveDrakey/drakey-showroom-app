@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Lost } from '@/components/lost';
 import { SiteView } from '@/components/site-view';
 import { Empty, Offline, Txt } from '@/components/ui';
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
@@ -17,7 +18,7 @@ export default function ViewScreen() {
   const { slug, with: others, at, mine } = useLocalSearchParams<{ slug: string; with?: string; at?: string; mine?: string }>();
   const { bySlug } = useCatalog();
   const items = [slug, ...(others ? others.split(',') : [])].flatMap(s => bySlug.get(s) ?? []);
-  if (!items.length) return <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="Model Not Found" text="It may have been taken out of the shop." />;
+  if (!items.length) return <Lost />;
   return Platform.OS === 'ios' ? <Room items={items} ratio={Number(at) || null} mine={!!mine} /> : <Site item={items[0]} />;
 }
 
@@ -65,7 +66,7 @@ function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; min
       </Stack.Toolbar>
       <Stack.Toolbar>
         {one && one.sizes.length > 1 && size && (
-          <Stack.Toolbar.Menu icon="ruler" title="Size" accessibilityLabel={`Size, ${sizeLabel(size)}`}>
+          <Stack.Toolbar.Menu icon="ruler" title={size.ratio ? 'Scale' : 'Size'} accessibilityLabel={`${size.ratio ? 'Scale' : 'Size'}, ${sizeLabel(size)}`}>
             {one.sizes.map(s => <Stack.Toolbar.MenuAction key={s.key} isOn={s.key === size.key} onPress={() => pickSize(s.key)}>{sizeLabel(s)}</Stack.Toolbar.MenuAction>)}
           </Stack.Toolbar.Menu>
         )}

@@ -1,0 +1,34 @@
+# How a model is cut ([cut] on the branch look): with a drawing of its own, and with the Burj Khalifa standing in.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- tapOn: "Explore"
+- scrollUntilVisible: { element: "How It.s Cut", direction: RIGHT, timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-c1-explore
+- tapOn: "How It.s Cut"
+- extendedWaitUntil: { visible: "Burj Khalifa", timeout: 60000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
+- takeScreenshot: ${LOOK}-c2-burj
+- tapOn: "1:600"
+- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
+- takeScreenshot: ${LOOK}-c3-burj-600
+- swipe: { start: "50%, 80%", end: "50%, 25%" }
+- swipe: { start: "50%, 80%", end: "50%, 25%" }
+- extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
+- takeScreenshot: ${LOOK}-c4-words
+- swipe: { start: "50%, 80%", end: "50%, 20%" }
+- extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
+- takeScreenshot: ${LOOK}-c5-end
+- tapOn: "Close"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 90000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/chrysler-building", SEE: "We haven.t drawn.*" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
+- takeScreenshot: ${LOOK}-c6-example
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/brasilia-cathedral", SEE: "At .* it comes in 3 pieces, joined by 2 small dowels.*" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-c7-wide
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/one-vanderbilt", SEE: "One Vanderbilt.*" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-c8-five-sizes

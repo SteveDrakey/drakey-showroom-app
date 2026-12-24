@@ -12,7 +12,7 @@ cat > "$app/Info.plist" <<X
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 </dict></plist>
 X
-code="$ios/PlaceFile.swift $ios/ModelFile.swift $ios/StageView.swift $ios/PrintShow.swift $ios/RealView.swift"
+code="$ios/PlaceFile.swift $ios/ModelFile.swift $ios/StageView.swift $ios/CameraPicture.swift $ios/PrintShow.swift $ios/RealView.swift"
 # PHONE=1: the camera code isn't in a simulator's build, so check it for a real phone too
 if [ -n "$PHONE" ]; then xcrun --sdk iphoneos swiftc -typecheck -swift-version 5 -target arm64-apple-ios18.0 -import-objc-header $ios/DrakeyMesh.h $code; fi & phone=$!; date +%T
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path); arch=$(uname -m)

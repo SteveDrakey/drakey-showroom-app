@@ -2,7 +2,7 @@ import ExpoModulesCore
 
 /// The stage, for React Native.
 final class Drakey3DView: ExpoView {
-  let onState = EventDispatcher(), onPin = EventDispatcher(), onPick = EventDispatcher()
+  let onState = EventDispatcher(), onPin = EventDispatcher(), onPick = EventDispatcher(), onStop = EventDispatcher()
   let stage = StageView(frame: .zero)
 
   required init(appContext: AppContext? = nil) {
@@ -12,6 +12,7 @@ final class Drakey3DView: ExpoView {
     stage.frame = bounds
     addSubview(stage)
     stage.onState = { [weak self] in self?.onState(["state": $0]) }
+    stage.onStop = { [weak self] in self?.onStop([:]) }
     stage.onPin = { [weak self] in self?.onPin(["id": $0]) }
     stage.onPick = { [weak self] point, normal, from, at, area in
       var spot = Self.spot(point, normal, from, at)

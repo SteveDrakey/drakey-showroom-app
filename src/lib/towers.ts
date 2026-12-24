@@ -1,5 +1,5 @@
 import { boughtWith } from './also';
-import { useCatalog, type Item } from './catalog';
+import { priceAt, useCatalog, type Item } from './catalog';
 import { atScale } from './choice';
 import { usePrefs } from './prefs';
 import { tally } from './search';
@@ -59,15 +59,15 @@ export function useTowers() {
       const mine = owned.flatMap(o => bySlug.get(o.slug) ?? []);
       if (!mine.length) return [];
       const votes = new Map(tally(mine.flatMap(m => boughtWith([m.slug, ...(m.variants ?? []).map(v => v.slug)])), s => s));
-      return cards.filter(i => !has.has(i.slug) && !mine.some(m => same(m, i)) && !i.model.mount && i.realHeight && (!scale || i.sizes.some(s => s.ratio === scale)))
+      return cards.filter(i => !has.has(i.slug) && !mine.some(m => same(m, i)) && !i.model.mount && i.realHeight && (!scale || priceAt(i, scale, bySlug) !== undefined))
         .map(i => ({ i, by: Math.min(...mine.map(m => near(m, i))) - (votes.get(i.slug) ?? 0) })).sort((a, b) => a.by - b.by).slice(0, 10).map(x => x.i);
     },
-    /** sets to finish: the ten tallest, and the cities with a few. The ones they've started come first, nearest to done */
+    /** sets to collect: the ten tallest, and the cities with a few. The ones they've started come first, nearest to done */
     goals: (): Goal[] => {
       const mine = owned.flatMap(o => bySlug.get(o.slug) ?? []), towers = cards.filter(i => i.category !== 'Christmas');
       const set = (name: string, by: string, of: string, items: Item[]) => ({ name, by, of, items, have: items.filter(i => mine.some(m => same(m, i))).length });
       const all = [set('The Ten Tallest', 'ten', 'The Ten Tallest', tallest(cards, 10)),
-        ...tally(towers, i => i.place?.city).filter(([, n]) => n > 2).map(([city]) => set(city, 'city', city, towers.filter(i => i.place?.city === city)))];
+        ...tally(towers, i => i.place?.city).filter(([, n]) => n > 2).map(([city]) => set(city, 'set', city, towers.filter(i => i.place?.city === city)))];
       return all.sort((a, b) => Number(b.have > 0) - Number(a.have > 0) || b.have / b.items.length - a.have / a.items.length).slice(0, 5);
     },
   };

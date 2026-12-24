@@ -1,0 +1,31 @@
+# Buttons a walk-through couldn't press before ([tips] on the branch look). A film runs the whole time.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+# the printing bar is the 3D view's own, so by where it is
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/the-shard", SEE: "Buy on Etsy" } }
+- tapOn: "Explore"
+- tapOn: "Watch It Print"
+- tapOn: { point: "71%, 40%" }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-1-line-by-line
+- tapOn: { point: "89%, 40%" }
+- openLink: "drakeyshowroom://details/burj-khalifa"
+- extendedWaitUntil: { visible: "About This Model", timeout: 20000 }
+- swipe: { start: "50%, 80%", end: "50%, 45%" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: "See Where It Stands"
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-2-map
+- tapOn: { text: "Close", index: 0, optional: true }
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 60000 }
+- tapOn: "Search"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: "Buildings, cities, countries"
+- inputText: "0000"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: "Open the Design"
+- extendedWaitUntil: { visible: "Design Not Found", timeout: 20000 }
+- takeScreenshot: ${LOOK}-3-no-such-code

@@ -1,0 +1,15 @@
+# The cameras' tab, watched for a couple of minutes ([live] on the branch look). A film runs the whole time: nothing on the page should move but the pictures.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- tapOn: "Live"
+- extendedWaitUntil: { visible: "Bambu .*|Nothing Printing", timeout: 60000 }
+- takeScreenshot: ${LOOK}-1-first
+- extendedWaitUntil: { visible: "a pause", timeout: 50000, optional: true }
+- takeScreenshot: ${LOOK}-2-playing
+- extendedWaitUntil: { visible: "a pause", timeout: 50000, optional: true }
+- takeScreenshot: ${LOOK}-3-later
+- scroll
+- extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
+- takeScreenshot: ${LOOK}-4-lower

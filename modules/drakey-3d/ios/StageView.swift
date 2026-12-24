@@ -50,16 +50,18 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// what changed last time, lit up on the model
   var change: URL?
   /// its size, written beside it: "cm", "in", or "" for not
-  var measure = ""
+  var measure = "" {
+    didSet { if oldValue.isEmpty, !measure.isEmpty, framed, !camera { fly(whole(from: heading)) } }   // up close there's nothing to put the sizes on
+  }
   /// the edges drawn on it; and pulled apart into its pieces
   var lines = false, apart = false
-  /// how many pieces it prints in, across, up and deep; empty: don't show
-  var plan: [Int] = []
   /// a slider up the side of a tall one, to look up and down it
   var rides = false
   /// being printed, line by line; and how many minutes a printer takes over it (0: we don't know)
   var prints = false, minutes: Float = 0
   var onPin: (String) -> Void = { _ in }
+  /// they've had enough of watching it print
+  var onStop: () -> Void = {}
   /// where they tapped, which way it faces, and where they were looking from: all in the file's own millimetres
   var onPick: (_ point: SIMD3<Float>, _ normal: SIMD3<Float>, _ from: SIMD3<Float>, _ at: SIMD3<Float>, _ area: Double) -> Void = { _, _, _, _, _ in }
   /// what VoiceOver calls it
@@ -115,6 +117,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private var looking: Timer?
   /// the camera was refused; and its idea of where things are was thrown away
   private var refused = false, lost = false
+  /// the camera's picture, when we have to draw it; and the looks taken to see whether we do (more than 0: it's fine, less: it's black)
+  private var behind: CameraPicture?, watching: Timer?, looks = 0
   private var twisting: ModelEntity?
   private var onWall: Bool { models.count == 1 && models[0].mount == "wall" }
 
@@ -128,6 +132,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   deinit {
     loading?.cancel(); roomTask?.cancel(); propTask?.cancel(); linesTask?.cancel()
     looking?.invalidate()
+    watching?.invalidate()
     clock?.invalidate()
   }
 
@@ -157,6 +162,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       let print = show.map { show in
         [UIAccessibilityCustomAction(name: show.playing ? "Pause" : "Play") { [weak show] _ in show?.press(); return true },
          UIAccessibilityCustomAction(name: show.close ? "Whole print" : "Line by line") { [weak show] _ in show?.change(); return true },
+         UIAccessibilityCustomAction(name: "Stop watching it print") { [weak self] _ in self?.onStop(); return true },
          UIAccessibilityCustomAction(name: "Up a tenth") { [weak show] _ in show.map { $0.go(to: min(Float($0.at) / Float($0.layers) + 0.1, 1)) }; return true }]
       } ?? []
       return print + [("Front", "front"), ("Side", "side"), ("Back", "back"), ("Top", "top"), ("Whole model", "whole")].map { name, side in
@@ -187,9 +193,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let resized = framed && !camera && models.map(\.scale) != scales
     let far = flight?.to.distance ?? distance, fitted = resized && far >= whole(from: heading).distance * 0.97
     let before = (box.low + box.high) / 2, seen = flight?.to.target ?? target, grew = (models.first?.scale ?? 1) / (scales.first ?? models.first?.scale ?? 1)
-    let turnout = (apart ? 1 : 0) != apartTo || plan != planShown
+    let turnout = (apart ? 1 : 0) != apartTo
     apartTo = apart ? 1 : 0
-    planShown = plan
     show?.clear()
     dress()
     setPrint()
@@ -229,7 +234,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
         guard let self, !Task.isCancelled else { return }
         self.loaded = all
         self.scales = self.models.map(\.scale)
-        (self.apartTo, self.planShown) = (self.apart ? 1 : 0, self.plan)
+        self.apartTo = self.apart ? 1 : 0
         self.apartAt = self.apartTo
         self.spread(self.apartAt)
         self.dress()
@@ -339,7 +344,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     // on phones with lidar, furniture hides what's behind it; its scan is too rough to stand a small model on
     if camera, let stage {
       let tall = zip(loaded, models).map { foot($0, $1, turned: false).y }.max() ?? 0
-      if tall > 0.4 { stage.environment.sceneUnderstanding.options.insert(.occlusion) } else { stage.environment.sceneUnderstanding.options.remove(.occlusion) }
+      if tall > 0.4, behind == nil { stage.environment.sceneUnderstanding.options.insert(.occlusion) } else { stage.environment.sceneUnderstanding.options.remove(.occlusion) }
     }
     #endif
     if camera, !loaded.contains(where: { $0.holder.parent != nil }) {
@@ -408,6 +413,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     if stageIsCamera == true { UIApplication.shared.isIdleTimerDisabled = false }
     looking?.invalidate()
     looking = nil
+    watching?.invalidate()
+    watching = nil
     clock?.invalidate()
     clock = nil
     coaching?.removeFromSuperview()
@@ -423,30 +430,68 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       stage.scene.anchors.removeAll()
       for g in stage.gestureRecognizers ?? [] where !Self.theirs.contains(g) { stage.removeGestureRecognizer(g) }
       stage.removeFromSuperview()
+      if behind != nil { Self.clear(stage, false) }
     }
+    behind?.removeFromSuperview()
+    behind = nil
     stage = nil
     stageIsCamera = nil
   }
 
-  /// One 3D view does for every page, and another for the camera. They're handed from page to page and never let go of:
-  /// when RealityKit loses one, whichever's on the screen goes dark, or stops drawing altogether (iOS 27; test/look, ONLY=4).
-  private(set) static var views: [Bool: ARView] = [:]
-  /// the gestures RealityKit puts on them itself
+  /// One 3D view does for every page, your room included. It's handed from page to page and never let go of: when RealityKit loses one,
+  /// whichever's on the screen goes dark, or stops drawing altogether (iOS 27; test/look, ONLY=4). And if the camera has a second one
+  /// to itself, its picture stays black behind the models: people who switched the first one over got it back (Apple's forums, 745632).
+  private(set) static var one: ARView?
+  /// it was the camera's last
+  private static var wasCamera = false
+  /// the gestures RealityKit puts on it itself
   private static var theirs: Set<UIGestureRecognizer> = []
   private static func view(_ camera: Bool, _ size: CGRect) -> ARView {
-    if let view = views[camera] {
-      (view.superview as? StageView)?.lend()
-      return view
+    let view: ARView
+    if let one {
+      (one.superview as? StageView)?.lend()
+      view = one
+    } else {
+      #if targetEnvironment(simulator)
+      view = ARView(frame: size)
+      #else
+      view = ARView(frame: size, cameraMode: camera ? .ar : .nonAR, automaticallyConfigureSession: false)
+      #endif
+      StageLook.now.note?("made a 3D view")
+      one = view
     }
-    #if targetEnvironment(simulator)
-    let view = ARView(frame: size)
-    #else
-    let view = ARView(frame: size, cameraMode: camera ? .ar : .nonAR, automaticallyConfigureSession: false)
-    #endif
+    turn(view, to: camera)
     theirs.formUnion(view.gestureRecognizers ?? [])
-    StageLook.now.note?("made a 3D view")
-    views[camera] = view
     return view
+  }
+
+  /// Over to the camera, or back to a set of our own, with nothing left from the other.
+  private static func turn(_ view: ARView, to camera: Bool) {
+    guard camera || wasCamera else { return }
+    wasCamera = camera
+    view.environment.lighting.resource = camera ? nil : sky   // your room lights them itself
+    view.environment.lighting.intensityExponent = 0
+    #if targetEnvironment(simulator)
+    view.environment.background = .color(camera ? .black : UIColor(hex: "#1a1b1e"))
+    #else
+    view.environment.sceneUnderstanding.options = []
+    view.session.pause()
+    let mode: ARView.CameraMode = camera ? .ar : .nonAR
+    if view.cameraMode != mode { view.cameraMode = mode }
+    view.environment.background = camera ? .cameraFeed() : .color(UIColor(hex: "#1a1b1e"))
+    #endif
+  }
+
+  /// Nothing behind the models, to see what's under the 3D view; or as it was.
+  private static func clear(_ view: ARView, _ on: Bool) {
+    func each(_ l: CALayer) {
+      if l is CAMetalLayer { l.isOpaque = !on }
+      l.sublayers?.forEach(each)
+    }
+    view.isOpaque = !on
+    view.backgroundColor = on ? .clear : .black
+    if on { view.environment.background = .color(.clear) }
+    each(view.layer)
   }
 
   /// on the screen, though another page may be sliding over them
@@ -455,7 +500,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private var lent = false, still: UIView?
 
   private func lend() {
-    let picture = stage?.snapshotView(afterScreenUpdates: false)
+    let picture = (behind == nil ? stage : self)?.snapshotView(afterScreenUpdates: false)
     tearDown()
     lent = true
     still?.removeFromSuperview()
@@ -472,9 +517,9 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     guard window == nil else { return }
     Self.showing.remove(self)
     lent = false
-    guard let was = stageIsCamera else { return }
+    guard stageIsCamera != nil else { return }
     tearDown()
-    guard let next = Self.showing.allObjects.first(where: { $0.lent && $0.window != nil && $0.camera == was }) else { return }
+    guard let next = Self.showing.allObjects.first(where: { $0.lent && $0.window != nil }) else { return }
     next.lent = false
     next.refresh()
   }
@@ -507,10 +552,10 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     for e in [eye, sun, fill, spot] as [Entity] where e.parent == nil { world.addChild(e) }
     view.scene.addAnchor(world)
     if let sky = Self.sky { view.environment.lighting.resource = sky } else {
-      Task { @MainActor [weak view] in
+      Task { @MainActor [weak self] in
         guard let picture = Self.softbox() else { return }
         Self.sky = try? await EnvironmentResource(equirectangular: picture, withName: "softbox")
-        view?.environment.lighting.resource = Self.sky
+        if let self, self.stageIsCamera == false { self.stage?.environment.lighting.resource = Self.sky }   // it may be the camera's by now
       }
     }
     let turn = UIPanGestureRecognizer(target: self, action: #selector(turned))
@@ -696,7 +741,6 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
            high: zip(loaded, feet).reduce(box.high) { simd_max($0, $1.0.holder.position + [$1.1.x / 2, $1.1.y, $1.1.z / 2]) })
     row = all
     if rows.count > 1 { box = all }   // look at the lot, not at the first
-    setPlan(side: turns[0])
     placeProps(at: hanging || tree != nil ? SIMD3(surf.x, top, surf.z) : at, size: hanging || tree != nil ? .zero : size, onFloor: onFloor, surf: surf)
     light()
     if !framed { frame() } else { limits() }
@@ -757,6 +801,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   override func layoutSubviews() {
     super.layoutSubviews()
+    if let stage { Self.fill(stage.layer) }
     guard bounds.size != framedFor, !camera, !loaded.isEmpty, bounds.width > 0, bounds.height > 0 else { return }
     guard framed else { frame(); return }
     // showing all of it? still do, from the side they'd turned it to. Closer in, stay on what they're looking at
@@ -764,6 +809,13 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let all = (flight?.to.distance ?? distance) >= whole(from: heading).distance * 0.97
     fitFor = nil
     if all { jump(whole(from: heading)) } else { framedFor = bounds.size; limits(); layPins() }
+  }
+
+  /// A view that's growing shows the last picture until the next one's drawn. Left alone that sits in the middle with dark strips over and under it
+  /// (the panel sliding away, split.tsx), so it fills the view instead.
+  private static func fill(_ layer: CALayer) {
+    if layer is CAMetalLayer { layer.contentsGravity = .resizeAspectFill }
+    layer.sublayers?.forEach(fill)
   }
 
   private func frame() {
@@ -848,11 +900,16 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// What's on screen now, as a picture to share. In your room it has the room in it too.
   func picture(_ done: @escaping (URL?) -> Void) {
     guard let stage, !loaded.isEmpty else { done(nil); return }
-    stage.snapshot(saveToHDR: false) { picture in
+    func save(_ picture: UIImage?) {
       let file = FileManager.default.temporaryDirectory.appendingPathComponent("Drakey model.jpg")
       guard let data = picture?.jpegData(compressionQuality: 0.92), (try? data.write(to: file)) != nil else { done(nil); return }
       done(file)
     }
+    guard let behind else { stage.snapshot(saveToHDR: false) { save($0) }; return }
+    save(UIGraphicsImageRenderer(bounds: bounds).image { _ in
+      behind.draw()
+      stage.drawHierarchy(in: bounds, afterScreenUpdates: false)
+    })
   }
 
   /// The way you're looking from now.
@@ -1189,8 +1246,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   // MARK: the closer looks
 
-  private var apartAt: Float = 0, apartTo: Float = 0, planShown: [Int] = []
-  private let cuts = Entity()
+  private var apartAt: Float = 0, apartTo: Float = 0
   private var linesShown = false, linesTask: Task<Void, Never>?, strips: [ModelEntity] = [], stripsClear: Float = -1
   private let ruler = UIView(), rules = CAShapeLayer(), tags = (0..<3).map { _ in Tag() }
   private let rider = Rider()
@@ -1264,47 +1320,6 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     strips.forEach { $0.model?.materials = [ink] }
   }
 
-  /// Where it would be cut to fit the printer, and one printer's worth of room beside it. side: it's standing side-on.
-  private func setPlan(side: Bool) {
-    cuts.children.removeAll()
-    guard plan.count == 3, plan.allSatisfy({ $0 > 0 && $0 < 100 }) else { return }
-    if cuts.parent !== world { world.addChild(cuts) }
-    func slab(_ size: SIMD3<Float>, _ at: SIMD3<Float>, _ colour: String, _ clear: Float) {
-      var m = UnlitMaterial(color: UIColor(hex: colour))
-      m.blending = .transparent(opacity: .init(floatLiteral: clear))
-      let e = ModelEntity(mesh: .generateBox(size: size), materials: [m])
-      e.position = at
-      cuts.addChild(e)
-    }
-    let s = own.high - own.low, c = (own.low + own.high) / 2, rim = max(0.004, max(s.x, s.z) * 0.06), thin = max(s.y * 0.002, 0.0006)
-    let across = side ? plan[2] : plan[0], deep = side ? plan[0] : plan[2], up = plan[1]
-    let wide = s.x + rim * 2, long = s.z + rim * 2, tall = s.y + rim, half = own.low.y + tall / 2
-    for i in 1..<max(across, 2) where across > 1 {   // side by side
-      let x = own.low.x + s.x * Float(i) / Float(across)
-      slab(SIMD3(thin, tall, long), SIMD3(x, half, c.z), "#3fbf7f", 0.55)
-    }
-    for i in 1..<max(deep, 2) where deep > 1 {
-      let z = own.low.z + s.z * Float(i) / Float(deep)
-      slab(SIMD3(wide, tall, thin), SIMD3(c.x, half, z), "#3fbf7f", 0.55)
-    }
-    for i in 1..<max(up, 2) where up > 1 {   // stacked
-      let y = own.low.y + s.y * Float(i) / Float(up)
-      slab(SIMD3(wide, thin, long), SIMD3(c.x, y, c.z), "#f08a3c", 0.7)
-    }
-    // our Bambu H2C prints 325 x 320 mm, 325 mm tall
-    let bed = SIMD3<Float>(0.325, 0.325, 0.32), low = SIMD3<Float>(own.low.x - bed.x - 0.05, own.low.y, c.z - bed.z / 2), mid = low + bed / 2, bar: Float = 0.0025
-    slab(SIMD3(bed.x, 0.001, bed.z), SIMD3(mid.x, low.y + 0.001, mid.z), "#6fb6ff", 0.3)
-    for a: Float in [0, 1] {
-      for b: Float in [0, 1] {
-        let one = low + bed * SIMD3<Float>(0.5, a, b), two = low + bed * SIMD3<Float>(a, 0.5, b), three = low + bed * SIMD3<Float>(a, b, 0.5)
-        slab(SIMD3(bed.x, bar, bar), one, "#6fb6ff", 0.9)
-        slab(SIMD3(bar, bed.y, bar), two, "#6fb6ff", 0.9)
-        slab(SIMD3(bar, bar, bed.z), three, "#6fb6ff", 0.9)
-      }
-    }
-    all = (simd_min(all.low, low), simd_max(all.high, low + bed))
-  }
-
   /// How tall, wide and deep it is, on lines beside it that stay on the side you're looking from.
   private func layRuler() {
     let on = !measure.isEmpty && !camera && framed && loaded.count == models.count && !loaded.isEmpty && bounds.width > 0
@@ -1348,7 +1363,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       tag.isHidden = !room.contains(tag.center)
     }
     // the two along the ground sit under their lines, and never on each other
-    for t in tags[1...] { t.center.y += 16 }
+    let floor = show.map { $0.bar.frame.minY > 0 ? $0.bar.frame.minY - 16 : .infinity } ?? .infinity   // clear of the printing buttons
+    for t in tags[1...] { t.center.y = min(t.center.y + 16, floor) }
     if !tags[1].isHidden, !tags[2].isHidden, tags[1].frame.intersects(tags[2].frame) {
       let left = tags[1].center.x < tags[2].center.x ? tags[1] : tags[2], right = left === tags[1] ? tags[2] : tags[1], over = (left.frame.maxX - right.frame.minX + 6) / 2
       left.center.x -= over
@@ -1430,6 +1446,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       new.fall = { [weak self] in self?.eye.convert(direction: [-1, 0, 0], to: home) ?? [-1, 0, 0] }
       new.onWake = { [weak self] in self?.clock?.isPaused = false }
       new.onClose = { [weak self] in self?.come(close: $0) }
+      new.bar.stop.addAction(UIAction { [weak self] _ in self?.onStop() }, for: .touchUpInside)
       for v in [new.bar, new.slider] as [UIView] { addSubview(v) }
       show = new
       if framed, !back { fly(whole(from: heading)) }   // all of it, over the buttons
@@ -1517,6 +1534,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
         guide.goal = self.onWall ? .verticalPlane : .horizontalPlane
         self.addSubview(guide)
         self.coaching = guide
+        self.watch()
         view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.tapped)))
         let twist = UIRotationGestureRecognizer(target: self, action: #selector(self.twisted))
         twist.delegate = self
@@ -1527,6 +1545,64 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     }
     #endif
   }
+
+  /// RealityKit sometimes leaves the camera's picture black, and doesn't say so. Look at the screen: black, when the camera can see, means it has.
+  private func watch() {
+    #if !targetEnvironment(simulator)
+    looks = 0
+    watching?.invalidate()
+    watching = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self else { return }
+        guard let stage = self.stage, self.behind == nil, self.looks < 6 else { self.watching?.invalidate(); return }
+        guard let dark = (stage.session.currentFrame?.capturedImage).map(CameraPicture.dark), dark < 0.5 else { return }   // a dark room's no guide
+        self.looks = CameraPicture.black(stage) > dark + 0.35 ? min(self.looks, 0) - 1 : max(self.looks, 0) + 1
+        if self.looks == -3 { self.drawCamera() }
+      }
+    }
+    #endif
+  }
+
+  /// Puts up the camera's picture ourselves, under the models. Without RealityKit's, people and furniture can't stand in front of them.
+  private func drawCamera() {
+    guard let stage, behind == nil else { return }
+    let picture = CameraPicture(frame: bounds)
+    picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    insertSubview(picture, belowSubview: stage)
+    behind = picture
+    Self.clear(stage, true)
+    #if !targetEnvironment(simulator)
+    stage.environment.sceneUnderstanding.options.remove(.occlusion)
+    if let set = stage.session.configuration as? ARWorldTrackingConfiguration, !set.frameSemantics.isEmpty {
+      set.frameSemantics = []
+      stage.session.run(set)
+    }
+    #endif
+  }
+
+  #if targetEnvironment(simulator)
+  /// A simulator has no camera. For a test: the models in front of this picture, as if RealityKit had left it black.
+  func pretend(_ frame: CVPixelBuffer) async -> String {
+    guard let stage, !loaded.isEmpty else { return "nothing to look at" }
+    let tall = zip(loaded, models).map { foot($0, $1, turned: false).y }.max() ?? 0
+    let place = AnchorEntity(world: [0, -tall / 2, -tall * 4])
+    loaded.forEach { place.addChild($0.holder) }
+    eye.camera.fieldOfViewInDegrees = 22
+    eye.transform = Transform()
+    sun.light.intensity = 2400
+    sun.look(at: .zero, from: [1, 2, 2], relativeTo: nil)
+    let mine = AnchorEntity(world: .zero)
+    mine.addChild(eye)
+    mine.addChild(sun)
+    for a in [place, mine] { stage.scene.addAnchor(a) }
+    try? await Task.sleep(for: .seconds(1))
+    let was = CameraPicture.black(stage)
+    drawCamera()
+    behind?.show(frame)
+    try? await Task.sleep(for: .seconds(1))
+    return "black before \(was), after \(CameraPicture.black(self)); the camera sees \(CameraPicture.dark(frame)) dark"
+  }
+  #endif
 
   /// Stands the models on the first surface in the middle of the view, without waiting to be told.
   private func search() {
@@ -1643,6 +1719,8 @@ extension StageView: ARSessionDelegate, ARCoachingOverlayViewDelegate {
     anchor?.isEnabled = false
     search()
   }
+
+  func session(_ session: ARSession, didUpdate frame: ARFrame) { behind?.show(frame.capturedImage) }
 
   func session(_ session: ARSession, didFailWithError error: Error) { if !refused { onState("failed") } }
 

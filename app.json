@@ -2,13 +2,14 @@
   "expo": {
     "name": "Drakey Showroom",
     "slug": "drakey-showroom",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "scheme": "drakeyshowroom",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "uk.co.drakey.showroom",
       "supportsTablet": true,
+      "associatedDomains": ["applinks:print-showcase.drakey.co.uk"],
       "config": {
         "usesNonExemptEncryption": false
       },

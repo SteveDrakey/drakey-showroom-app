@@ -3,9 +3,7 @@ appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
-- openLink: "drakeyshowroom://model/willis-tower-colour"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Willis Tower, .*", timeout: 30000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/willis-tower-colour", SEE: "Willis Tower, .*" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
 - takeScreenshot: ${LOOK}-1-willis-first
 - openLink: "drakeyshowroom://model/empire-state-building"

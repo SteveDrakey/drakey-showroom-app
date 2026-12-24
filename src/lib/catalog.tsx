@@ -7,6 +7,8 @@ import bundled from '@/assets/catalog.json';
 export const SITE = 'https://print-showcase.drakey.co.uk';
 
 export type Size = { key: string; ratio: number | null; cm: number; dim: string; days: number[] | null };
+/** How it's cut at a size, with a drawing of it. keys and dowels: how many join the pieces. */
+export type Cut = { ratio: number | null; cm: number; pieces: number; keys: number; dowels: number; u: string; w: number; h: number };
 export type Review = { r: number; t: string; d?: string };
 export type Item = {
   slug: string; name: string; category: string; url: string; card: boolean; image: string;
@@ -17,7 +19,7 @@ export type Item = {
   model: { file: string; size: [number, number, number]; basis: number | null; turn: number; crease: number; mount: string | null; keepsFront: boolean; room: string | null;
     basisTo: string | null; lamps: number[][]; glows: boolean; lampNote: string | null; pieces?: number[][] };
   /** from the slicer, by scale; whether the site has instructions for it; and a picture of its drawings */
-  print?: Record<string, { cm: number; pieces: number; nozzle: number; time: string; grams: number; note?: string }> | null; guide?: boolean; drawing?: boolean;
+  print?: Record<string, { cm: number; pieces: number; nozzle: number; time: string; grams: number; note?: string }> | null; guide?: boolean; drawing?: boolean; cuts?: Cut[];
   paint: Record<string, string[]>;
   /** a private design, made for one customer */
   design?: Design;
@@ -28,7 +30,7 @@ export type Design = {
 };
 /** The 3D files the site has now. A model that's been updated gets a new file name, and the old one goes. */
 type Live = { models?: Record<string, { file?: string }> };
-type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; items: Item[] };
+type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; items: Item[] };
 
 const KEY = 'feed-v3';
 const start = bundled as unknown as Feed;
@@ -75,11 +77,19 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [refresh]);
 
-  const value = useMemo(() => ({
-    ...feed, palette: { ...designs.palette, ...feed.palette }, addDesign, files, refresh,
-    // designs can be looked up, but never show in the shop's own lists
-    bySlug: new Map([...feed.items, ...designs.items].map(i => [i.slug, i])),
-  }), [feed, designs, addDesign, files, refresh]);
+  const value = useMemo(() => {
+    const all = new Map(feed.items.map(i => [i.slug, i]));
+    // a card's one version of it; "from" is the least any of them costs
+    const items = feed.items.map(i => {
+      const least = Math.min(...versionsOf(i, all).flatMap(v => v.from ?? []));
+      return { ...i, name: i.name.replace(/ in multi colour$/i, ''), from: i.soon || least === Infinity ? i.from : least, category: i.category === 'Design' ? 'Other' : i.category };
+    });
+    return {
+      ...feed, items, palette: { ...designs.palette, ...feed.palette }, addDesign, files, refresh,
+      // designs can be looked up, but never show in the shop's own lists
+      bySlug: new Map([...items, ...designs.items].map(i => [i.slug, i])),
+    };
+  }, [feed, designs, addDesign, files, refresh]);
   return <Ctx value={value}>{children}</Ctx>;
 }
 
@@ -87,6 +97,16 @@ export function useCatalog() {
   const v = use(Ctx);
   if (!v) throw new Error('useCatalog needs CatalogProvider');
   return v;
+}
+
+/** It and its other versions: in one colour, in several. Each has its own sizes and prices. */
+export const versionsOf = (i: Item, bySlug: Map<string, Item>) => [i, ...(i.variants ?? []).flatMap(v => (v.slug === i.slug ? [] : bySlug.get(v.slug) ?? []))];
+/** The least it costs at a scale, in any version and colour. Undefined if it isn't sold at that one, null if the price isn't known. */
+export function priceAt(i: Item, ratio: number, bySlug: Map<string, Item>) {
+  const sold = versionsOf(i, bySlug).flatMap(v => v.sizes.flatMap(s => (s.ratio === ratio ? [{ v, s }] : [])));
+  if (!sold.length) return undefined;
+  const least = Math.min(...sold.flatMap(({ v, s }) => Object.entries(v.prices).flatMap(([k, p]) => (k.startsWith(`${s.key}|`) || k.startsWith('|') ? [p] : []))));
+  return i.soon || least === Infinity ? null : least;
 }
 
 export const money = (v: number) => '£' + (Number.isInteger(v) ? v : v.toFixed(2));

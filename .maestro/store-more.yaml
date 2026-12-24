@@ -1,0 +1,35 @@
+# The App Store pictures that need care: a list (never the printers' camera: whatever's on the bed is somebody's), a print close up, and how one's cut.
+# Runs last in store.yaml, and by itself with [more] in the commit message on the branch store.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/the-shard", SEE: "Buy on Etsy" } }
+- waitForAnimationToEnd: { timeout: 30000 }
+- tapOn: { text: "Explore" }
+- tapOn: { text: "Watch It Print" }
+- extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
+# Line by Line is the 3D view's own button, so by where it is
+- runFlow: { when: { true: "${LOOK == 'ipad'}" }, commands: [ { tapOn: { point: "37%, 95%" } } ] }
+- runFlow: { when: { true: "${LOOK != 'ipad'}" }, commands: [ { tapOn: { point: "70%, 44%" } } ] }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-7-printing
+- openLink: "drakeyshowroom://list?by=all&of=All%20Models"
+- extendedWaitUntil: { visible: "Group and sort", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-6-list
+- tapOn: { text: "Group and sort" }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-8-menu
+- tapOn: { point: "50%, 12%" }
+- waitForAnimationToEnd: { timeout: 4000 }
+- openLink: "drakeyshowroom://cut/burj-khalifa"
+- extendedWaitUntil: { visible: "1:1200", timeout: 30000 }
+- tapOn: "1:1200"
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-9-cut
+- tapOn: "Close"
+# for the tour on the website, not for the App Store
+- tapOn: "Live"
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-live

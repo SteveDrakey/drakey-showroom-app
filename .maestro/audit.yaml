@@ -1,0 +1,87 @@
+# What changed after going through every word and button ([audit] on the branch look).
+appId: uk.co.drakey.showroom
+---
+- runFlow: tips.yaml
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- takeScreenshot: ${LOOK}-10-first
+- scrollUntilVisible: { element: "Stand Five Side by Side", timeout: 30000, centerElement: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-11-five
+# prices of the other version
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/chrysler-building-colour", SEE: "Buy on Etsy" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
+- takeScreenshot: ${LOOK}-12-colour-sizes
+- tapOn: "Smallest, .*"
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-13-single
+- tapOn: "Add it to my wish list"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-14-hearted
+# the wish keeps its size while others are looked at
+- tapOn: { text: "1:1000.*", index: 0 }
+- tapOn: { text: "Collection", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Wish List", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-15-wishes
+- tapOn: { text: "Change your .*", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-16-wish-sheet
+- tapOn: { text: "Done", optional: true }
+- tapOn: { text: "I Own", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-17-own
+# explore, measuring and printing
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- tapOn: "Explore"
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-18-explore
+- tapOn: "Views"
+- tapOn: "Base, Close Up"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: "Measure"
+- extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
+- takeScreenshot: ${LOOK}-19-measured
+- tapOn: "Watch It Print"
+- extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
+- takeScreenshot: ${LOOK}-20-printing
+- tapOn: { text: "Stop watching it print", optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
+- takeScreenshot: ${LOOK}-21-stopped
+# side by side, to one of them, and back
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin", SEE: "Open one of these" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 6000, optional: true }
+- tapOn: "Open one of these"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: ${LOOK}-22-open-one
+- tapOn: { text: "Merdeka 118", index: 0 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
+- takeScreenshot: ${LOOK}-23-opened
+- tapOn: { text: "Back|Side by Side", index: 0, optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
+- takeScreenshot: ${LOOK}-24-back
+# details, and where it stands
+- openLink: "drakeyshowroom://details/burj-khalifa"
+- tapOn: { text: "Open", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-25-details
+- scrollUntilVisible: { element: "See Where It Stands", timeout: 15000, optional: true }
+- tapOn: { text: "See Where It Stands", optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-26-map
+- tapOn: { text: "Close", optional: true }
+- openLink: "drakeyshowroom://drawings/not-a-model"
+- tapOn: { text: "Open", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-27-lost
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 60000 }
+- tapOn: "Search"
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-28-search
+- tapOn: "Buildings, cities, countries"
+- inputText: "0000"
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-29-search-code

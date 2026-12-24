@@ -24,7 +24,7 @@ const ios = Platform.OS === 'ios';
 export default function Collection() {
   const router = useRouter();
   const { bySlug } = useCatalog();
-  const { saved, owned, own, isOwned, scale, setScale, len } = usePrefs();
+  const { saved, owned, own, isOwned, scale, setScale, wants, len } = usePrefs();
   const { goesWith, goals } = useTowers(), asMine = useMine();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
@@ -44,16 +44,17 @@ export default function Collection() {
   const wide = sizes.reduce((n, s) => n + s[0], 0), high = mine.map((i, k) => ({ i, h: sizes[k][1] })).sort((a, b) => b.h - a.h), tall = high[0]?.h ?? 0;
   const next = tab ? [] : goesWith();
   const asOwned = (item: Item) => inWords(item, owned.find(x => x.slug === item.slug), len) || 'Set size and colour';
-  // a wish is for the size and colour they picked on its page; without one it's just the building
-  const wish = (item: Item) => { const as = asMine(item), price = as.size && !item.soon ? priceOf(item, as.size, as.colour ?? item.colours[0]) : null; return { item, as, price, words: inWords(item, as, len) }; };
+  // a wish is for the size and colour it was in when they hearted it; without one it's just the building
+  const wish = (item: Item) => { const as = wants[item.slug] ?? asMine(item), price = as.size && !item.soon ? priceOf(item, as.size, as.colour ?? item.colours[0]) : null; return { item, as, price, words: inWords(item, as, len) }; };
   const wishes = tab === 1 ? want.map(wish) : [], sum = wishes.reduce((n, w) => n + (w.price ?? w.item.from ?? 0), 0), sure = wishes.every(w => w.price != null);
-  const asWished = (item: Item) => { const w = wish(item); return w.words ? [w.words, w.price != null && money(w.price)].filter(Boolean).join(' · ') : undefined; };
+  const asWished = (item: Item) => { const w = wish(item); return w.words ? [w.words, w.price != null && money(w.price)].filter(Boolean).join(' · ') : 'Set size and colour'; };
   const together = () => router.push({ pathname: '/together', params: { these: (tab ? items : high.map(x => x.i)).map(i => i.slug).join(), ...(!tab && { mine: '1' }) } });
   return (
     <>
-      {ios && (
+      {ios && !tab && (
         <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Menu icon="ruler" title="The Scale I Collect" accessibilityLabel={scale ? `Your scale, 1:${scale}` : 'Choose your scale'}>
+          <Stack.Toolbar.Menu title="The Scale I Collect" accessibilityLabel={scale ? `Your scale, 1:${scale}` : 'Choose your scale'}>
+            <Stack.Toolbar.Label>{scale ? `Scale: 1:${scale}` : 'Scale: Any'}</Stack.Toolbar.Label>
             <Stack.Toolbar.MenuAction isOn={!scale} onPress={() => setScale(null)}>Any Scale</Stack.Toolbar.MenuAction>
             {SCALES.map(n => <Stack.Toolbar.MenuAction key={n} isOn={scale === n} onPress={() => setScale(n)}>{`1:${n}`}</Stack.Toolbar.MenuAction>)}
           </Stack.Toolbar.Menu>
@@ -62,7 +63,7 @@ export default function Collection() {
       <Grid
         items={items}
         note={tab ? asWished : asOwned}
-        onEdit={!tab ? setEditing : undefined}
+        onEdit={setEditing}
         ListHeaderComponent={ios ? (
           <View style={{ gap: 14 }}>
             <Segments names={['I Own', 'Wish List', 'My Designs']} at={tab} onPick={setTab} />
@@ -94,7 +95,7 @@ export default function Collection() {
       />
       <Picker open={adding} all title="Models I Own" note="Tick one, then pick the size and colour you have." on={owned.map(o => o.slug)} more={i => <MineChoices item={i} />}
         onToggle={i => own(i.slug, isOwned(i.slug) ? null : asMine(i))} onClose={() => setAdding(false)} />
-      <MineSheet item={editing} onClose={() => setEditing(null)} />
+      <MineSheet item={editing} wish={tab && editing ? wants[editing.slug] ?? asMine(editing) : undefined} onClose={() => setEditing(null)} />
     </>
   );
 }

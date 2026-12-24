@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.os.Handler
 import android.os.Looper
 import com.google.android.filament.Box
@@ -16,11 +18,14 @@ import com.google.android.filament.IndirectLight
 import com.google.android.filament.Material
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.RenderableManager
+import com.google.android.filament.RenderTarget
 import com.google.android.filament.Renderer
 import com.google.android.filament.Texture
 import com.google.android.filament.TextureSampler
 import com.google.android.filament.ToneMapper
 import com.google.android.filament.VertexBuffer
+import com.google.android.filament.View
+import com.google.android.filament.Viewport
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
@@ -35,6 +40,10 @@ class StageLook(val sun: Float = 2400f, val sky: Float = 0.4f, val fill: Float =
     @JvmStatic var note: ((String) -> Unit)? = null
     /** RealityKit counts light in lumens and this counts it plain: this many to one */
     const val PLAIN = 1 / 683f
+    /** for a test: "linear" shows the light as it is, `exposure` darkens it so nothing's too bright to measure, and `without` leaves things out ("shadows", "smooth") */
+    @JvmStatic var tone = ""
+    @JvmStatic var exposure = 1f
+    @JvmStatic var without: Set<String> = emptySet()
   }
 }
 
@@ -189,6 +198,31 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
     engine.transformManager.apply { if (!hasComponent(e)) create(e) }
     return e
   }
+  /** A picture of what `v` shows, drawn off the screen. The right way up; null when it can't be had. */
+  fun snap(v: View, w: Int, h: Int, then: (Bitmap?) -> Unit) {
+    val into = Texture.Builder().width(w).height(h).levels(1).sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.RGBA8).usage(Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE).build(engine)
+    val target = RenderTarget.Builder().texture(RenderTarget.AttachmentPoint.COLOR, into).build(engine)
+    val was = v.viewport
+    v.viewport = Viewport(0, 0, w, h)
+    v.renderTarget = target
+    renderer.renderStandaloneView(v)
+    val b = direct(w * h * 4)
+    renderer.readPixels(target, 0, 0, w, h, Texture.PixelBufferDescriptor(b, Texture.Format.RGBA, Texture.Type.UBYTE, 1, 0, 0, w, main) {
+      val upsideDown = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+      then(runCatching {
+        b.rewind()
+        upsideDown.copyPixelsFromBuffer(b)
+        upsideDown.setHasAlpha(false)
+        Bitmap.createBitmap(upsideDown, 0, 0, w, h, Matrix().apply { setScale(1f, -1f) }, false)
+      }.getOrNull())
+    })
+    v.renderTarget = null
+    v.viewport = was
+    engine.destroyRenderTarget(target)
+    engine.destroyTexture(into)
+    engine.flush()
+  }
+
   fun put(entity: Int, at: FloatArray) = engine.transformManager.run { setTransform(getInstance(entity), at) }
   fun show(entity: Int, on: Boolean) = engine.renderableManager.run { setLayerMask(getInstance(entity), 0xff, if (on) 1 else 0) }
   fun drop(entity: Int) { engine.destroyEntity(entity); EntityManager.get().destroy(entity) }
@@ -232,9 +266,7 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
 
     fun direct(size: Int): ByteBuffer = ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder())
 
-    /** for a test: "linear" shows the light as it is */
-    var toneName = "match"
-    private fun tone(): ToneMapper = if (toneName == "linear") ToneMapper.Linear() else ToneMapper.ACESLegacy()
+    private fun tone(): ToneMapper = if (StageLook.tone == "linear") ToneMapper.Linear() else ToneMapper.ACESLegacy()
   }
 }
 

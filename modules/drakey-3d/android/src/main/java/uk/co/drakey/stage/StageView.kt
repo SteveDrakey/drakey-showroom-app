@@ -92,6 +92,11 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private val cover = android.view.View(context)
   /** the last picture, over a change of room, to fade from */
   private var still: ImageView? = null
+  /** another page went over this one: a picture of how it was, for when you come back to it, until it's drawing again */
+  private var left: ImageView? = null
+  private var leaving = 0
+  /** where you were looking from, for a page that had to let go of its models */
+  private var kept: Shot? = null
 
   // what Filament draws with
   private var scene: com.google.android.filament.Scene? = null
@@ -198,10 +203,10 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val engine = studio.engine
     scene = engine.createScene()
     eyeAt = EntityManager.get().create()
-    eye = engine.createCamera(eyeAt).apply { setExposure(1f) }   // the lights are in plain numbers already
+    eye = engine.createCamera(eyeAt).apply { setExposure(StageLook.exposure) }   // the lights are in plain numbers already
     sun = EntityManager.get().create()
     val c = colour("#fff4e2")
-    LightManager.Builder(LightManager.Type.DIRECTIONAL).color(c[0], c[1], c[2]).castShadows(true).build(engine, sun)
+    LightManager.Builder(LightManager.Type.DIRECTIONAL).color(c[0], c[1], c[2]).castShadows("shadows" !in StageLook.without).build(engine, sun)
     spot = EntityManager.get().create()
     val s = colour("#ffd9a8")
     LightManager.Builder(LightManager.Type.SPOT).color(s[0], s[1], s[2]).castShadows(true).intensity(0f).build(engine, spot)
@@ -211,7 +216,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       scene = this@StageView.scene
       camera = eye
       colorGrading = studio.tones
-      multiSampleAntiAliasingOptions = multiSampleAntiAliasingOptions.apply { enabled = true; sampleCount = 4 }
+      multiSampleAntiAliasingOptions = multiSampleAntiAliasingOptions.apply { enabled = "smooth" !in StageLook.without; sampleCount = 4 }
       antiAliasing = View.AntiAliasing.NONE
       setShadowType(View.ShadowType.PCF)
       setDynamicLightingOptions(0.01f, 12f)
@@ -226,6 +231,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     studio?.over(this)
     clear()
     still?.let(::removeView)
+    arrived()
     val engine = studio?.engine ?: return
     letGo()
     view?.let(engine::destroyView)
@@ -239,7 +245,10 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   }
 
   /** Another page needs the memory: it'll fetch its models again when it's back. */
-  internal fun sleep() { clear() }
+  internal fun sleep() {
+    if (framed && loaded.isNotEmpty()) kept = flight?.to ?: Shot(angle, tilt, distance, target)
+    clear()
+  }
 
   private fun clear() {
     turnOf++
@@ -276,6 +285,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     turnOf++
     val mine = turnOf
     if (models.isEmpty()) return
+    val back = kept
+    kept = null
     onState("loading")
     val asked = models
     val got = arrayOfNulls<Built>(asked.size)
@@ -289,7 +300,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       scales = models.map { it.scale }
       dress(studio)
       arrange(studio)
-      arrive()
+      if (back != null) jump(back) else arrive()
       layRider()
       onState("ready")
       wake()
@@ -368,7 +379,27 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   }
   override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = onSurfaceTextureAvailable(t, w, h)
   override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { letGo(); cover.visibility = VISIBLE; return true }
-  override fun onSurfaceTextureUpdated(t: SurfaceTexture) { cover.visibility = GONE }
+  override fun onSurfaceTextureUpdated(t: SurfaceTexture) { cover.visibility = GONE; arrived() }
+
+  /** Another page is over it now. Its own picture goes with the screen it was on, so it keeps a small one. */
+  private fun leaveOne() {
+    val v = view
+    val s = studio
+    if (closed || v == null || s == null || !framed || loaded.isEmpty() || width <= 0 || height <= 0) return
+    val mine = ++leaving
+    val k = min(1f, 720f / max(width, height))
+    s.snap(v, max((width * k).roundToInt(), 1), max((height * k).roundToInt(), 1)) { b ->
+      if (b == null || mine != leaving || closed || isAttachedToWindow && cover.visibility != VISIBLE) return@snap
+      left?.let(::removeView)
+      left = ImageView(context).apply { setImageBitmap(b); scaleType = ImageView.ScaleType.FIT_XY }.also { addView(it, 2) }
+      left?.let { fill(it, width, height) }
+    }
+  }
+  private fun arrived() { leaving++; left?.let(::removeView); left = null }
+  private fun fill(v: android.view.View, w: Int, h: Int) {
+    v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+    v.layout(0, 0, w, h)
+  }
 
   /** As sharp as the screen, up to a point: past this it costs more than anyone can see. */
   private fun fitSurface(t: SurfaceTexture, w: Int, h: Int) {
@@ -399,7 +430,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     StageLook.note?.invoke("${models.firstOrNull()?.slug ?: "?"} leaves the window")
     Choreographer.getInstance().removeFrameCallback(this)
     ticking = false
-    if (!closed) studio?.under(this)
+    if (!closed) { leaveOne(); studio?.under(this) }
   }
   override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) wake() }
 
@@ -515,8 +546,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val v = ImageView(context).apply { setImageBitmap(old); scaleType = ImageView.ScaleType.FIT_XY }
     still = v
     addView(v, 2)
-    v.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
-    v.layout(0, 0, width, height)
+    fill(v, width, height)
     v.animate().alpha(0f).setStartDelay(50).setDuration(350).withEndAction { removeView(v); if (still === v) still = null }.start()
   }
 
@@ -668,10 +698,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     val w = r - l
     val h = b - t
-    for (v in listOfNotNull(picture, cover, still)) {
-      v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
-      v.layout(0, 0, w, h)
-    }
+    for (v in listOfNotNull(picture, cover, left, still)) fill(v, w, h)
     layRider()
     if (w to h == framedFor || loaded.isEmpty() || w <= 0 || h <= 0) return
     if (!framed) { frame(); return }

@@ -46,14 +46,18 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env: { ARGS: "${{ matrix.args }}", CORE: "${{ matrix.core }}" }
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: look-34, api: 34, gpu: swiftshader_indirect }
-          - { name: look-36, api: 36, gpu: swiftshader_indirect }
-          - { name: look-angle, api: 34, gpu: swangle_indirect }
-          - { name: look-host, api: 34, gpu: host }
+          - { name: look, api: 34, gpu: host }
+          - { name: places-plain, api: 34, gpu: host, args: "-e do places -e tone linear -e exposure 0.5" }
+          - { name: places, api: 36, gpu: host, args: "-e do places" }
+          - { name: old-pinch, api: 34, gpu: swiftshader_indirect, args: "-e do pinch", core: 1 }
+          - { name: old-turn, api: 34, gpu: swiftshader_indirect, args: "-e do turn" }
+          - { name: old-pinch-no-shadows, api: 34, gpu: swiftshader_indirect, args: "-e do pinch -e without shadows" }
+          - { name: old-pinch-not-smooth, api: 34, gpu: swiftshader_indirect, args: "-e do pinch -e without smooth" }
     defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
     steps:
       - uses: actions/checkout@v7

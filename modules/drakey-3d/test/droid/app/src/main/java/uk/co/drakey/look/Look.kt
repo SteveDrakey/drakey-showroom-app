@@ -64,7 +64,17 @@ class Look : Instrumentation() {
   private var state = ""
   private var stage: StageView? = null
 
-  override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); start() }
+  private var job = "all"
+
+  /** -e do all|places|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
+  override fun onCreate(arguments: Bundle?) {
+    super.onCreate(arguments)
+    arguments?.getString("do")?.let { job = it }
+    arguments?.getString("tone")?.let { StageLook.tone = it }
+    arguments?.getString("exposure")?.let { StageLook.exposure = it.toFloat() }
+    arguments?.getString("without")?.let { StageLook.without = it.split(",").toSet() }
+    start()
+  }
 
   private fun say(s: String) { log += "$s\n"; android.util.Log.i("Look", s); File(shots, "log.txt").writeText(log) }
   private fun <T> ui(f: () -> T): T { var r: Result<T>? = null; runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
@@ -145,7 +155,12 @@ class Look : Instrumentation() {
       pages = startActivitySync(Intent(targetContext, Pages::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as Pages
       val list = JSONArray(targetContext.assets.open("look.json").use { String(it.readBytes()) })
       val all = (0 until list.length()).map(list::getJSONObject).associateBy { it.getString("name") }
-      run(all)
+      online()
+      when (job) {
+        "all" -> run(all)
+        "places" -> places(all.values.toList())
+        else -> hammer(all.getValue("30-measure"))
+      }
       say("done")
       done.putString("result", "done")
     } catch (e: Throwable) {
@@ -154,6 +169,49 @@ class Look : Instrumentation() {
       done.putString("result", "broke: $e")
     }
     finish(Activity.RESULT_OK, done)
+  }
+
+  /** a phone that's only just started isn't on the internet yet */
+  private fun online() {
+    repeat(40) {
+      if (runCatching { (java.net.URL("https://print-showcase.drakey.co.uk/live.json").openConnection() as java.net.HttpURLConnection).run { connectTimeout = 4000; responseCode } }.getOrNull() == 200) return say("online")
+      SystemClock.sleep(1500)
+    }
+    say("no internet")
+  }
+
+  /** the view on its own, as the iPhone's test takes it */
+  private fun close(name: String) {
+    val b = uiAutomation.takeScreenshot() ?: return say("no picture for $name")
+    val (x, y) = spot(0f to 0f)
+    val (w, h) = ui { stage!!.width to stage!!.height }
+    File(shots, "$name.png").outputStream().use { Bitmap.createBitmap(b, x.toInt(), y.toInt(), minOf(w, b.width - x.toInt()), h).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    say("$name: ${ui { stage!!.health }}")
+  }
+
+  /** every place, object and light there is, one page each */
+  private fun places(all: List<JSONObject>) {
+    for (s in all.filter { it.getString("name").let { n -> n < "33" && !n.startsWith("23") || n.startsWith("36") || n.startsWith("37") } }) {
+      state = ""
+      open(s, s.getString("name")); rest(40_000)
+      if (state != "ready") { say("${s.getString("name")}: $state"); continue }
+      s.optString("view").takeIf { it.isNotEmpty() }?.let { v -> ui { stage!!.look(v) }; rest(30_000) }
+      if (s.has("ride")) { ui { stage!!.rideTo(s.getDouble("ride").toFloat(), true) }; rest(30_000) }
+      if (s.has("then")) { ui { stage!!.run { models = models.map { it.copy(scale = it.scale * s.getDouble("then").toFloat()) }; refresh() } }; rest(30_000) }
+      close(s.getString("name"))
+      ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
+    }
+    say(memory())
+  }
+
+  /** the same few moves over and over, to find out which one a phone can't take */
+  private fun hammer(s: JSONObject) {
+    open(s, "Empire State"); rest()
+    for (i in 1..12) {
+      if (job == "pinch") { pinch(0.12f, 0.3f); rest(); pinch(0.35f, 0.1f) } else drag(0.3f to 0.4f, 0.8f to 0.4f)
+      rest(); say("round $i: ${ui { stage!!.health }}")
+    }
+    shot("hammered")
   }
 
   private fun open(s: JSONObject, title: String) { ui { stage = make(s); pages.push(stage!!, title) } }

@@ -103,6 +103,7 @@ export const STAGE_SCRIPT = `(() => {${START}
 const DESIGN_CSS = `
   .top,.site-foot,.trust-strip,.intro-bar,.ar-btn,.arhint,.panel>.back,.private-note,.plans-mini,.plans-dock,.earth-btn,.sv-btn,.photo-swap,.copy-link { display: none !important }
   html,body { overscroll-behavior: none }
+  button { user-select: none; -webkit-user-select: none }
   .view.full .stage { height: calc(100dvh - 64px) !important }
   .view:not(.full) .stage { top: 0 !important }`;
 
@@ -111,6 +112,13 @@ export const DESIGN_SCRIPT = `(() => {${START}
   css(${JSON.stringify(DESIGN_CSS)});
   window.Drakey = { rest };
   addEventListener('model-ready', () => tell({ t: document.querySelector('.stage .loading') ? (navigator.onLine ? 'failed' : 'offline') : 'ready' }));
+  // a button that's held a bit long is still pressed, like the rest of the app's. Android would select its words instead, and nothing would happen
+  let slow = null;
+  const button = e => (e.target.closest ? e.target.closest('button') : null);
+  addEventListener('contextmenu', e => { slow = button(e); if (slow) e.preventDefault(); }, true);
+  addEventListener('pointercancel', () => { slow = null; }, true);
+  addEventListener('click', e => { if (e.isTrusted) slow = null; }, true);
+  addEventListener('pointerup', e => { const b = slow; if (b && button(e) === b) setTimeout(() => { if (slow === b) { slow = null; b.click(); } }, 60); else slow = null; }, true);
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href^="/"]');
     if (!a) return;

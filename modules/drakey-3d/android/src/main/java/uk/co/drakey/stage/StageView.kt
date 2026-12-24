@@ -505,7 +505,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       if (drewAt != 0L && fresh > 2) studio?.drew((now - drewAt) / 1e6f)
       drewAt = now
     }
-    if (moving || draws > 0 && swap != null && loaded.isNotEmpty()) { ticking = true; Choreographer.getInstance().postFrameCallback(this) } else drewAt = 0
+    if (moving || draws > 0 && swap != null && loaded.isNotEmpty()) { if (!ticking) { ticking = true; Choreographer.getInstance().postFrameCallback(this) } } else drewAt = 0
   }
 
   // MARK: the set

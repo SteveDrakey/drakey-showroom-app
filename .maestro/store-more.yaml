@@ -1,4 +1,4 @@
-# The App Store pictures that need care: a list (never the printers' camera: whatever's on the bed is somebody's), and a print close up.
+# The App Store pictures that need care: a list (never the printers' camera: whatever's on the bed is somebody's), a print close up, and how one's cut.
 # Runs last in store.yaml, and by itself with [more] in the commit message on the branch store.
 appId: uk.co.drakey.showroom
 ---
@@ -24,3 +24,15 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Group and sort" }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ${LOOK}-8-menu
+- tapOn: { point: "50%, 12%" }
+- waitForAnimationToEnd: { timeout: 4000 }
+- openLink: "drakeyshowroom://cut/burj-khalifa"
+- extendedWaitUntil: { visible: "1:1200", timeout: 30000 }
+- tapOn: "1:1200"
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-9-cut
+- tapOn: "Close"
+# for the tour on the website, not for the App Store
+- tapOn: "Live"
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-live

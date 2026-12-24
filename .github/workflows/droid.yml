@@ -2,12 +2,14 @@ name: Android - look
 # Builds the Android app, runs it on a pretend phone, taps through it (.maestro/droid.yaml) and keeps the pictures.
 # Push to the branch droid to run it. Nothing is sent to Google. The app that's tapped through is signed with Android's own test key; with [bundle] in the
 # commit message the upload key is looked at too and, if the tap-through passes, the bundle for Google Play is built, signed and kept with the run (play.yml).
+# The tests are in .maestro/droid-tests.json. To check a fix, [only droid-own-quick] in the message runs that one (or several, with spaces between). That never
+# builds a bundle: for Google, all of them have to pass on the very commit it's made from.
 on: { push: { branches: [droid] } }
 permissions: { contents: read }
 concurrency: { group: droid-look, cancel-in-progress: true }
 jobs:
   key:
-    if: contains(github.event.head_commit.message, '[bundle]')
+    if: contains(github.event.head_commit.message, '[bundle]') && !contains(github.event.head_commit.message, '[only ')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,6 +24,19 @@ jobs:
           key="$RUNNER_TEMP/look.keystore"; trap 'rm -f "$key"' EXIT
           echo "$B64" | base64 -d > "$key"
           keytool -list -v -keystore "$key" -storepass:env PASS | grep -E '^Alias name:|^Valid from:|SHA256:|^keytool error'
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { tests: "${{ steps.pick.outputs.tests }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: pick
+        env: { MESSAGE: "${{ github.event.head_commit.message }}" }
+        run: |
+          only=$(grep -oP '\[only \K[^\]]+' <<< "$MESSAGE" | head -1 || true)
+          for t in $only; do jq -e --arg t "$t" 'any(.[]; .name == $t)' .maestro/droid-tests.json > /dev/null || { echo "::error::There's no test called $t"; exit 1; }; done
+          tests=$(jq -c --arg only "$only" '($only | split(" ") | map(select(. != ""))) as $o | map(select($o == [] or (.name | IN($o[]))))' .maestro/droid-tests.json)
+          jq -r '.[].name' <<< "$tests"; echo "tests=$tests" >> "$GITHUB_OUTPUT"
   bundle:
     needs: [key, look]   # only an app that's been opened and tapped through
     uses: ./.github/workflows/play.yml
@@ -66,21 +81,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: app, path: app.apk, retention-days: 3 }
   look:
-    needs: build
+    needs: [build, pick]
+    name: look (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { name: droid, api: 36, profile: pixel_7, flow: droid, screen: "adb shell wm size 540x1200 && adb shell wm density 210" }
-          - { name: droid-pages, api: 36, profile: pixel_7, flow: droid-pages }
-          - { name: droid-own, api: 36, profile: pixel_7, flow: droid-own }
-          # with a quarter of the picture to draw it's nearer a real phone's speed
-          - { name: droid-own-quick, api: 36, profile: pixel_7, flow: droid-own, screen: "adb shell wm size 540x1200 && adb shell wm density 210" }
-          - { name: droid-big-words, api: 34, profile: small_phone, flow: droid-size, words: "1.5" }
-          - { name: droid-store, api: 36, profile: pixel_7, flow: droid-store }
-          - { name: droid-tablet, api: 36, profile: pixel_tablet, flow: droid-size }
+      matrix: { include: "${{ fromJSON(needs.pick.outputs.tests) }}" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7

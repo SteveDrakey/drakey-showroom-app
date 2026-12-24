@@ -7,12 +7,10 @@ import { useNativeModels } from '@/lib/choice';
 import { usePlace } from '@/lib/places';
 import { SHELF } from '@/lib/prefs';
 import { C } from '@/lib/theme';
-import { Drakey3DView, Droid3DView, type ViewState } from '@/modules/drakey-3d';
+import { Drakey3DView, type ViewState } from '@/modules/drakey-3d';
 
 import { GlassButton } from './glass';
 import { Button } from './ui';
-
-const Own3D = Drakey3DView ?? Droid3DView;
 
 /** The models they own, standing together in 3D, at the top of their collection. A tap opens it full size. */
 export function MyShelf({ items, onOpen }: { items: Item[]; onOpen: () => void }) {
@@ -27,11 +25,11 @@ export function MyShelf({ items, onOpen }: { items: Item[]; onOpen: () => void }
     return () => { going.current = setTimeout(() => setHere(false), 500); };   // once the next screen has slid over it
   }, []));
   const label = 'See My Shelf in 3D';
-  if (!Own3D || state === 'offline' || state === 'missing' || state === 'failed') return <Button prominent symbol={{ ios: 'square.grid.3x1.below.line.grid.1x2', android: 'compare' }} label={label} onPress={onOpen} />;
+  if (!Drakey3DView || state === 'offline' || state === 'missing' || state === 'failed') return <Button prominent symbol={{ ios: 'square.grid.3x1.below.line.grid.1x2', android: 'compare' }} label={label} onPress={onOpen} />;
   return (
     <View style={styles.box}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {here && <Own3D style={StyleSheet.absoluteFill} models={models} label={some.map(i => i.name).join(', ')} place={place} things={things} covered={14} onState={e => setState(e.nativeEvent.state)} />}
+        {here && <Drakey3DView style={StyleSheet.absoluteFill} models={models} label={some.map(i => i.name).join(', ')} place={place} things={things} covered={14} onState={e => setState(e.nativeEvent.state)} />}
         {(state === 'loading' || !here) && <View style={styles.middle}><ActivityIndicator color="#ffffff" /></View>}
       </View>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onOpen} />

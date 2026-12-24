@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SITE, useCatalog, type Change, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
 import { answers, designAt, inShop, isCode, remember, TRY, useComments, useOpenDesign, type Comment } from '@/lib/designs';
+import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
-import { shareCode, shareDesign, sharePicture } from '@/lib/share';
+import { keepPhoto, shareCode, shareDesign, sharePicture } from '@/lib/share';
 import { BUSY, C } from '@/lib/theme';
 import { Drakey3DView, roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
 
@@ -55,11 +56,12 @@ export default function DesignScreen() {
 
   const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
   useEffect(() => { if (sold) router.dismissTo({ pathname: '/model/[slug]', params: { slug: sold } }); }, [sold, router]);
-  // comments sit on Apple's 3D; Android shows the design's page on the website, which has its own
-  if (example && !Drakey3DView) return <SiteDesign item={example} design={EXAMPLE} example={starter} />;
-  if (state === 'ready' && item?.design && !Drakey3DView) return <SiteDesign key={key} item={item} design={item.design} />;
-  if (example) return <Design item={example} design={EXAMPLE} fresh={0} example />;
-  if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} />;
+  // an Android phone that can't draw it shows the design's page on the website, which has its own comments
+  const [own, setOwn] = useState(!!Drakey3DView), fail = ios ? undefined : () => setOwn(false);
+  if (example && !own) return <SiteDesign item={example} design={EXAMPLE} example={starter} />;
+  if (state === 'ready' && item?.design && !own) return <SiteDesign key={key} item={item} design={item.design} />;
+  if (example) return <Design item={example} design={EXAMPLE} fresh={0} example onFail={fail} />;
+  if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} onFail={fail} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Stack.Screen options={{ title: 'Your Design' }} />
@@ -70,13 +72,14 @@ export default function DesignScreen() {
   );
 }
 
+const ios = Platform.OS === 'ios';
 const EXAMPLE: NonNullable<Item['design']> = { subtitle: 'An example, to show how a private design works', inShop: null, history: [], done: [], replies: {} };
 const FEW = 10;
 const day = (iso: string) => new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T12:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 /** about: said about all of it, or that they're happy with it. The site wants a spot for every comment, so those go on the top. */
 type Writing = { spot: Spot; about?: 'all' | 'happy' } | { answer: Comment } | { edit: Comment };
 
-function Design({ item, design, fresh, example }: { item: Item; design: NonNullable<Item['design']>; fresh: number; example?: boolean }) {
+function Design({ item, design, fresh, example, onFail }: { item: Item; design: NonNullable<Item['design']>; fresh: number; example?: boolean; onFail?: () => void }) {
   const router = useRouter();
   const { pick } = useLocalSearchParams<{ pick?: string }>();
   const { bySlug } = useCatalog();
@@ -141,20 +144,21 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
 
   return (
     <>
-      <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: true, fullScreenGestureEnabled: false }} />
+      <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: ios, fullScreenGestureEnabled: false }} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon="rotate.3d" title="Look at It From" accessibilityLabel="Views">
+        <Stack.Toolbar.Menu icon={bar('rotate.3d')} title="Look at It From" accessibilityLabel="Views">
           {VIEWS.map(([id, label]) => <Stack.Toolbar.MenuAction key={id} onPress={() => void view.current?.look(id)}>{label}</Stack.Toolbar.MenuAction>)}
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
+        <Stack.Toolbar.Menu icon={bar('square.and.arrow.up')} accessibilityLabel="Share">
           <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
+          {!ios && <Stack.Toolbar.MenuAction onPress={() => void keepPhoto(view.current)}>Save This Picture</Stack.Toolbar.MenuAction>}
           {!example && <Stack.Toolbar.MenuAction icon="link" onPress={() => shareDesign(item.slug)}>Share the Private Link</Stack.Toolbar.MenuAction>}
           {!example && <Stack.Toolbar.MenuAction icon="number" onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>}
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Split stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides show={picking ? undefined : show} pins={pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
-          onPick={setSpot} onReady={example ? () => void view.current?.top().then(setTop).catch(() => {}) : undefined}>
+          onPick={setSpot} onFail={onFail} onReady={example ? () => void view.current?.top().then(setTop).catch(() => {}) : undefined}>
           {!(show.prints && !picking) && <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
@@ -296,7 +300,7 @@ function Form({ closing, writing, name, start, example, onClose, onPost }: { clo
     onPost(text, by).then(onClose).catch((e: Error) => { setError(e.message); setBusy(false); });
   };
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: C.grouped }}>
+    <SafeAreaView edges={ios ? ['bottom'] : ['top', 'bottom']} style={{ flex: 1, backgroundColor: C.grouped }}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, padding: 16, gap: 14 }}>
         <View style={styles.bar}>
           <Word label="Cancel" onPress={close} />

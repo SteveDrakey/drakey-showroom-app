@@ -8,12 +8,11 @@ import { setClock } from '@/lib/clock';
 import { useOpenDesign } from '@/lib/designs';
 import { usePlace } from '@/lib/places';
 import { C } from '@/lib/theme';
-import { Drakey3DView, Droid3DView, type Pin, type Spot, type StageRef, type ViewState } from '@/modules/drakey-3d';
+import { Drakey3DView, type Pin, type Spot, type StageRef, type ViewState } from '@/modules/drakey-3d';
 
 import { Empty, Offline } from './ui';
 
 const DARK_WALLS = ['mantel', 'christmas'];
-const Own3D = Drakey3DView ?? Droid3DView;
 
 /** The models standing in the place that's picked, with the things picked beside them. children sit over the picture. */
 export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picking, onPick, change, show, rides, onReady, onFail, ref, children }: {
@@ -24,7 +23,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   pins?: Pin[]; onPin?: (id: string) => void; picking?: boolean; onPick?: (spot: Spot) => void; change?: string;
   /** the closer looks (explore.tsx), and a slider up a tall one */
   show?: { measure: string; lines: boolean; apart: boolean; prints: boolean; minutes: number; onStop: () => void }; rides?: boolean; onReady?: () => void;
-  /** Android shows the website's 3D instead */
+  /** it won't draw. Android shows the website's instead */
   onFail?: () => void;
   dark?: boolean; ratio?: number | null; mine?: boolean; ref?: Ref<StageRef>; children?: ReactNode }) {
   const { refresh } = useCatalog();
@@ -38,10 +37,10 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   // the clock and battery sit on the wall behind the model, not on the app's own background
   const clock = stuck || Platform.OS === 'android' ? undefined : dark || state === 'loading' || DARK_WALLS.includes(place) ? 'light' : 'dark';
   useFocusEffect(useCallback(() => setClock(clock), [clock]));
-  if (!Own3D) return null;
+  if (!Drakey3DView) return null;
   return (
     <View style={styles.fill}>
-      <Own3D key={again} ref={ref} style={StyleSheet.absoluteFill} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
+      <Drakey3DView key={again} ref={ref} style={StyleSheet.absoluteFill} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
         pins={show?.prints ? [] : pins} picking={picking} change={change} {...show} rides={rides} onPin={e => onPin?.(e.nativeEvent.id)} onPick={e => onPick?.(e.nativeEvent)}
         onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'ready') onReady?.(); if (s === 'failed') onFail?.(); if (s === 'missing') { void refresh(); items.forEach(i => { if (i.design) void openDesign(i.slug).catch(() => {}); }); } }} />
       {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: clock === 'light' ? '#ffffff' : '#000000' } }} />}

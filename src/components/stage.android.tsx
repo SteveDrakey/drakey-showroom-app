@@ -10,7 +10,7 @@ import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
 import { C } from '@/lib/theme';
 
-import { Droid3DView } from '@/modules/drakey-3d';
+import { Drakey3DView } from '@/modules/drakey-3d';
 
 import { SiteView } from './site-view';
 import { Stage as OwnStage } from './stage.tsx';   // the iPhone's: without the ending it'd be this file
@@ -24,11 +24,10 @@ const open: { away: (gone: boolean) => void }[] = [];
 
 type Props = ComponentProps<typeof OwnStage>;
 
-/** The iPhone's (stage.tsx), drawn by the phone itself, where the page wants no more than it can do so far: no measuring, edges, pieces or printing (show).
- *  The website's 3D for the rest, and on a phone that can't draw its own. */
+/** The iPhone's (stage.tsx), drawn by the phone itself. The website's 3D on a phone that can't. */
 export function Stage(props: Props) {
-  const [own, setOwn] = useState(!!Droid3DView);
-  return own && !props.show ? <OwnStage {...props} onFail={() => setOwn(false)} /> : <SiteStage {...props} />;
+  const [own, setOwn] = useState(!!Drakey3DView);
+  return own ? <OwnStage {...props} onFail={() => { setOwn(false); props.onFail?.(); }} /> : <SiteStage {...props} />;
 }
 
 /** The same again, but it's the website's 3D that's showing, in a web page the app steers (src/lib/page.ts). */
@@ -62,7 +61,7 @@ function SiteStage({ items, on = items, dark, ratio, mine, show, rides, onReady,
   const words = JSON.stringify(want);
   useEffect(() => { tell(`want(${words})`); }, [words]);
 
-  // nothing to give for a picture of it, a spot on it or the way it's facing: those are Apple's view only
+  // nothing to give for a picture of it, a spot on it or the way it's facing: only the phone's own 3D knows
   useImperativeHandle(ref, () => ({
     look: async name => tell(`look('${name}')`), show: async () => {}, top: async () => null, bearing: async () => null, picture: async () => null,
   }), []);
@@ -99,6 +98,7 @@ function SiteStage({ items, on = items, dark, ratio, mine, show, rides, onReady,
           <SiteView key={again} ref={web} url={`${SITE}/model/${want.slug}?${want.query}`} label={`${items.map(i => i.name).join(', ')} in 3D`} script={`${STAGE_SCRIPT} window.Drakey && Drakey.want(${words}); true;`}
             onSay={({ t }) => {
               setState(t as State);
+              if (t === 'ready') tell(`want(${words})`);   // it may have changed while the page was opening, before there was anything to tell
               if (t === 'ready') onReady?.();
               if (t === 'missing') void refresh();
             }} />

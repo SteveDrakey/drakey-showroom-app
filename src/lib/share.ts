@@ -1,4 +1,6 @@
-import { Alert, Platform, Share } from 'react-native';
+import { Alert, Platform, Share, ToastAndroid } from 'react-native';
+
+import { savePicture, sendPicture } from '@/modules/drakey-3d';
 
 import { money, SITE, type Item } from './catalog';
 import { codeFor } from './designs';
@@ -20,10 +22,22 @@ export async function shareCode(key: string) {
   ]);
 }
 
+/** A picture's file, to whoever they pick. */
+export const shareFile = (url: string) => (Platform.OS === 'ios' ? Share.share({ url }).then(() => {}) : sendPicture(url)).catch(() => {});
+
+type Pictured = { picture(): Promise<string | null> } | null;
 /** A picture of the models as they are on screen. */
-export async function sharePicture(view: { picture(): Promise<string | null> } | null) {
+export async function sharePicture(view: Pictured) {
   const url = await view?.picture().catch(() => null);
-  if (url) await Share.share({ url }).catch(() => {});
+  if (url) await shareFile(url);
+}
+
+/** Android: straight in with their photos. Its share sheet doesn't offer that, as Apple's does. */
+export async function keepPhoto(view: Pictured) {
+  const url = await view?.picture().catch(() => null);
+  if (!url) return;
+  if (await savePicture(url).catch(() => false)) ToastAndroid.show('Saved to your photos', ToastAndroid.SHORT);
+  else await shareFile(url);
 }
 
 export function shareModel(item: Item, query = 'v=3d') {

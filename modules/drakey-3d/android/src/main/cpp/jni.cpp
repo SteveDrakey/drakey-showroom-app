@@ -46,21 +46,54 @@ jobject buffer(JNIEnv *env, void *data, size_t size) {
   return b;
 }
 
+/// The site serves its files scrambled with the model's name (key: 32 bytes). False: it isn't one of them.
+bool clear(JNIEnv *env, jbyteArray bytes, jbyteArray key, std::vector<uint8_t> &out) {
+  const size_t size = size_t(env->GetArrayLength(bytes));
+  if (size <= 28 || env->GetArrayLength(key) != 32) return false;
+  try { out.resize(size); } catch (...) { return false; }
+  uint8_t k[32];
+  env->GetByteArrayRegion(key, 0, 32, reinterpret_cast<jbyte *>(k));
+  env->GetByteArrayRegion(bytes, 0, jsize(size), reinterpret_cast<jbyte *>(out.data()));
+  for (size_t i = 0; i < size; i++) out[i] ^= uint8_t(k[i & 31] ^ uint8_t(i * 131));
+  return true;
+}
+
+/// Loose triangles (nine numbers each) as a skin `out` clear of the model, 12 bytes a point. told: the box they fill, low then high, and the way most of them
+/// face, or nothing when it's all ways.
+jobject skin(JNIEnv *env, const uint8_t *v, size_t n, float out, jfloatArray told) {
+  auto *p = static_cast<float *>(malloc(n * 36));
+  if (!p) return nullptr;
+  float t[9] = {INFINITY, INFINITY, INFINITY, -INFINITY, -INFINITY, -INFINITY, 0, 0, 0};
+  double way[3] = {}, total = 0;
+  for (size_t i = 0; i < n; i++) {
+    float c[9];
+    memcpy(c, v + i * 36, 36);
+    const float a[3] = {c[3] - c[0], c[4] - c[1], c[5] - c[2]}, b[3] = {c[6] - c[0], c[7] - c[1], c[8] - c[2]};
+    const float x[3] = {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+    const float l = std::sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
+    total += l;
+    for (int k = 0; k < 3; k++) way[k] += x[k];
+    for (int k = 0; k < 9; k++) {
+      const float at = p[i * 9 + k] = c[k] + (l > 0 ? x[k % 3] / l * out : 0);
+      t[k % 3] = std::min(t[k % 3], at);
+      t[3 + k % 3] = std::max(t[3 + k % 3], at);
+    }
+  }
+  const double l = std::sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+  if (l > total * 0.2) for (int k = 0; k < 3; k++) t[6 + k] = float(way[k] / l);
+  env->SetFloatArrayRegion(told, 0, 9, t);
+  return buffer(env, p, n * 36);
+}
+
 }   // namespace
 
 /// Opens a model file that's come off the network: undoes the scramble (key: 32 bytes) and finds its two halves. 0: it's damaged.
 DK(jlong, open)(JNIEnv *env, jobject, jbyteArray bytes, jbyteArray key) {
-  const size_t size = size_t(env->GetArrayLength(bytes));
-  if (size <= 28 || env->GetArrayLength(key) != 32) return 0;
   auto *f = new (std::nothrow) File;
   if (!f) return 0;
-  try { f->bytes.resize(size); } catch (...) { delete f; return 0; }
-  uint8_t k[32];
-  env->GetByteArrayRegion(key, 0, 32, reinterpret_cast<jbyte *>(k));
-  env->GetByteArrayRegion(bytes, 0, jsize(size), reinterpret_cast<jbyte *>(f->bytes.data()));
-  for (size_t i = 0; i < size; i++) f->bytes[i] ^= uint8_t(k[i & 31] ^ uint8_t(i * 131));
+  if (!clear(env, bytes, key, f->bytes)) { delete f; return 0; }
   const uint8_t *b = f->bytes.data();
-  const size_t json = u32(b + 12);
+  const size_t size = f->bytes.size(), json = u32(b + 12);
   if (u32(b) != 0x46546C67 || json > size - 28) { delete f; return 0; }
   f->bin = 20 + json + 8;
   return reinterpret_cast<jlong>(f);
@@ -176,6 +209,44 @@ DK(jint, ray)(JNIEnv *env, jobject, jlong shape, jfloatArray ray, jfloatArray ou
   if (dk_ray(s->raw.vertices, s->raw.vertexCount, s->raw.indices, s->raw.indexCount, r, r + 3, o, o + 1, &which) != 1) return -1;
   env->SetFloatArrayRegion(out, 0, 4, o);
   return jint(which);
+}
+
+/// The whole flat face round a triangle, as a skin. told: as `skin` has it, and then how big the face is.
+DK(jobject, face)(JNIEnv *env, jobject, jlong shape, jint triangle, jfloat out, jfloatArray told) {
+  const dk_mesh &m = reinterpret_cast<Shape *>(shape)->raw;
+  try {
+    std::vector<uint32_t> all(40000);
+    double area = 0;
+    const size_t n = dk_face(m.vertices, m.vertexCount, m.indices, m.indexCount, uint32_t(triangle), all.data(), all.size(), &area);
+    if (!n) return nullptr;
+    std::vector<float> loose(n * 9);
+    for (size_t i = 0; i < n * 3; i++) memcpy(&loose[i * 3], m.vertices + m.indices[all[i / 3] * size_t(3) + i % 3] * size_t(6), 12);
+    const float a = float(area);
+    env->SetFloatArrayRegion(told, 9, 1, &a);
+    return skin(env, reinterpret_cast<uint8_t *>(loose.data()), n, out, told);
+  } catch (...) { return nullptr; }
+}
+
+/// What a change to a design added (which: 0) or took away (1), as a skin. Null: nothing, or it's damaged.
+DK(jobject, change)(JNIEnv *env, jobject, jbyteArray bytes, jbyteArray key, jint which, jfloat out, jfloatArray told) {
+  std::vector<uint8_t> b;
+  if (!clear(env, bytes, key, b)) return nullptr;
+  const size_t added = u32(b.data()), removed = u32(b.data() + 4), n = which ? removed : added;
+  if (!n || added + removed > (b.size() - 8) / 36) return nullptr;
+  return skin(env, b.data() + 8 + (which ? added * 36 : 0), n, out, told);
+}
+
+/// Its sharp edges as thin strips (dk_edges): their points, 12 bytes each, and their corners. Null: it hasn't any.
+DK(jobjectArray, edges)(JNIEnv *env, jobject, jlong shape, jfloat degrees, jfloat width, jfloat out, jint most) {
+  const dk_mesh &m = reinterpret_cast<Shape *>(shape)->raw;
+  dk_mesh s{};
+  if (dk_edges(m.vertices, m.vertexCount, m.indices, m.indexCount, degrees, width, out, size_t(most), &s)) return nullptr;
+  jobject points = buffer(env, s.vertices, s.vertexCount * 12), corners = buffer(env, s.indices, s.indexCount * 4);
+  jclass kind = points && corners ? env->FindClass("java/nio/ByteBuffer") : nullptr;
+  jobjectArray both = kind ? env->NewObjectArray(2, kind, points) : nullptr;
+  if (!both) { if (points) free(s.vertices); if (corners) free(s.indices); return nullptr; }
+  env->SetObjectArrayElement(both, 1, corners);
+  return both;
 }
 
 /// A piece of a room (Places/*.room) for the graphics chip: 28 bytes a point, where, which way it faces, and where on its picture.

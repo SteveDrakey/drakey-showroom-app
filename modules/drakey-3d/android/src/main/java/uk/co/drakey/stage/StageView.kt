@@ -21,6 +21,8 @@ import com.google.android.filament.LightManager
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Skybox
 import com.google.android.filament.SwapChain
+import com.google.android.filament.SwapChainFlags
+import com.google.android.filament.Texture
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import java.util.concurrent.Future
@@ -51,7 +53,15 @@ data class StageModel(
   /** where the light goes in one made to be lit (mm in the file, up from its foot), and whether its clear plastic glows */
   val lamps: List<V3> = emptyList(), val glows: Boolean = false,
   val colours: List<StageColour> = emptyList(),
+  /** how far each piece of a kit moves when it's taken apart (mm in the file) */
+  val pieces: List<V3> = emptyList(),
 )
+
+/** A comment on a design: where it is (file millimetres), and whether it's been dealt with. */
+data class StagePin(val id: String = "", val label: String = "", val closed: Boolean = false, val point: V3 = V3.ZERO, val normal: V3 = V3(0f, 0f, 1f))
+
+/** A spot on the first model and the view it was picked from, all in the file's own millimetres. area: how big the flat face is, mm2 */
+class StageSpot(val point: V3, val normal: V3, val from: V3, val at: V3, val area: Float? = null)
 
 /**
  * Models on a desk, a shelf, a mantelpiece... The iPhone's stage (ios/StageView.swift), drawn by Filament instead of RealityKit: where things stand, how
@@ -64,18 +74,39 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   var place = "living"
   var things: List<String> = emptyList()
   var dark = false
+  /** comments on the first model; and whether the next tap picks a spot for a new one */
+  var pins: List<StagePin> = emptyList()
+  var picking = false
+  /** what changed last time, lit up on the model: the site's address for it */
+  var change: String? = null
+  /** its size, written beside it: "cm", "in", or "" for not */
+  var measure = ""
+    set(v) { val was = field; field = v; if (was.isEmpty() && v.isNotEmpty() && framed) fly(whole(heading)) }   // up close there's nothing to put the sizes on
+  /** the edges drawn on it; and pulled apart into its pieces */
+  var lines = false
+  var apart = false
   /** a slider up the side of a tall one, to look up and down it */
   var rides = false
+  var onPin: (String) -> Unit = {}
+  var onPick: (StageSpot) -> Unit = {}
   /** what TalkBack calls it */
   var name = "3D model"
   /** dp at the bottom that buttons cover, and at the top that the bars do */
   var covered = 92f
   var above = 0f
 
-  private class Piece(val slot: Int, val piece: Int?, val entity: Int, val stuff: MaterialInstance)
+  private class Piece(val slot: Int, val piece: Int?, val entity: Int, val stuff: MaterialInstance, val shape: Shape)
   private class Loaded(val slug: String, val built: Built, val parts: List<Piece>, val lamps: List<Int>) {
     var at = V3.ZERO
     var turn = 0f
+    var scale = 0.001f
+    /** from the file's millimetres to the room, and back; and the same for a direction */
+    fun out(p: V3) = at + outward(p - middle) * scale
+    fun into(p: V3) = inward(p - at) * (1 / scale) + middle
+    fun outward(v: V3) = V3(cos(turn) * v.x + sin(turn) * v.z, v.y, cos(turn) * v.z - sin(turn) * v.x)
+    fun inward(v: V3) = V3(cos(turn) * v.x - sin(turn) * v.z, v.y, sin(turn) * v.x + cos(turn) * v.z)
+    /** where it is, for Filament; a piece of it can be moved over */
+    fun place(over: V3 = V3.ZERO) = placed(at, turn, scale, over - middle)
     val size = built.box.size
     /** what's under its middle in the file */
     val middle = built.box.let { V3(it.middle.x, it.low.y, it.middle.z) }
@@ -90,6 +121,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     override fun onDetachedFromWindow() { leaveOne(); super.onDetachedFromWindow() }
   }
   private val rider = Rider(context)
+  private val ruler = Ruler(context)
   /** over it until there's something on it, or it'd be black */
   private val cover = android.view.View(context)
   /** the last picture, over a change of room, to fade from */
@@ -169,6 +201,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     addView(picture)
     cover.setBackgroundColor(android.graphics.Color.parseColor("#1a1b1e"))
     addView(cover)
+    ruler.visibility = GONE
+    addView(ruler)
     rider.visibility = GONE
     rider.onMove = ::rideTo
     addView(rider)
@@ -187,6 +221,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     setProps(studio)
     setLights(studio)
     if (loaded.size == models.size && loaded.isNotEmpty()) {
+      val turnout = (if (apart) 1f else 0f) != apartTo
+      apartTo = if (apart) 1f else 0f
       val resized = framed && models.map { it.scale } != scales
       val far = flight?.to?.distance ?: distance
       val fitted = resized && far >= whole(heading).distance * 0.97f
@@ -195,14 +231,17 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       val grew = models[0].scale / (scales.firstOrNull() ?: models[0].scale)
       dress(studio)
       arrange(studio)
+      setChange(studio)
+      setLines(studio)
       if (resized) {
         // keep the zoom, so a bigger size looks bigger; step back only if it no longer fits. Close in, stay on the same spot
         val to = whole(heading)
         fly(Shot(to.angle, to.tilt, if (!fitted || to.distance < far) far else to.distance, if (!fitted) box.middle + (seen - before) * grew else to.target))
-      }
+      } else if (turnout && framed) fly(whole(heading), 1.1f)   // the pieces need the room
+      if (apartAt != apartTo && calm) { apartAt = apartTo; spread(studio) }
       scales = models.map { it.scale }
     }
-    layRider()
+    layOver()
     wake()
   }
 
@@ -285,6 +324,12 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   private fun unload() {
     val s = studio ?: return
+    unlight()
+    changed.forEach { it.drop() }
+    changed = emptyList()
+    changeShown = null
+    changeJob?.cancel(true)
+    dropLines()
     for (l in loaded) {
       l.parts.forEach { scene?.remove(it.entity); s.drop(it.entity); s.engine.destroyMaterialInstance(it.stuff) }
       l.lamps.forEach { scene?.remove(it); s.drop(it) }
@@ -313,10 +358,14 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       if (room == null) { whenRoom = ::ready; return }   // it appears on its shelf, not in mid-air
       loaded = asked.mapIndexed { i, m -> stand(studio, got[i]!!, m) }
       scales = models.map { it.scale }
+      apartTo = if (apart) 1f else 0f
+      apartAt = apartTo
       dress(studio)
       arrange(studio)
       if (back != null) jump(back) else arrive()
-      layRider()
+      setChange(studio)
+      setLines(studio)
+      layOver()
       onState("ready")
       wake()
     }
@@ -337,7 +386,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       val i = stuff.createInstance()
       val e = studio.draw(p.points, p.corners, p.shape.box, i)
       scene!!.addEntity(e)
-      Piece(p.shape.slot, p.shape.piece, e, i)
+      Piece(p.shape.slot, p.shape.piece, e, i, p.shape)
     }, m.lamps.map {
       val e = EntityManager.get().create()
       LightManager.Builder(LightManager.Type.POINT).color(lamp[0], lamp[1], lamp[2]).intensity(0f).build(studio.engine, e)
@@ -650,8 +699,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
         val f = feet[i]
         l.turn = (if (turns[i]) -PI.toFloat() / 2 else 0f) + models[i].turn.rad
         l.at = V3(x + f.x / 2, at.y, if (wall != null) at.z + f.z / 2 else max(z, behind + f.z / 2))
+        l.scale = models[i].scale
         x += f.x + gap
-        val m = placed(l.at, l.turn, models[i].scale, -l.middle)
+        val m = l.place()
         l.parts.forEach { studio.put(it.entity, m) }
         lamps(studio, l, models[i], f)
       }
@@ -661,6 +711,12 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     fun space(i: Int) = feet[i].let { f -> Box3(loaded[i].at - V3(f.x / 2, 0f, f.z / 2), loaded[i].at + V3(f.x / 2, f.y, f.z / 2)) }
     own = space(0)
     box = own
+    spread(studio)
+    if (apartTo == 1f) {   // room for the pieces where they're going
+      val l = loaded[0]
+      for (p in l.parts) { val by = away(p); for (c in p.shape.box.corners) box = l.out(c + by).let { Box3(V3.low(box.low, it), V3.high(box.high, it)) } }
+    }
+    over().forEach { it.put(loaded[0].place()) }
     all = loaded.indices.fold(box) { b, i -> b + space(i) }
     row = all
     if (rows.size > 1) box = all   // look at the lot, not at the first
@@ -756,15 +812,15 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val w = r - l
     val h = b - t
     fitPicture()
-    for (v in listOfNotNull(cover, left, still)) fill(v, w, h)
-    layRider()
+    for (v in listOfNotNull(cover, left, still, ruler)) fill(v, w, h)
+    layOver()
     if (w to h == framedFor || loaded.isEmpty() || w <= 0 || h <= 0) return
     if (!framed) { frame(); return }
     // showing all of it? still do, from the side they'd turned it to. Closer in, stay on what they're looking at
     fitFor = framedFor
     val whole = (flight?.to?.distance ?: distance) >= whole(heading).distance * 0.97f
     fitFor = null
-    if (whole) jump(whole(heading)) else { framedFor = w to h; limits() }
+    if (whole) jump(whole(heading)) else { framedFor = w to h; limits(); layOver() }
     wake()
   }
 
@@ -886,6 +942,14 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   /** Moves it on; true while there's more to come. */
   private fun step(now: Long, dt: Float): Boolean {
+    val moving = apartAt != apartTo
+    if (moving) {
+      apartAt = if (apartTo > apartAt) min(apartTo, apartAt + dt / 1.1f) else max(apartTo, apartAt - dt / 1.1f)
+      studio?.let(::spread)
+    }
+    return look(now, dt) || moving
+  }
+  private fun look(now: Long, dt: Float): Boolean {
     val f = flight
     if (f != null) {
       val t = ((now - f.start) / 1e9f / f.length).coerceIn(0f, 1f)
@@ -922,7 +986,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     lens()
     eye?.lookAt(from.x.toDouble(), from.y.toDouble(), from.z.toDouble(), target.x.toDouble(), target.y.toDouble(), target.z.toDouble(), 0.0, 1.0, 0.0)
     clear(from)
-    layRider()
+    layOver()
+    fadeLines()
   }
 
   /** Hides furniture that's between you and the model. */
@@ -1006,7 +1071,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
           drift = (-it.xVelocity / dp * 0.008f).coerceIn(-9f, 9f) to (it.yVelocity / dp * 0.006f).coerceIn(-4f, 4f)
           wake()
         }
-        if (!going) {
+        if (!going && picking) tap(e.x, e.y)
+        else if (!going) {
           if (e.eventTime - tapped < ViewConfiguration.getDoubleTapTimeout() && hypot(e.x - tappedAt.first, e.y - tappedAt.second) < slopTwice) { tapped = 0; doubleTapped(e.x, e.y) }
           else { tapped = e.eventTime; tappedAt = e.x to e.y }
         }
@@ -1031,13 +1097,10 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   /** Where that line first meets one of the models. */
   private fun hit(from: V3, way: V3): V3? {
     var best = Float.MAX_VALUE
-    for ((l, m) in loaded.zip(models)) {
+    for (l in loaded) {
       // into the file's own millimetres
-      val c = cos(l.turn)
-      val s = sin(l.turn)
-      fun into(v: V3) = V3(c * v.x - s * v.z, v.y, s * v.x + c * v.z) * (1 / m.scale)
-      val o = into(from - l.at) + l.middle
-      val d = into(way)
+      val o = l.into(from)
+      val d = l.inward(way) * (1 / l.scale)
       val out = floatArrayOf(best, 0f, 0f, 0f)
       for (p in l.built.parts) if (Native.ray(p.shape.raw, floatArrayOf(o.x, o.y, o.z, d.x, d.y, d.z), out) >= 0) best = out[0]
     }
@@ -1051,6 +1114,227 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     if (spot == null) fly(out) else fly(Shot(angle, tilt, max(distance * 0.42f, nearest), spot), 0.45f)
   }
 
+  // MARK: comments on a design
+
+  private val dots = LinkedHashMap<String, Dot>()
+  /** the face they tapped, lit up while they write about it; and which tap that was */
+  private var lit: Skin? = null
+  private var taps = 0
+  private var changeShown: String? = null
+  private var changeJob: Future<*>? = null
+  private var changed: List<Skin> = emptyList()
+  /** just clear of the model, or the two flicker */
+  private val clearOf get() = loaded[0].size.y * 0.0008f
+  /** everything laid over the first model, which goes where it goes */
+  private fun over() = changed + listOfNotNull(lit)
+  private fun box(told: FloatArray) = Box3(V3(told[0], told[1], told[2]), V3(told[3], told[4], told[5]))
+  private fun way(told: FloatArray) = V3(told[6], told[7], told[8])
+
+  fun tap(x: Float, y: Float) {
+    val studio = studio ?: return
+    val l = loaded.firstOrNull() ?: return
+    val from = l.into(target + facing * distance)
+    val at = l.into(target)
+    val d = l.inward(line(x, y)) * (1 / l.scale)
+    val out = clearOf
+    val mine = ++taps
+    // a big model takes a slow phone a moment to look through: not while it should be drawing
+    l.built.users++
+    studio.work({
+      val got = floatArrayOf(Float.MAX_VALUE, 0f, 0f, 0f)
+      var which = -1
+      var on: Shape? = null
+      for (p in l.built.parts) { val n = Native.ray(p.shape.raw, floatArrayOf(from.x, from.y, from.z, d.x, d.y, d.z), got); if (n >= 0) { which = n; on = p.shape } }
+      on?.let {
+        val told = FloatArray(10)
+        val face = Native.face(it.raw, which, out, told)   // the whole flat face round it
+        Triple(StageSpot(from + d * got[0], V3(got[1], got[2], got[3]), from, at, told[9]), face, told)
+      }
+    }, {}) { r ->
+      studio.leave(l.built)
+      val (spot, face, told) = r.getOrNull() ?: run { if (r.isSuccess) buzz(false); return@work }
+      if (closed || mine != taps || l !in loaded || !picking) { face?.let(Native::free); return@work }
+      buzz(true)
+      onPick(spot)
+      unlight()
+      if (face != null) lit = Skin(studio, scene!!, face, null, box(told), "#ff9d1a", 0.6f).also { it.put(l.place()) }
+      wake()
+    }
+  }
+  private fun buzz(yes: Boolean) {
+    performHapticFeedback(if (android.os.Build.VERSION.SDK_INT < 30) android.view.HapticFeedbackConstants.VIRTUAL_KEY else if (yes) android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.REJECT)
+  }
+  private fun unlight() { lit?.drop(); lit = null }
+
+  /** The middle of the top of it, for something said about all of it. In the file's own millimetres, like a tap. */
+  fun top(): StageSpot? {
+    val l = loaded.firstOrNull() ?: return null
+    return StageSpot(l.into(V3(box.middle.x, box.high.y, box.middle.z)), l.inward(V3.UP), l.into(target + facing * distance), l.into(target))
+  }
+
+  /** The way you're looking, in the file's own directions: what the map needs to show the real one from the same side. */
+  fun bearing(): V3? = loaded.firstOrNull()?.inward(-facing)
+
+  /** Where something in the room is on the picture; null when it's behind you. */
+  private fun seen(p: V3): Pair<Float, Float>? {
+    val to = p - (target + facing * distance)
+    val deep = -(to dot facing)
+    if (deep < 0.01f || width <= 0 || height <= 0) return null
+    val right = right(facing)
+    val up = right cross -facing
+    val k = height / (2 * deep * lensHigh)
+    return width / 2f + (to dot right) * k to height / 2f - (to dot up) * k
+  }
+
+  /** Everything drawn over the picture: the sizes, the slider, and numbered discs where the comments are. The ones round the back fade. */
+  private fun layOver() {
+    layRuler()
+    layRider()
+    val l = loaded.firstOrNull()
+    if (l == null || !framed || height <= 0) { dots.values.forEach { it.visibility = GONE }; return }
+    if (dots.keys.any { id -> pins.none { it.id == id } }) dots.keys.filter { id -> pins.none { it.id == id } }.forEach { removeView(dots.remove(it)) }
+    if (lit != null && !picking && pins.none { it.id == "new" }) { unlight(); wake() }
+    val from = target + facing * distance
+    val wide = (44 * dp).roundToInt()
+    for (p in pins) {
+      val d = dots.getOrPut(p.id) { Dot(context, p.id) { onPin(p.id) }.also(::addView) }
+      d.say(p)
+      if (d.width != wide || d.isLayoutRequested) fill(d, wide, wide)
+      val at = l.out(p.point)
+      d.alpha = if (l.outward(p.normal) dot (at - from) < 0) 1f else 0.3f
+      val on = seen(at)
+      d.visibility = if (on == null) GONE else VISIBLE
+      if (on != null) { d.translationX = on.first - wide / 2f; d.translationY = on.second - wide / 2f }
+    }
+  }
+
+  /** Goes to a spot on the model and looks straight at it, near enough. */
+  fun show(point: V3, normal: V3) {
+    val l = loaded.firstOrNull() ?: return
+    val s = box.size
+    val away = (l.outward(normal).unit * 0.8f + heading).unit
+    val d = max(max(s.x, max(s.y, s.z)) * 0.18f, min(s.x, s.z) * 0.6f) / sin(narrow)
+    fly(Shot(atan2(away.x, away.z), asin(away.y.coerceIn(-1f, 1f)), d.coerceIn(nearest, furthest), l.out(point)))
+  }
+
+  /** Orange where it's new, faint red where something went. */
+  private fun setChange(studio: Studio) {
+    if (change == changeShown) return
+    changeShown = change
+    changeJob?.cancel(true)
+    changed.forEach { it.drop() }
+    changed = emptyList()
+    val url = change ?: return
+    val l = loaded[0]
+    changeJob = studio.change(url, l.slug, clearOf) { all ->
+      if (closed || l !in loaded || url != changeShown) { all.forEach { it?.first?.let(Native::free) }; return@change }
+      changed = all.zip(listOf("#ff9d1a" to 0.65f, "#e0303a" to 0.3f)).mapNotNull { (a, look) -> a?.let { (skin, told) -> Skin(studio, scene!!, skin, null, box(told), look.first, look.second).also { it.put(l.place()) } } }
+      if (changed.isNotEmpty()) find(l, all.filterNotNull().firstOrNull { way(it.second) != V3.ZERO }?.second?.let(::way) ?: V3.ZERO)
+      wake()
+    }
+  }
+
+  /** Turns to the change, which may be tiny or round the back. way: the way most of it faces. */
+  private fun find(l: Loaded, way: V3) {
+    val b = changed.map { it.box }.reduce { a, c -> a + c }
+    val s = box.size
+    val away = if (way != V3.ZERO) (l.outward(way) + heading * 0.6f).unit else heading
+    val near = max(b.size.length * l.scale * 0.8f, max(s.x, max(s.y, s.z)) * 0.12f) / sin(narrow)
+    val whole = whole(away)
+    fly(if (near >= whole.distance * 0.9f) whole else Shot(atan2(away.x, away.z), asin(away.y.coerceIn(-1f, 1f)), max(near, nearest), l.out(b.middle)))
+  }
+
+  // MARK: the closer looks
+
+  /** from together (0) to pulled apart (1): now, and where it's going */
+  private var apartAt = 0f
+  private var apartTo = 0f
+  /** the edges, and the piece each lot belongs to */
+  private var strips: List<Pair<Piece, Skin>> = emptyList()
+  private var linesShown = false
+  private var linesTurn = 0
+
+  private fun away(p: Piece) = p.piece?.let { models.firstOrNull()?.pieces?.getOrNull(it) } ?: V3.ZERO
+
+  /** The first model's pieces and the lines on them, as far apart as they've got. */
+  private fun spread(studio: Studio) {
+    val l = loaded.firstOrNull() ?: return
+    val t = apartAt
+    val k = if (t < 0.5f) 4 * t * t * t else 1 - (2 - 2 * t).pow(3) / 2
+    for (p in l.parts) studio.put(p.entity, l.place(away(p) * k))
+    for ((p, s) in strips) s.put(l.place(away(p) * k))
+  }
+
+  /** The edges of everything on it, as the website's Lines button draws them. */
+  private fun setLines(studio: Studio) {
+    if (lines == linesShown) return
+    dropLines()
+    linesShown = lines
+    if (!lines) return
+    val l = loaded[0]
+    val tall = max(l.size.x, max(l.size.y, l.size.z))
+    val degrees = max(40f, models[0].crease + 10)
+    val total = l.parts.sumOf { it.shape.corners.toLong() }
+    val mine = linesTurn
+    for (p in l.parts) {
+      // a phone draws a couple of hundred thousand of them easily, a cheap one fewer; past that, the longest say the most
+      val most = max(studio.edges * p.shape.corners / max(total, 1), 1000).toInt()
+      l.built.users++
+      studio.work({ Native.edges(p.shape.raw, degrees, tall * 0.0004f, tall * 0.0003f, most) }, {}) { r ->
+        studio.leave(l.built)
+        val (points, corners) = r.getOrNull() ?: return@work
+        if (closed || mine != linesTurn || l !in loaded) { Native.free(points); Native.free(corners); return@work }
+        strips = strips + (p to Skin(studio, scene!!, points, corners, p.shape.box, "#1f3373", 1f))
+        spread(studio)
+        fadeLines()
+        wake()
+      }
+    }
+  }
+  private fun dropLines() {
+    linesTurn++
+    strips.forEach { it.second.drop() }
+    strips = emptyList()
+    linesShown = false
+  }
+
+  /** From far off, a grid of windows packs into solid blue and hides the shape, so they fade a little until a millimetre is 3 points wide. */
+  private fun fadeLines() {
+    if (strips.isEmpty()) return
+    val wide = height / dp / (2 * lensHigh * max(distance, 0.01f)) * models[0].scale
+    val clear = ((wide / 3).coerceIn(0.7f, 1f) * 20).roundToInt() / 20f
+    strips.forEach { it.second.clear = clear }
+  }
+
+  /** How tall, wide and deep it is, on lines beside it that stay on the side you're looking from. */
+  private fun layRuler() {
+    val on = measure.isNotEmpty() && framed && loaded.size == models.size && loaded.isNotEmpty() && height > 0
+    ruler.visibility = if (on) VISIBLE else GONE
+    if (!on) return
+    val low = own.low
+    val high = own.high
+    val s = own.size
+    val gap = max(s.x, max(s.y, s.z)) * 0.05f + 0.003f
+    val way = facing
+    val near = V3(if (way.x >= 0) high.x + gap else low.x - gap, low.y, if (way.z >= 0) high.z + gap else low.z - gap)
+    val far = V3(if (way.x >= 0) low.x - gap else high.x + gap, low.y, if (way.z >= 0) low.z - gap else high.z + gap)
+    // up whichever outside corner is on the left; the slider's on the right
+    val one = V3(near.x, low.y, far.z)
+    val two = V3(far.x, low.y, near.z)
+    val foot = if ((seen(one)?.first ?: 0f) < (seen(two)?.first ?: 0f)) one else two
+    val ends = listOf(Triple(foot, V3(foot.x, high.y, foot.z), s.y), Triple(V3(low.x, low.y, near.z), V3(high.x, low.y, near.z), s.x), Triple(V3(near.x, low.y, low.z), V3(near.x, low.y, high.z), s.z))
+    ruler.lines = ends.mapIndexed { i, (from, to, size) ->
+      val a = seen(from)
+      val b = seen(to)
+      if (a == null || b == null || hypot(b.first - a.first, b.second - a.second) <= 14 * dp) null else {   // or end on
+        val x = (a.first + b.first) / 2
+        val y = (a.second + b.second) / 2
+        val words = if (measure == "in") "%.1f in".format(size * 39.3701f) else "%.1f cm".format(size * 100)
+        Ruler.Line(a.first, a.second, b.first, b.second, words, x, y + if (i > 0) 16 * dp else 0f, x in 0f..width.toFloat() && y in above * dp..height - (covered - 60) * dp)
+      }
+    }
+  }
+
   // MARK: up and down a tall one
 
   /** Where the slider goes: from a fifth of the way up to a fifth from the top, so either end shows all of the crown or the entrance. */
@@ -1059,7 +1343,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   private fun layRider() {
     val s = own.size
-    val on = rides && framed && !hanging && loaded.isNotEmpty() && s.y > max(s.x, s.z) * 2.5f && height > 0
+    val on = rides && framed && !hanging && loaded.isNotEmpty() && s.y > max(s.x, s.z) * 2.5f && apartTo == 0f && height > 0
     rider.visibility = if (on) VISIBLE else GONE
     if (!on) return
     val top = above + 16
@@ -1114,6 +1398,44 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val v = views.getOrNull(action - 0x0d000000) ?: return super.performAccessibilityAction(action, arguments)
     look(v.first)
     return true
+  }
+
+  // MARK: a picture to share
+
+  /** What's on the screen now, drawn once more at its best: a slow phone may be showing less (Studio.pace). Without the discs and sizes, as the iPhone's. */
+  fun picture(done: (android.graphics.Bitmap?) -> Unit) {
+    val s = studio
+    val v = view
+    if (s == null || v == null || loaded.isEmpty() || width <= 0 || height <= 0) { done(null); return }
+    val k = min(1f, 2000f / max(width, height))
+    val w = (width * k).roundToInt()
+    val h = (height * k).roundToInt()
+    try {
+      val sheet = s.engine.createSwapChain(w, h, SwapChainFlags.CONFIG_READABLE)
+      val step = eased
+      ease(0)
+      v.viewport = Viewport(0, 0, w, h)
+      s.renderer.beginFrame(sheet, 0)   // it may say to miss this one, to catch up. There's only the one
+      s.renderer.render(v)
+      val pixels = Studio.direct(w * h * 4)
+      s.renderer.readPixels(0, 0, w, h, Texture.PixelBufferDescriptor(pixels, Texture.Format.RGBA, Texture.Type.UBYTE, 1, 0, 0, 0, s.main) {
+        pixels.rewind()
+        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        b.copyPixelsFromBuffer(pixels)
+        b.setHasAlpha(false)
+        // graphics chips count from the bottom up
+        done(android.graphics.Bitmap.createBitmap(b, 0, 0, w, h, android.graphics.Matrix().apply { setScale(1f, -1f) }, false))
+      })
+      s.renderer.endFrame()
+      s.engine.destroySwapChain(sheet)
+      ease(step)
+      v.viewport = Viewport(0, 0, wide, high)
+      drewAt = 0
+      wake()
+    } catch (e: Exception) {
+      android.util.Log.w("Drakey3D", "no picture that way", e)
+      done(if (picture.isAvailable) picture.bitmap else null)
+    }
   }
 
   // MARK: for a test

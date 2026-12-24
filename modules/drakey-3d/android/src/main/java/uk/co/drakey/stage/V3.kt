@@ -29,6 +29,7 @@ data class V3(val x: Float, val y: Float, val z: Float) {
 data class Box3(val low: V3, val high: V3) {
   val size get() = high - low
   val middle get() = (low + high) * 0.5f
+  val corners get() = listOf(low.x, high.x).flatMap { x -> listOf(low.y, high.y).flatMap { y -> listOf(low.z, high.z).map { V3(x, y, it) } } }
   operator fun plus(o: Box3) = Box3(V3.low(low, o.low), V3.high(high, o.high))
 
   companion object { val NONE = Box3(V3.ZERO, V3.ZERO) }

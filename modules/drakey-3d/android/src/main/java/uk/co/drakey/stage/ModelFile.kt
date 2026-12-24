@@ -11,6 +11,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.ByteBuffer
 import java.security.KeyStore
 import java.security.MessageDigest
 import javax.crypto.Cipher
@@ -89,8 +90,17 @@ internal class ModelLoader(private val app: Context) {
     return plain
   }
 
+  /** What a change added and what it took away, as skins `out` clear of the model, each with its box and the way it faces (Native.change). */
+  fun change(url: String, slug: String, out: Float): List<Pair<ByteBuffer, FloatArray>?> {
+    val plain = unlock(fetch(url), url)
+    return (0..1).map { which -> val told = FloatArray(10); Native.change(plain, key(slug), which, out, told)?.let { it to told } }
+  }
+
+  /** the site serves its files scrambled with the model's name */
+  private fun key(slug: String) = MessageDigest.getInstance("SHA-256").digest(slug.toByteArray())
+
   private fun unpack(bytes: ByteArray, slug: String, crease: Float): List<Shape> {
-    val file = Native.open(bytes, MessageDigest.getInstance("SHA-256").digest(slug.toByteArray()))
+    val file = Native.open(bytes, key(slug))
     if (file == 0L) throw ModelError("failed")
     val shapes = mutableListOf<Shape>()
     try {

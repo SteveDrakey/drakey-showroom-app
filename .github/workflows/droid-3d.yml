@@ -1,14 +1,33 @@
 name: Android - 3D
 # The Android 3D view on its own (modules/drakey-3d/android), without the rest of the app: built into a tiny app, run on a pretend phone, turned and pinched, and
 # the screen photographed. Push to the branch droid-3d to run it. No keys, nothing is uploaded anywhere.
-# With [app] in the commit message the whole app is built too, and the pages that use it are tapped through (.maestro/droid-3d.yaml). [only app]: just that.
+# In the commit message: [looks closer pins] runs only those of the tiny app's tests, [looks none] none of them; [taps page design] builds the whole app too and
+# taps through those of its pages (.maestro/droid-3d-<name>.yaml), [taps all] all of them.
 on: { push: { branches: [droid-3d] } }
 permissions: { contents: read }
 concurrency: { group: droid-3d, cancel-in-progress: true }
 env: { FILAMENT: 1.82.0 }   # the same as modules/drakey-3d/android/build.gradle
 jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { looks: "${{ steps.pick.outputs.looks }}", taps: "${{ steps.pick.outputs.taps }}" }
+    steps:
+      - id: pick
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+          LOOKS: |
+            [{"name":"look","api":34}, {"name":"places","api":36,"args":"-e do places"}, {"name":"closer","api":36,"args":"-e do closer"}, {"name":"pins","api":34,"args":"-e do pins"},
+             {"name":"back","api":34,"args":"-e do back"}, {"name":"changes","api":36,"args":"-e do changes"}, {"name":"pace","api":34,"args":"-e do turn -e pace own"}]
+          TAPS: |
+            [{"name":"shelf","profile":"pixel_7"}, {"name":"shelf","profile":"pixel_tablet"}, {"name":"page","profile":"pixel_7"}, {"name":"page","profile":"pixel_tablet"},
+             {"name":"design","profile":"pixel_7"}, {"name":"falls","profile":"pixel_7"}]
+        run: |
+          those() { only=$(grep -oP "\[$1 \K[^\]]+" <<< "$MESSAGE" | head -1 || true); jq -c --arg only "${only:-$2}" '($only | split(" ")) as $o | map(select($o == ["all"] or (.name | IN($o[]))))' <<< "$3"; }
+          echo "looks=$(those looks all "$LOOKS")" | tee -a "$GITHUB_OUTPUT"; echo "taps=$(those taps none "$TAPS")" | tee -a "$GITHUB_OUTPUT"
   build:
-    if: ${{ !contains(github.event.head_commit.message, '[only app]') }}
+    needs: pick
+    if: ${{ needs.pick.outputs.looks != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
@@ -46,19 +65,14 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: app, path: modules/drakey-3d/test/droid/look.apk, retention-days: 3 }
   look:
-    needs: build
+    needs: [pick, build]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env: { ARGS: "${{ matrix.args }}", CORE: "${{ matrix.core }}", KILLS: "${{ matrix.kills }}" }
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: look, api: 34, gpu: host }
-          - { name: places, api: 36, gpu: host, args: "-e do places" }
-          - { name: back, api: 34, gpu: host, args: "-e do back" }
-          - { name: changes, api: 36, gpu: host, args: "-e do changes" }
-          - { name: pace, api: 34, gpu: host, args: "-e do turn -e pace own" }
+        include: ${{ fromJSON(needs.pick.outputs.looks) }}
     defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
     steps:
       - uses: actions/checkout@v7
@@ -70,8 +84,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - if: matrix.gpu == 'host'
-        run: |
+      - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers > /dev/null
           Xvfb :7 -screen 0 1280x1024x24 +extension GLX & echo "DISPLAY=:7" >> "$GITHUB_ENV"
       - uses: reactivecircus/android-emulator-runner@v2
@@ -82,7 +95,7 @@ jobs:
           profile: pixel_7
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot
           disable-animations: false
           working-directory: modules/drakey-3d/test/droid
           script: bash look.sh
@@ -90,7 +103,8 @@ jobs:
         if: always()
         with: { name: "${{ matrix.name }}", path: modules/drakey-3d/test/droid/shots, retention-days: 5 }
   app:
-    if: ${{ contains(github.event.head_commit.message, 'app]') }}
+    needs: pick
+    if: ${{ needs.pick.outputs.taps != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -124,12 +138,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: whole-app, path: app.apk, retention-days: 3 }
   tap:
-    needs: app
+    needs: [pick, app]
+    name: tap (${{ matrix.name }}, ${{ matrix.profile }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { profile: [pixel_7, pixel_tablet] }
+      matrix: { include: "${{ fromJSON(needs.pick.outputs.taps) }}" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -144,7 +159,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers > /dev/null
           Xvfb :7 -screen 0 1280x1024x24 +extension GLX & echo "DISPLAY=:7" >> "$GITHUB_ENV"
       - uses: reactivecircus/android-emulator-runner@v2
-        env: { FLOW: droid-3d }
+        env: { FLOW: "droid-3d-${{ matrix.name }}" }
         with:
           api-level: 36
           arch: x86_64
@@ -155,7 +170,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot
           disable-animations: false
-          script: bash .maestro/droid-3d.sh ${{ matrix.profile }}
+          script: bash .maestro/droid-3d.sh ${{ matrix.name }} ${{ matrix.profile }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: "tapped-${{ matrix.profile }}", path: shots, retention-days: 5 }
+        with: { name: "tapped-${{ matrix.name }}-${{ matrix.profile }}", path: shots, retention-days: 5 }

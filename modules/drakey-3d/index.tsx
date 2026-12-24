@@ -50,23 +50,31 @@ type Props = ViewProps & {
   onState: (e: { nativeEvent: { state: ViewState } }) => void;
 };
 
-const found = requireOptionalNativeModule<{ roomSupported(): boolean; keep(picture: string, name: string): Promise<string | null>; works?(): boolean }>('Drakey3D');
-const native = Platform.OS === 'ios' ? found : null;
+const ios = Platform.OS === 'ios';
+const found = requireOptionalNativeModule<{
+  roomSupported(): boolean; keep(picture: string, name: string): Promise<string | null>;
+  /** Android: whether this phone can draw it; and a picture, out to another app or in with their photos */
+  works?(): boolean; send?(file: string): Promise<void>; save?(file: string): Promise<boolean>;
+}>('Drakey3D');
 
-/** Apple's 3D and AR, on iPhone and iPad. Null on Android, which shows the website's 3D view. */
-export const Drakey3DView: ComponentType<Props> | null = native ? requireNativeView<Props>('Drakey3D') : null;
-export const roomSupported = native?.roomSupported() ?? false;
-/** Android's own 3D, which hasn't got all of the above yet: models, place, things, dark, rides, covered, onState and look(). The rest still shows the website's (stage.android.tsx).
- *  Null on a phone that can't draw it, or that fell over the last time it tried. */
-export const Droid3DView: ComponentType<Props> | null = Platform.OS === 'android' && found?.works?.() ? requireNativeView<Props>('Drakey3D') : null;
+/** The phone's own 3D: Apple's on iPhone and iPad (ios/StageView.swift), Google's Filament on Android (android/.../StageView.kt).
+ *  Null on an Android phone that can't draw it, or that fell over the last time it tried: that shows the website's instead (stage.android.tsx). */
+export const Drakey3DView: ComponentType<Props> | null = found && (ios || found.works?.()) ? requireNativeView<Props>('Drakey3D') : null;
+export const roomSupported = (Drakey3DView && found?.roomSupported()) ?? false;
+/** Being printed, line by line: not on Android yet. */
+export const canPrint = ios && !!Drakey3DView;
 /** A picture (base64) as a file, to share. */
-export const keepPicture = async (picture: string, name: string) => await native?.keep(picture, name) ?? null;
+export const keepPicture = async (picture: string, name: string) => await found?.keep(picture, name) ?? null;
+/** Android: a picture's file, out to another app. */
+export const sendPicture = async (file: string) => { await found?.send?.(file); };
+/** Android: a picture's file, in with their photos. False: this phone's too old to. */
+export const savePicture = async (file: string) => await found?.save?.(file) ?? false;
 
 export type MapRef = { /** Apple's street view, over the screen */ street(): Promise<void> };
 type MapProps = ViewProps & { ref?: Ref<MapRef>; at: number[]; distance: number; heading: number; pitch: number; /** whether there's a street view of it */ onStreet: (e: { nativeEvent: { there: boolean } }) => void };
 /** Apple's 3D map. */
-export const DrakeyMapView: ComponentType<MapProps> | null = native ? requireNativeView<MapProps>('DrakeyMap') : null;
+export const DrakeyMapView: ComponentType<MapProps> | null = ios ? requireNativeView<MapProps>('DrakeyMap') : null;
 
 type SegmentsProps = ViewProps & { names: string[]; at: number; onPick: (e: { nativeEvent: { at: number } }) => void };
 /** Apple's segmented control. */
-export const SegmentsView: ComponentType<SegmentsProps> | null = native ? requireNativeView<SegmentsProps>('DrakeySegments') : null;
+export const SegmentsView: ComponentType<SegmentsProps> | null = ios ? requireNativeView<SegmentsProps>('DrakeySegments') : null;

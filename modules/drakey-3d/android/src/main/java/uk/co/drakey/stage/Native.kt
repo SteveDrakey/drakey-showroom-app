@@ -16,5 +16,8 @@ internal object Native {
   external fun corners(shape: Long): ByteBuffer?
   external fun free(data: ByteBuffer)
   external fun ray(shape: Long, ray: FloatArray, out: FloatArray): Int
+  external fun face(shape: Long, triangle: Int, out: Float, told: FloatArray): ByteBuffer?
+  external fun change(bytes: ByteArray, key: ByteArray, which: Int, out: Float, told: FloatArray): ByteBuffer?
+  external fun edges(shape: Long, degrees: Float, width: Float, out: Float, most: Int): Array<ByteBuffer>?
   external fun room(file: ByteArray, at: Int, count: Int, turn: Float, box: FloatArray): ByteBuffer?
 }

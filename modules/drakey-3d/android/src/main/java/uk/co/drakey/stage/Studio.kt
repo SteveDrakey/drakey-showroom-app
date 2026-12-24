@@ -66,10 +66,12 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
   /** How much a slow phone leaves out: 1, the smoothest edges (cheaper ones instead); 2, one pixel in two as well. It finds out as it goes, from how long the pictures take. */
   var pace = 0
     private set
+  /** never mind how slow, for a photograph: adb shell setprop log.tag.Drakey3D VERBOSE */
+  private val best = "pace" in StageLook.without || android.util.Log.isLoggable("Drakey3D", android.util.Log.VERBOSE)
   private val took = ArrayDeque<Float>()
   /** ms between one picture and the next, when they're wanted as fast as they'll come */
   fun drew(ms: Float) {
-    if (pace == 2 || "pace" in StageLook.without) return
+    if (pace == 2 || best) return
     took += ms
     if (took.size > 12) took.removeFirst()
     // two in a row: the first after a change can be slow on any phone, while it gets ready
@@ -87,8 +89,11 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
   private val kits = LinkedHashMap<String, PlaceKit>(16, 0.75f, true)
   /** pages with 3D in them that are under other pages, oldest first */
   private val under = mutableListOf<StageView>()
+  private val small = (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice
+  /** how many of a model's edges it draws at most */
+  val edges = if (small) 80_000L else 220_000L
   /** how much is kept of models nobody's looking at */
-  private val room: Long = (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).let { if (it.isLowRamDevice) 24L else (it.memoryClass / 3L).coerceIn(32, 128) } * 1_000_000
+  private val room: Long = (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).let { if (small) 24L else (it.memoryClass / 3L).coerceIn(32, 128) } * 1_000_000
 
   init { app.registerComponentCallbacks(this) }
 
@@ -122,7 +127,7 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
   }
 
   /** Runs `job` off the main thread and `then` back on it, unless it's been cancelled in between. */
-  private fun <T> work(job: () -> T, lost: (T) -> Unit, then: (Result<T>) -> Unit): Future<*> {
+  fun <T> work(job: () -> T, lost: (T) -> Unit, then: (Result<T>) -> Unit): Future<*> {
     lateinit var f: Future<*>
     val go = java.util.concurrent.CountDownLatch(1)
     f = workers.submit {
@@ -163,6 +168,10 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
     }
     return built
   }
+
+  /** the changes to a design aren't kept: they're looked at once in a while */
+  fun change(url: String, slug: String, out: Float, then: (List<Pair<ByteBuffer, FloatArray>?>) -> Unit) =
+    work({ loader.change(url, slug, out) }, { all -> all.forEach { it?.first?.let(Native::free) } }) { r -> r.getOrNull()?.let(then) }
 
   fun leave(b: Built) { b.users--; trim() }
 
@@ -224,6 +233,8 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
     under.clear()
     trim(0)
     trimKits(0)
+    renderer.skipFrame(0, Renderer.SkipFrameHint.RECLAIM_MEMORY)
+    engine.flush()
   }
   @Deprecated("for older phones") override fun onLowMemory() = onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
   override fun onConfigurationChanged(c: Configuration) {}

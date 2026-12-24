@@ -19,6 +19,8 @@ import org.json.JSONArray
 import uk.co.drakey.stage.StageColour
 import uk.co.drakey.stage.StageLook
 import uk.co.drakey.stage.StageModel
+import uk.co.drakey.stage.StagePin
+import uk.co.drakey.stage.StageSpot
 import uk.co.drakey.stage.StageView
 import uk.co.drakey.stage.V3
 import java.io.File
@@ -70,7 +72,7 @@ class Look : Instrumentation() {
 
   private var job = "all"
 
-  /** -e do all|places|changes|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
+  /** -e do all|places|changes|closer|pins|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
@@ -132,7 +134,9 @@ class Look : Instrumentation() {
 
   private fun colours(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { c -> StageColour(c.getString(0), c.getString(1)) } }
   private fun model(j: JSONObject) = StageModel(j.getString("slug"), j.getString("url"), j.getDouble("scale").toFloat(), j.optDouble("turn", 0.0).toFloat(), j.optDouble("crease", 32.0).toFloat(), j.optString("mount"), j.optBoolean("keepsFront"),
-    j.optJSONArray("lamps")?.let { l -> (0 until l.length()).map { l.getJSONArray(it).let { p -> V3(p.getDouble(0).toFloat(), p.getDouble(1).toFloat(), p.getDouble(2).toFloat()) } } } ?: emptyList(), j.optBoolean("glows"), colours(j.getJSONArray("colours")))
+    j.optJSONArray("lamps")?.let { l -> (0 until l.length()).map { l.getJSONArray(it).let { p -> V3(p.getDouble(0).toFloat(), p.getDouble(1).toFloat(), p.getDouble(2).toFloat()) } } } ?: emptyList(), j.optBoolean("glows"), colours(j.getJSONArray("colours")),
+    j.optJSONArray("pieces")?.let(::spots) ?: emptyList())
+  private fun spots(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { p -> V3(p.getDouble(0).toFloat(), p.getDouble(1).toFloat(), p.getDouble(2).toFloat()) } }
 
   private fun make(s: JSONObject) = StageView(pages).apply {
     onState = { state = it; say("  state: $it") }
@@ -141,6 +145,9 @@ class Look : Instrumentation() {
     things = s.optJSONArray("things")?.let { a -> (0 until a.length()).map(a::getString) } ?: emptyList()
     dark = s.optBoolean("dark")
     rides = s.optBoolean("rides")
+    measure = s.optString("measure")
+    lines = s.optBoolean("lines")
+    apart = s.optBoolean("apart")
   }
   private fun memory(): String {
     val m = Debug.MemoryInfo()
@@ -170,6 +177,8 @@ class Look : Instrumentation() {
         "places" -> places(all.values.toList())
         "wait" -> { open(all.getValue("30-measure"), "Empire State"); rest(); say("works: ${uk.co.drakey.stage.Guard.works(targetContext)}"); shot("waiting-${System.currentTimeMillis() / 1000 % 10000}"); SystemClock.sleep(600_000) }
         "changes" -> changes(all)
+        "closer" -> closer(all.values.toList())
+        "pins" -> pins(all.getValue("30-measure"))
         "cost" -> for (n in listOf("30-measure", "07-office-dark", "15-five-tallest", "15a-shelf-of-eight", "15b-shelf-of-ten", "15c-shelf-of-ten-dark")) {
           open(all.getValue(n), n); rest(150_000)
           say("$n: ${ui { stage!!.triangles }} triangles; ms a picture: " + listOf("", "smooth", "pixels", "casting", "shadows").joinToString { w -> "${if (w == "") "all of it" else "without $w"} ${ui { stage!!.cost(w) }.toInt()}" })
@@ -221,6 +230,97 @@ class Look : Instrumentation() {
       ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
     }
     say(memory())
+  }
+
+  /** its sizes, its edges and its pieces */
+  private fun closer(all: List<JSONObject>) {
+    for (s in all.filter { it.has("measure") || it.has("lines") || it.has("apart") }) {
+      state = ""
+      val name = s.getString("name")
+      open(s, name); rest(60_000)
+      s.optString("view").takeIf { it.isNotEmpty() }?.let { v -> ui { stage!!.look(v) }; rest(30_000) }
+      if (s.optBoolean("lines")) { SystemClock.sleep(3000); rest() }   // they're worked out on the side
+      if (s.has("ride")) { ui { stage!!.rideTo(s.getDouble("ride").toFloat(), true) }; rest(30_000) }
+      close(name)
+      if (name == "3a-apart") {
+        ui { stage!!.run { apart = false; refresh() } }; SystemClock.sleep(550); close("3a-coming-together"); rest(); close("3a-together")
+        ui { stage!!.run { lines = true; apart = true; refresh() } }; SystemClock.sleep(4000); rest(); close("3a-apart-with-lines")
+      }
+      if (name == "33-lines") { ui { stage!!.run { lines = false; measure = "cm"; refresh() } }; rest(); close("33-lines-off-measured") }
+      ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
+    }
+    say(memory())
+  }
+
+  /** Comments: tapped, written about, shown, looked at from the back; a change lit up; and a picture of it all to share. */
+  private fun pins(s: JSONObject) {
+    val picked = mutableListOf<StageSpot>()
+    var pressed = ""
+    s.put("measure", "")
+    open(s, "Your design")
+    ui { stage!!.onPick = { picked += it; say("  picked ${it.point} facing ${it.normal} from ${it.from}, face ${it.area} mm2") }; stage!!.onPin = { pressed = it; say("  pressed $it") } }
+    rest(); close("p0-nothing-on-it")
+    share("p1-shared")
+    val top = ui { stage!!.top() }!!
+    say("top ${top.point} facing ${top.normal}, looking ${ui { stage!!.bearing() }}")
+    val one = StagePin("one", "1", false, top.point, top.normal)
+    ui { stage!!.run { pins = listOf(one); refresh() } }; rest(); close("p2-one-on-the-top")
+
+    fun tap(at: Pair<Float, Float>) { val p = spot(at); touch(MotionEvent.ACTION_DOWN, p); SystemClock.sleep(60); touch(MotionEvent.ACTION_UP, p) }
+    ui { stage!!.run { picking = true; refresh() } }
+    tap(0.05f to 0.05f); SystemClock.sleep(1500); if (picked.isNotEmpty()) say("WRONG: picked the wall")
+    val began = SystemClock.uptimeMillis()
+    tap(0.45f to 0.6f)
+    while (picked.isEmpty() && SystemClock.uptimeMillis() - began < 20_000) SystemClock.sleep(20)
+    say("picked after ${SystemClock.uptimeMillis() - began} ms")
+    val spot = picked.lastOrNull() ?: throw IllegalStateException("nothing picked")
+    ui { stage!!.run { pins = listOf(one, StagePin("new", "+", false, spot.point, spot.normal)); refresh() } }; rest(); close("p3-picked")
+    drag(0.3f to 0.4f, 0.45f to 0.4f); rest(); close("p4-turned-while-picking")
+    // posted, with one that's been dealt with
+    ui { stage!!.run { picking = false; pins = listOf(one, StagePin("two", "2", false, spot.point, spot.normal), StagePin("three", "\u2713", true, spot.point + V3(0f, -60f, 0f), spot.normal)); refresh() } }
+    rest(); close("p5-posted")
+    ui { stage!!.look("back") }; rest(); close("p6-from-behind")
+    ui { stage!!.show(spot.point, spot.normal) }; rest(); close("p7-shown")
+    tap(0.5f to 0.5f); SystemClock.sleep(800); say(if (pressed == "two") "its disc was pressed" else "WRONG: pressed '$pressed'")
+    ui { stage!!.run { pins = emptyList(); dark = true; refresh() } }; rest(); close("p8-none-in-the-dark")
+    ui { stage!!.run { dark = false; look("whole"); refresh() } }; rest()
+
+    // a change to a design: one bit added on the front, one taken off the side. Made up, and handed out by the phone itself
+    val b = ui { stage!!.top() }!!.point
+    fun panel(a: V3, u: V3, v: V3) = listOf(a, a + u, a + u + v, a, a + u + v, a + v).flatMap { listOf(it.x, it.y, it.z) }
+    val at = spot.point + spot.normal * 0.5f
+    val up = V3(0f, 40f, 0f)
+    val across = up cross spot.normal
+    val served = change(s.getJSONArray("models").getJSONObject(0).getString("slug"), panel(at, across * 0.6f, up), panel(at + V3(0f, -70f, 0f), across * 0.6f, up))
+    say("the top's at $b")
+    ui { stage!!.run { change = served; refresh() } }; SystemClock.sleep(2500); rest(); close("p9-changed")
+    share("p9-changed-shared")
+    ui { stage!!.run { change = null; look("whole"); refresh() } }; rest(); close("pa-not-changed")
+    say(memory())
+  }
+  private fun share(name: String) {
+    var got: Bitmap? = null
+    var here = false
+    val t = SystemClock.uptimeMillis()
+    ui { stage!!.picture { got = it; here = true } }
+    say("  the picture left the page after ${SystemClock.uptimeMillis() - t} ms")
+    while (!here && SystemClock.uptimeMillis() - t < 60_000) SystemClock.sleep(50)
+    say("$name: ${got?.width}x${got?.height} after ${SystemClock.uptimeMillis() - t} ms")
+    got?.let { b -> File(shots, "$name.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) } }
+    rest(); close("$name-screen-after")
+  }
+  /** a change as the site would send it, at an address on the phone */
+  private fun change(slug: String, added: List<Float>, removed: List<Float>): String {
+    val b = java.nio.ByteBuffer.allocate(8 + (added.size + removed.size) * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(added.size / 9).putInt(removed.size / 9)
+    (added + removed).forEach { b.putFloat(it) }
+    val key = java.security.MessageDigest.getInstance("SHA-256").digest(slug.toByteArray())
+    val body = b.array().mapIndexed { i, x -> (x.toInt() xor key[i and 31].toInt() xor (i * 131)).toByte() }.toByteArray()
+    val door = java.net.ServerSocket(0)
+    kotlin.concurrent.thread(isDaemon = true) { while (true) door.accept().use { c ->
+      val r = c.getInputStream().bufferedReader(); while (r.readLine()?.isNotEmpty() == true) Unit
+      c.getOutputStream().run { write("HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(body); flush() }
+    } }
+    return "http://127.0.0.1:${door.localPort}/change"
   }
 
   /** One page left open while everything about it is changed: its size, its colour, the place, what's beside it, the lights, and what stands with it. */

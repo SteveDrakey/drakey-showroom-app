@@ -23,6 +23,8 @@ android {
     java.srcDirs += ['src/expo/java']   // what ties it to React Native. The rest builds without (test/droid)
     kotlin.srcDirs += ['src/expo/java']
     assets.srcDirs += ['../ios/Places']
+    manifest.srcFile 'src/expo/AndroidManifest.xml'
+    res.srcDirs += ['src/expo/res']
   } }
 }
 

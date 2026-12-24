@@ -36,7 +36,7 @@ jobs:
       - name: Build
         run: |
           date +%T; gradle --version | grep -E "Gradle|JVM"; ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/platforms" | tr '\n' ' '
-          ONLY= node ../look/look.mjs app/src/main/assets/look.json
+          mkdir -p app/src/main/assets; ONLY= node ../look/look.mjs app/src/main/assets/look.json
           gradle --no-daemon assembleDebug
           date +%T; cp app/build/outputs/apk/debug/app-debug.apk look.apk; ls -la look.apk
           unzip -v look.apk | grep -E "\.so|filamat|\.sky" ; mkdir -p so; unzip -qo look.apk 'lib/*' -d so; for f in so/lib/*/*.so; do echo "$f $(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')"; done

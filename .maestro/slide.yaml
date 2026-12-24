@@ -1,0 +1,50 @@
+# The panel under the 3D, away and back ([slide] on the branch look). A film runs the whole time.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- openLink: "drakeyshowroom://model/chrysler-building"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- takeScreenshot: ${LOOK}-1-open
+# by dragging its name
+- swipe: { from: { text: "Chrysler Building, .*" }, direction: DOWN, duration: 500 }
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+- takeScreenshot: ${LOOK}-2-away
+- assertNotVisible: "Buy on Etsy"
+# the model still turns
+- swipe: { start: "30%, 45%", end: "70%, 45%", duration: 500 }
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+- takeScreenshot: ${LOOK}-3-turned
+# a tap on the name brings it back
+- tapOn: "Chrysler Building, .*"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 5000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+- takeScreenshot: ${LOOK}-4-back
+# the grabber, both ways
+- tapOn: "Options"
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+- assertNotVisible: "Buy on Etsy"
+- takeScreenshot: ${LOOK}-5-grabber
+- tapOn: "Options"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 5000 }
+# pulled down past its top
+- swipe: { from: { text: "Buy on Etsy" }, direction: DOWN, duration: 400 }
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+- takeScreenshot: ${LOOK}-6-pulled
+- tapOn: { text: "Chrysler Building, .*" }
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+# a tap on the name still opens its details
+- takeScreenshot: ${LOOK}-7-after
+# several side by side
+- openLink: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin"
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Open one of these", timeout: 30000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
+- tapOn: { text: "Options" }
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+- takeScreenshot: ${LOOK}-8-together-away
+- tapOn: { text: "Place" }
+- extendedWaitUntil: { visible: "a pause", timeout: 2500, optional: true }
+- takeScreenshot: ${LOOK}-9-together-place

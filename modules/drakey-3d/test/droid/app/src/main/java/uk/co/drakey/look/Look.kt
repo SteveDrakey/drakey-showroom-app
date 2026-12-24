@@ -126,13 +126,24 @@ class Look : Instrumentation() {
     if (hold) { SystemClock.sleep(300); touch(MotionEvent.ACTION_MOVE, b) }   // stopped before it's let go: no drift
     touch(MotionEvent.ACTION_UP, b)
   }
-  private fun pinch(from: Float, to: Float) {
+  private fun pinch(from: Float, to: Float, steps: Int = 20) {
     fun two(k: Float) = arrayOf(spot(0.5f - k to 0.5f - k), spot(0.5f + k to 0.5f + k))
     touch(MotionEvent.ACTION_DOWN, two(from)[0])
     touch(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), *two(from))
-    for (i in 1..20) { SystemClock.sleep(12); touch(MotionEvent.ACTION_MOVE, *two(from + (to - from) * i / 20)) }
+    for (i in 1..steps) { SystemClock.sleep(12); touch(MotionEvent.ACTION_MOVE, *two(from + (to - from) * i / steps)) }
     touch(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), *two(to))
     touch(MotionEvent.ACTION_UP, two(to)[0])
+  }
+  /** A busy phone hands over a whole swipe, or a whole pinch, as one movement. It has to go as far as it does in twenty. */
+  private fun atOnce() {
+    fun at() = Regex("at (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+)").find(ui { stage!!.health })!!.groupValues.drop(1).map { it.toFloat() }
+    fun same(what: String, twenty: Float, one: Float) = say("${if (Math.abs(one / twenty - 1) < 0.12f) "" else "  WRONG: "}$what: %.3f in twenty movements, %.3f in one".format(twenty, one))
+    val a = at(); drag(0.3f to 0.4f, 0.7f to 0.4f); rest()
+    val b = at(); drag(0.3f to 0.4f, 0.7f to 0.4f, 1); rest()
+    val c = at(); pinch(0.2f, 0.25f); rest()
+    val d = at(); pinch(0.2f, 0.25f, 1); rest()
+    same("turned by a swipe", b[0] - a[0], c[0] - b[0])
+    same("closer by a pinch", d[2] / c[2] - 1, at()[2] / d[2] - 1)
   }
   private fun spot(p: Pair<Float, Float>) = ui { val v = (room ?: stage)!!; val at = IntArray(2); v.getLocationOnScreen(at); at[0] + v.width * p.first to at[1] + v.height * p.second }
 
@@ -583,6 +594,7 @@ class Look : Instrumentation() {
     burst("15-returns", 8)
     rest(); shot("16-back-from-home")
     drag(0.3f to 0.4f, 0.7f to 0.4f); rest(); shot("17-still-turns")
+    atOnce(); shot("18-all-at-once")
 
     say(memory())
 

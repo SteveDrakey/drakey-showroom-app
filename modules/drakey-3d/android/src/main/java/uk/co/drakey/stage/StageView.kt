@@ -1085,7 +1085,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
         speed = VelocityTracker.obtain()
       }
       MotionEvent.ACTION_MOVE -> {
-        if (!going && (down.size > 1 || hypot(mid.first - downAt.first, mid.second - downAt.second) > slop)) { going = true; middle = mid; spread = apart }
+        // from where it was last, not from here: a busy phone hands over a whole swipe as one movement
+        if (!going && (down.size > 1 || hypot(mid.first - downAt.first, mid.second - downAt.second) > slop)) going = true
         if (going) {
           val x = (mid.first - middle.first) / dp
           val y = (mid.second - middle.second) / dp

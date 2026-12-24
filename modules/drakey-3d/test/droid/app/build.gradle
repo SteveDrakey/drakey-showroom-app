@@ -17,10 +17,13 @@ android {
   }
   externalNativeBuild { cmake { path "$mod/CMakeLists.txt" } }
   sourceSets { main {
-    java.srcDirs += ["$mod/src/main/java"]
-    kotlin.srcDirs += ["$mod/src/main/java"]
+    java.srcDirs += ["$mod/src/main/java", "$mod/src/room/java"]
+    kotlin.srcDirs += ["$mod/src/main/java", "$mod/src/room/java"]
     assets.srcDirs += ["$mod/src/main/assets", '../../../ios/Places']
   } }
 }
 
-dependencies { implementation('com.google.android.filament:filament-android:1.82.0') { exclude group: 'org.jetbrains.kotlin' } }
+dependencies {
+  implementation('com.google.android.filament:filament-android:1.82.0') { exclude group: 'org.jetbrains.kotlin' }
+  implementation 'com.google.ar:core:1.58.0'
+}

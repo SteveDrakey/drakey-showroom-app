@@ -3,6 +3,11 @@
 cd "$(dirname "$0")"; id=uk.co.drakey.look; mkdir -p shots; date +%T
 timeout 120 adb install -r look.apk || exit 1
 adb shell settings put global hide_error_dialogs 1   # "Pixel Launcher isn't responding", over the page, takes the touches meant for it
+if [ -f ar.apk ]; then   # the view of your room: Google's part of it, and somebody to walk the pretend camera round its pretend room
+  timeout 180 adb install -r ar.apk; adb shell pm grant $id android.permission.CAMERA
+  E="$ANDROID_HOME/emulator"; ls "$E/resources" "$E/resources/macros" 2>/dev/null | tr '\n' ' '; for h in automation physics sensor; do echo "== $h"; adb emu help $h; done
+  ( sleep 60; while true; do for m in "$E"/resources/macros/*; do echo "$(date +%T) $m"; adb emu automation play "$m"; sleep 25; done; sleep 1; done ) > shots/walk.txt 2>&1 & walk=$!
+fi
 adb logcat -c; adb logcat > shots/logcat.txt & watch=$!   # as it goes: if the pretend phone falls over, this says how far it got
 if [ -n "$CORE" ]; then sudo sysctl -q kernel.core_pattern=/tmp/core.%e; pid=$(pgrep -f qemu-system | head -1); sudo prlimit --core=unlimited --pid "$pid"; echo 0x01 | sudo tee "/proc/$pid/coredump_filter"; fi
 if [ -n "$KILLS" ]; then   # brought down with 3D on the screen, as a bad graphics driver would, and started again: does it step down by itself?
@@ -15,7 +20,7 @@ else
 timeout ${MOST:-900} adb shell am instrument -w $ARGS "$id/.Look" | tee shots/said.txt
 fi; date +%T
 timeout 60 adb exec-out run-as "$id" tar c -C files shots | tar x
-kill $watch; [ -n "$KILLS" ] && echo done >> shots/log.txt; [ -f shots/log.txt ] && cat shots/log.txt || grep -E " Look " shots/logcat.txt
+[ -n "$walk" ] && { kill $walk; head -40 shots/walk.txt; }; kill $watch; [ -n "$KILLS" ] && echo done >> shots/log.txt; [ -f shots/log.txt ] && cat shots/log.txt || grep -E " Look " shots/logcat.txt
 grep -E "FATAL|Fatal signal|filament|Filament|Drakey3D" shots/logcat.txt | head -60
 if ls /tmp/core.* 2>/dev/null; then   # the pretend phone itself fell over: where?
   c=$(ls /tmp/core.* | head -1); sudo chmod a+r "$c"; command -v gdb > /dev/null || sudo apt-get install -y -qq gdb > /dev/null

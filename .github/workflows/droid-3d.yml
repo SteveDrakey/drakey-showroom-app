@@ -18,6 +18,7 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
           LOOKS: |
             [{"name":"look","api":34}, {"name":"places","api":36,"args":"-e do places"}, {"name":"closer","api":36,"args":"-e do closer"}, {"name":"pins","api":34,"args":"-e do pins"}, {"name":"prints","api":36,"args":"-e do prints"},
+             {"name":"room","api":34,"args":"-e do room","options":"-camera-back virtualscene"},
              {"name":"back","api":34,"args":"-e do back"}, {"name":"changes","api":36,"args":"-e do changes"}, {"name":"pace","api":34,"args":"-e do turn -e pace own"}]
           TAPS: |
             [{"name":"shelf","profile":"pixel_7"}, {"name":"shelf","profile":"pixel_tablet"}, {"name":"page","profile":"pixel_7"}, {"name":"page","profile":"pixel_tablet"},
@@ -80,6 +81,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: actions/download-artifact@v7
         with: { name: app, path: modules/drakey-3d/test/droid }
+      - if: matrix.name == 'room'   # what a real phone gets from the Play Store, for pretend ones. The same version as modules/drakey-3d/android/build.gradle
+        run: curl -fsSL -o ar.apk https://github.com/google-ar/arcore-android-sdk/releases/download/1.58.0/Google_Play_Services_for_AR_1.58.0_x86_for_emulator.apk; unzip -l ar.apk | grep "\.so"
       - name: Let the pretend phone use the real chip
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -95,7 +98,7 @@ jobs:
           profile: pixel_7
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot ${{ matrix.options }}
           disable-animations: false
           working-directory: modules/drakey-3d/test/droid
           script: bash look.sh

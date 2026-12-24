@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import org.json.JSONObject
@@ -19,6 +20,7 @@ import org.json.JSONArray
 import uk.co.drakey.stage.StageColour
 import uk.co.drakey.stage.StageLook
 import uk.co.drakey.stage.PrintShow
+import uk.co.drakey.stage.RoomView
 import uk.co.drakey.stage.StageModel
 import uk.co.drakey.stage.StagePin
 import uk.co.drakey.stage.StageSpot
@@ -37,7 +39,7 @@ class Pages : Activity() {
     root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
     setContentView(root)
   }
-  private fun page(s: StageView, title: String): FrameLayout {
+  private fun page(s: View, title: String): FrameLayout {
     val dp = resources.displayMetrics.density
     return FrameLayout(this).apply {
       setBackgroundColor(Color.WHITE)
@@ -45,7 +47,7 @@ class Pages : Activity() {
       addView(TextView(context).apply { text = title; textSize = 20f; setTextColor(Color.BLACK) }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (120 * dp).toInt() })
     }
   }
-  fun push(s: StageView, title: String) {
+  fun push(s: View, title: String) {
     val new = page(s, title)
     val old = pages.lastOrNull()
     pages += new
@@ -59,7 +61,7 @@ class Pages : Activity() {
     top.animate().cancel()   // it may not have finished arriving
     if (pages.last().parent == null) root.addView(pages.last(), 0)
     going = top
-    top.animate().translationX(root.width.toFloat()).setDuration(400).withEndAction { root.removeView(top); (top.getChildAt(0) as StageView).close() }.start()
+    top.animate().translationX(root.width.toFloat()).setDuration(400).withEndAction { root.removeView(top); top.getChildAt(0).let { (it as? StageView)?.close(); (it as? RoomView)?.close() } }.start()
   }
 }
 
@@ -70,10 +72,11 @@ class Look : Instrumentation() {
   private var log = ""
   private var state = ""
   private var stage: StageView? = null
+  private var room: RoomView? = null
 
   private var job = "all"
 
-  /** -e do all|places|changes|closer|pins|prints|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
+  /** -e do all|places|changes|closer|pins|prints|room|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
@@ -131,7 +134,7 @@ class Look : Instrumentation() {
     touch(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), *two(to))
     touch(MotionEvent.ACTION_UP, two(to)[0])
   }
-  private fun spot(p: Pair<Float, Float>) = ui { val at = IntArray(2); stage!!.getLocationOnScreen(at); at[0] + stage!!.width * p.first to at[1] + stage!!.height * p.second }
+  private fun spot(p: Pair<Float, Float>) = ui { val v = (room ?: stage)!!; val at = IntArray(2); v.getLocationOnScreen(at); at[0] + v.width * p.first to at[1] + v.height * p.second }
 
   private fun colours(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { c -> StageColour(c.getString(0), c.getString(1)) } }
   private fun model(j: JSONObject) = StageModel(j.getString("slug"), j.getString("url"), j.getDouble("scale").toFloat(), j.optDouble("turn", 0.0).toFloat(), j.optDouble("crease", 32.0).toFloat(), j.optString("mount"), j.optBoolean("keepsFront"),
@@ -185,6 +188,7 @@ class Look : Instrumentation() {
           open(all.getValue(n), n); rest(150_000)
           say("$n: ${ui { stage!!.triangles }} triangles; ms a picture: " + listOf("", "smooth", "pixels", "casting", "shadows").joinToString { w -> "${if (w == "") "all of it" else "without $w"} ${ui { stage!!.cost(w) }.toInt()}" })
         }
+        "room" -> room(all)
         "back" -> back(all.getValue("30-measure"), all.getValue("01-office"))
         else -> hammer(all.getValue("30-measure"))
       }
@@ -254,6 +258,47 @@ class Look : Instrumentation() {
       if (name == "33-lines") { ui { stage!!.run { lines = false; measure = "cm"; refresh() } }; rest(); close("33-lines-off-measured") }
       ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
     }
+    say(memory())
+  }
+
+  /** In your own room: the pretend phone has a pretend camera in a pretend room, which look.sh walks round. */
+  private fun room(all: Map<String, JSONObject>) {
+    fun until(what: String, most: Long, done: (RoomView) -> Boolean): Boolean {
+      val end = SystemClock.uptimeMillis() + most
+      while (!ui { done(room!!) }) { if (SystemClock.uptimeMillis() > end) { say("  WRONG: $what never happened: ${ui { room!!.words }}"); return false }; SystemClock.sleep(100) }
+      return true
+    }
+    fun show(name: String) { SystemClock.sleep(1500); shot(name); say("  ${ui { room!!.words }}") }
+    fun enter(s: JSONObject, title: String) {
+      ui { room = RoomView(pages).apply { onState = { state = it; say("  state: $it") }; models = s.getJSONArray("models").let { a -> (0 until a.length()).map { model(a.getJSONObject(it)) } } }; pages.push(room!!, title) }
+    }
+    // the ordinary page first: the same graphics draw both
+    open(all.getValue("30-measure"), "Empire State"); rest(); shot("r0-before")
+    var ok = false
+    for (i in 1..60) { ok = ui { RoomView.supported(targetContext) }; if (ok) break; SystemClock.sleep(500) }
+    say("ARCore can do this phone: $ok")
+    enter(all.getValue("30-measure"), "In your room")
+    until("a picture from the camera", 90_000) { it.filmed > 0 }; show("r1-camera")
+    if (until("standing in the room", 240_000) { state == "placed" }) {
+      show("r2-placed")
+      val at = ui { room!!.foot(0) }
+      if (at != null) {
+        val (w, h) = ui { room!!.width to room!!.height }
+        val foot = at.first / w to at.second / h - 0.03f
+        drag(foot, foot.first + 0.2f to foot.second + 0.1f); show("r3-dragged"); say("  its foot went from $foot to ${ui { room!!.foot(0) }?.let { it.first / w to it.second / h }}")
+        pinch(0.2f, 0.21f); show("r4-touched-with-two")
+        val on = spot(0.15f to 0.85f); touch(MotionEvent.ACTION_DOWN, on); SystemClock.sleep(60); touch(MotionEvent.ACTION_UP, on); show("r5-tapped-elsewhere")
+      }
+      val b = java.util.concurrent.SynchronousQueue<Bitmap>()
+      ui { room!!.picture { p -> kotlin.concurrent.thread { b.put(p ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)) } } }
+      b.poll(20, java.util.concurrent.TimeUnit.SECONDS)?.let { p -> File(shots, "r6-the-picture.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+      say(memory())
+      // three at once, and one that hangs on a wall
+      ui { room!!.run { models = all.getValue("15-five-tallest").getJSONArray("models").let { a -> (0 until 3).map { model(a.getJSONObject(it)) } }; refresh() } }
+      until("three of them", 90_000) { state == "placed" }; show("r7-three")
+    }
+    ui { pages.pop(); room = null }
+    SystemClock.sleep(3000); rest(); shot("r8-back")
     say(memory())
   }
 

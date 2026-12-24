@@ -1095,6 +1095,26 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   val rests get() = loaded.isNotEmpty() && flight == null && !ticking && swap != null && drawn > 0
   /** waits for the graphics chip to finish what it's been given */
   fun settle() { studio?.engine?.flushAndWait() }
+  val triangles get() = loaded.sumOf { l -> l.built.parts.sumOf { it.corners.indexCount } } / 3
+  /** how long the graphics chip takes over one picture, in ms: all of it, or with something left out ("shadows", "smooth", "casting": the models' own shadows, "pixels": three quarters of them) */
+  fun cost(without: String): Float {
+    val s = studio ?: return 0f
+    val v = view ?: return 0f
+    val on = swap ?: return 0f
+    val casts = s.engine.renderableManager
+    fun set(out: String) {
+      v.isShadowingEnabled = s.shadows && out != "shadows"
+      v.multiSampleAntiAliasingOptions = v.multiSampleAntiAliasingOptions.apply { enabled = out != "smooth" }
+      for (l in loaded) for (p in l.parts) casts.setCastShadows(casts.getInstance(p.entity), out != "casting")
+      v.viewport = if (out == "pixels") Viewport(0, 0, wide / 2, high / 2) else Viewport(0, 0, wide, high)
+    }
+    fun one() { while (!s.renderer.beginFrame(on, System.nanoTime())) s.engine.flushAndWait(); s.renderer.render(v); s.renderer.endFrame(); s.engine.flushAndWait() }
+    set(without)
+    one()   // the first makes what it needs
+    val began = System.nanoTime()
+    repeat(2) { one() }
+    return ((System.nanoTime() - began) / 2e6f).also { set("") }
+  }
   val health get() = "window $isAttachedToWindow, ${wide}x$high, surface ${swap != null}, models ${loaded.size}, room ${room?.id}, drawn $drawn, at %.3f %.3f %.3f, looking at %.3f %.3f %.3f".format(angle, tilt, distance, target.x, target.y, target.z)
   /** what's over the picture, and what's in it */
   val showing get() = "${if (cover.visibility == VISIBLE) "covered" else "clear"}, still ${left?.let { "${if (it.parent != null) "up" else "not up"} ${((it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.getPixel(4, 4) ?: 0).toUInt().toString(16)}" } ?: "none"}, drawn $fresh here, time ${picture.surfaceTexture?.timestamp}, models ${loaded.size}, framed $framed"

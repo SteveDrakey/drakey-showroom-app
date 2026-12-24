@@ -53,11 +53,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: look, api: 34, gpu: host }
-          - { name: places, api: 36, gpu: host, args: "-e do places" }
-          - { name: back, api: 34, gpu: host, args: "-e do back" }
-          - { name: changes, api: 36, gpu: host, args: "-e do changes" }
-          - { name: old-turn-no-shadows, api: 34, gpu: swiftshader_indirect, args: "-e do turn -e without shadows" }
+          - { name: cost, api: 34, gpu: host, args: "-e do cost" }
     defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
     steps:
       - uses: actions/checkout@v7

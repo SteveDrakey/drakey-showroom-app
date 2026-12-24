@@ -170,6 +170,10 @@ class Look : Instrumentation() {
         "places" -> places(all.values.toList())
         "wait" -> { open(all.getValue("30-measure"), "Empire State"); rest(); say("works: ${uk.co.drakey.stage.Guard.works(targetContext)}"); shot("waiting-${System.currentTimeMillis() / 1000 % 10000}"); SystemClock.sleep(600_000) }
         "changes" -> changes(all)
+        "cost" -> for (n in listOf("30-measure", "07-office-dark", "15-five-tallest", "15a-shelf-of-eight", "15b-shelf-of-ten", "15c-shelf-of-ten-dark")) {
+          open(all.getValue(n), n); rest(150_000)
+          say("$n: ${ui { stage!!.triangles }} triangles; ms a picture: " + listOf("", "smooth", "pixels", "casting", "shadows").joinToString { w -> "${if (w == "") "all of it" else "without $w"} ${ui { stage!!.cost(w) }.toInt()}" })
+        }
         "back" -> back(all.getValue("30-measure"), all.getValue("01-office"))
         else -> hammer(all.getValue("30-measure"))
       }

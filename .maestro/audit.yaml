@@ -9,9 +9,7 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-11-five
 # prices of the other version
-- openLink: "drakeyshowroom://model/chrysler-building-colour"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/chrysler-building-colour", SEE: "Buy on Etsy" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
 - takeScreenshot: ${LOOK}-12-colour-sizes
 - tapOn: "Smallest, .*"
@@ -35,9 +33,7 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-17-own
 # explore, measuring and printing
-- openLink: "drakeyshowroom://model/burj-khalifa"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
 - tapOn: "Explore"
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-18-explore
@@ -54,9 +50,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
 - takeScreenshot: ${LOOK}-21-stopped
 # side by side, to one of them, and back
-- openLink: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Open one of these", timeout: 30000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin", SEE: "Open one of these" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 6000, optional: true }
 - tapOn: "Open one of these"
 - waitForAnimationToEnd: { timeout: 2000 }

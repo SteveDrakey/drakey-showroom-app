@@ -4,9 +4,7 @@ appId: uk.co.drakey.showroom
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
 # the printing bar is the 3D view's own, so by where it is
-- openLink: "drakeyshowroom://model/the-shard"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/the-shard", SEE: "Buy on Etsy" } }
 - tapOn: "Explore"
 - tapOn: "Watch It Print"
 - tapOn: { point: "71%, 40%" }

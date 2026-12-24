@@ -22,9 +22,7 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-4-cameras-again
 - scroll
 - takeScreenshot: ${LOOK}-4-cameras-lower
-- openLink: "drakeyshowroom://model/chrysler-building"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/chrysler-building", SEE: "Buy on Etsy" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
 - tapOn: "Explore"
 - waitForAnimationToEnd: { timeout: 2000 }

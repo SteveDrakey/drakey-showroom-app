@@ -1,8 +1,8 @@
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Txt, type Symbol } from './ui';
+import { SymbolView } from './symbol';
 
 const liquid = isLiquidGlassAvailable();
 

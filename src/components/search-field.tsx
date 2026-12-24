@@ -1,9 +1,9 @@
 import { useFocusEffect } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useCallback } from 'react';
 import { BackHandler, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { C } from '@/lib/theme';
+import { SymbolView } from './symbol';
 
 /** Android: the field at the top of Search. iPhone's is part of its bar. Back empties it before it leaves. */
 export function SearchField({ value, hint, onChange }: { value: string; hint: string; onChange: (s: string) => void }) {

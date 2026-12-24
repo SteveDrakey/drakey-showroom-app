@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +10,7 @@ import { C } from '@/lib/theme';
 import { useTowers } from '@/lib/towers';
 
 import { Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** Models to tick, tallest first, the ones already ticked before the rest. all: the ones with no known scale too, which can't stand with the others. more: shown under a ticked one. */
 export function Picker({ open, title, note, on, all, more, onToggle, onClose }: { open: boolean; title: string; note?: string; on: string[]; all?: boolean; more?: (item: Item) => ReactNode; onToggle: (item: Item) => void; onClose: () => void }) {

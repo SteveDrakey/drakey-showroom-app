@@ -1,6 +1,6 @@
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet } from 'react-native';
 
 import { Txt } from './ui';
 
@@ -18,7 +18,7 @@ export function Tip({ id, words, when }: { id: string; words?: string; when: boo
   }, [id, words, when, fade]);
   if (!on) return null;
   return (
-    <Animated.View pointerEvents="none" accessibilityElementsHidden style={[styles.tip, { top: top + 10, opacity: fade }]}>
+    <Animated.View pointerEvents="none" accessibilityElementsHidden style={[styles.tip, { top: (Platform.OS === 'ios' ? top : 0) + 10, opacity: fade }]}>
       <Txt type="caption1" bold maxFontSizeMultiplier={1.4} style={styles.words}>Did you know?</Txt>
       <Txt type="caption1" maxFontSizeMultiplier={1.4} style={styles.words}>{words}</Txt>
     </Animated.View>

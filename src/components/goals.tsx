@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { C } from '@/lib/theme';
 import type { Goal } from '@/lib/towers';
 
 import { LINKS, Section, Txt } from './ui';
+import { SymbolView } from './symbol';
 
 /** Sets to collect, and how far along they are. */
 export function Goals({ goals }: { goals: Goal[] }) {

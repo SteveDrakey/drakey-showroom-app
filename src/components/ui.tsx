@@ -1,9 +1,10 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import type { SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 
 import { usePrefs, type Pick } from '@/lib/prefs';
 import { C } from '@/lib/theme';
+import { SymbolView } from './symbol';
 
 export type Symbol = SymbolViewProps['name'];
 

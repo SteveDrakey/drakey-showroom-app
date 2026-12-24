@@ -21,14 +21,15 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 05-posted } }
 # its disc on the model opens it, and turns to it
 - tapOn: "Comment 2"
-- extendedWaitUntil: { visible: "Reply", timeout: 20000 }
+- scrollUntilVisible: { element: "Reply", direction: DOWN, timeout: 30000, speed: 20 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 06-read } }
 - tapOn: "Reply"
 - extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
 - inputText: "An answer"
 - tapOn: "Post"
-- extendedWaitUntil: { visible: "An answer", timeout: 20000 }
+- scrollUntilVisible: { element: "An answer", direction: DOWN, timeout: 30000, speed: 20 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 07-answered } }
+- scrollUntilVisible: { element: "Changes", direction: UP, timeout: 30000 }
 - tapOn: "Changes"
 - extendedWaitUntil: { visible: "When we change your design.*", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 08-changes } }
@@ -44,8 +45,9 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*Only a test.*", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 11-opened-again } }
 - tapOn: "Comment 2"
-- extendedWaitUntil: { visible: "Reply", timeout: 20000 }
+- scrollUntilVisible: { element: "Reply", direction: DOWN, timeout: 30000, speed: 20 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 12-read-again } }
+- scrollUntilVisible: { element: "Comment on All of It", direction: UP, timeout: 30000 }
 - tapOn: "Comment on All of It"
 - extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 13-all-of-it } }

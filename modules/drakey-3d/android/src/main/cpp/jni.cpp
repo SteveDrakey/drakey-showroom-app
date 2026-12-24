@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <new>
@@ -39,11 +40,42 @@ void facing(const float n[3], int16_t out[4]) {
   out[3] = int16_t(std::max(std::lround(w / l * 32767), 1L));   // never 0: its sign says which way round the picture goes
 }
 
+/// Points for the graphics chip, 20 bytes each: where, and which way it faces. more: how many floats come after those in each, kept as they are.
+uint8_t *packed(const float *v, size_t n, size_t more = 0) {
+  const size_t in = 6 + more, wide = 20 + more * 4;
+  auto *out = static_cast<uint8_t *>(malloc(n * wide));
+  if (out) for (size_t i = 0; i < n; i++) {
+    int16_t q[4];
+    facing(v + i * in + 3, q);
+    memcpy(out + i * wide, v + i * in, 12);
+    memcpy(out + i * wide + 12, q, 8);
+    memcpy(out + i * wide + 20, v + i * in + 6, more * 4);
+  }
+  return out;
+}
+
 jobject buffer(JNIEnv *env, void *data, size_t size) {
   if (!data) return nullptr;
   jobject b = env->NewDirectByteBuffer(data, jlong(size));
   if (!b) free(data);
   return b;
+}
+
+/// Several pieces of memory, for Kotlin to `free` one by one. Null, and all of them freed, if one's missing.
+struct Memory { void *data; size_t size; };
+jobjectArray buffers(JNIEnv *env, std::initializer_list<Memory> all) {
+  bool ok = true;
+  for (const Memory &m : all) ok = ok && m.data && m.size;
+  jclass kind = ok ? env->FindClass("java/nio/ByteBuffer") : nullptr;
+  jobjectArray out = kind ? env->NewObjectArray(jsize(all.size()), kind, nullptr) : nullptr;
+  jsize n = 0;
+  if (out) for (const Memory &m : all) {
+    jobject b = env->NewDirectByteBuffer(m.data, jlong(m.size));
+    if (!b) { out = nullptr; break; }
+    env->SetObjectArrayElement(out, n++, b);
+  }
+  if (!out) for (const Memory &m : all) free(m.data);
+  return out;
 }
 
 /// The site serves its files scrambled with the model's name (key: 32 bytes). False: it isn't one of them.
@@ -179,16 +211,16 @@ DK(void, box)(JNIEnv *env, jobject, jlong shape, jfloatArray out) {
 /// Its points for the graphics chip, 20 bytes each: where (3 floats), and which way it faces. Give it back to `free` when it's been taken.
 DK(jobject, vertices)(JNIEnv *env, jobject, jlong shape) {
   auto *s = reinterpret_cast<Shape *>(shape);
-  const size_t n = s->raw.vertexCount;
-  auto *out = static_cast<uint8_t *>(malloc(n * 20));
-  if (!out) return nullptr;
-  for (size_t i = 0; i < n; i++) {
-    int16_t q[4];
-    facing(s->raw.vertices + i * 6 + 3, q);
-    memcpy(out + i * 20, s->raw.vertices + i * 6, 12);
-    memcpy(out + i * 20 + 12, q, 8);
-  }
-  return buffer(env, out, n * 20);
+  return buffer(env, packed(s->raw.vertices, s->raw.vertexCount), s->raw.vertexCount * 20);
+}
+/// The same for points made in Kotlin: where and which way, six numbers each.
+DK(jobject, pack)(JNIEnv *env, jobject, jfloatArray points) {
+  const jsize n = env->GetArrayLength(points) / 6;
+  jfloat *v = env->GetFloatArrayElements(points, nullptr);
+  if (!v) return nullptr;
+  uint8_t *out = packed(v, size_t(n));
+  env->ReleaseFloatArrayElements(points, v, JNI_ABORT);
+  return buffer(env, out, size_t(n) * 20);
 }
 
 /// Its corners, 4 bytes each. This is the shape's own memory: don't drop the shape before the graphics chip has them, and don't `free` it.
@@ -241,12 +273,75 @@ DK(jobjectArray, edges)(JNIEnv *env, jobject, jlong shape, jfloat degrees, jfloa
   const dk_mesh &m = reinterpret_cast<Shape *>(shape)->raw;
   dk_mesh s{};
   if (dk_edges(m.vertices, m.vertexCount, m.indices, m.indexCount, degrees, width, out, size_t(most), &s)) return nullptr;
-  jobject points = buffer(env, s.vertices, s.vertexCount * 12), corners = buffer(env, s.indices, s.indexCount * 4);
-  jclass kind = points && corners ? env->FindClass("java/nio/ByteBuffer") : nullptr;
-  jobjectArray both = kind ? env->NewObjectArray(2, kind, points) : nullptr;
-  if (!both) { if (points) free(s.vertices); if (corners) free(s.indices); return nullptr; }
-  env->SetObjectArrayElement(both, 1, corners);
-  return both;
+  return buffers(env, {{s.vertices, s.vertexCount * 12}, {s.indices, s.indexCount * 4}});
+}
+
+// How it prints (../../../../ios/DrakeyPrint.cpp). A print is made once, off the main thread, and only asked one thing at a time.
+
+/// These shapes as one print. It keeps its own copy of them. 0: it can't be printed.
+DK(jlong, printNew)(JNIEnv *env, jobject, jlongArray shapes) {
+  dk_print *print = dk_print_new();
+  if (!print) return 0;
+  std::vector<jlong> all(size_t(env->GetArrayLength(shapes)));
+  env->GetLongArrayRegion(shapes, 0, jsize(all.size()), all.data());
+  for (jlong s : all) {
+    const dk_mesh &m = reinterpret_cast<Shape *>(s)->raw;
+    if (dk_print_add(print, m.vertices, m.vertexCount, m.indices, m.indexCount)) { dk_print_free(print); return 0; }
+  }
+  if (dk_print_ready(print)) { dk_print_free(print); return 0; }
+  return reinterpret_cast<jlong>(print);
+}
+DK(void, printFree)(JNIEnv *, jobject, jlong print) { dk_print_free(reinterpret_cast<dk_print *>(print)); }
+
+/// A shape's corners again, the ones that are finished first first.
+DK(jobject, printOrder)(JNIEnv *env, jobject, jlong print, jint part, jint count) {
+  const uint32_t *order = dk_print_order(reinterpret_cast<dk_print *>(print), size_t(part));
+  void *out = order ? malloc(size_t(count) * 4) : nullptr;
+  if (out) memcpy(out, order, size_t(count) * 4);
+  return buffer(env, out, size_t(count) * 4);
+}
+
+/// How much of the printing is done by each of `count` heights up it, 0 to 1.
+DK(jfloatArray, printWork)(JNIEnv *env, jobject, jlong print, jfloat wide, jint count) {
+  std::vector<float> all(static_cast<size_t>(count));
+  if (dk_print_work(reinterpret_cast<dk_print *>(print), wide, all.size(), all.data())) return nullptr;
+  jfloatArray out = env->NewFloatArray(count);
+  if (out) env->SetFloatArrayRegion(out, 0, count, all.data());
+  return out;
+}
+
+/// A shape once it's h high. whole: how many of its corners (printOrder) are all there; and the triangles that are cut off level at h, points and corners.
+DK(jobjectArray, printUpto)(JNIEnv *env, jobject, jlong print, jint part, jfloat h, jintArray whole) {
+  size_t n = 0;
+  dk_mesh cut{};
+  const bool ok = !dk_print_upto(reinterpret_cast<dk_print *>(print), size_t(part), h, &n, &cut);
+  const jint all = ok ? jint(n) : 0;
+  env->SetIntArrayRegion(whole, 0, 1, &all);
+  if (!ok || !cut.indexCount) { dk_free(&cut); return nullptr; }
+  uint8_t *points = packed(cut.vertices, cut.vertexCount);
+  free(cut.vertices);
+  return buffers(env, {{points, cut.vertexCount * 20}, {cut.indices, cut.indexCount * 4}});
+}
+
+/// The inside of it at h, filled in flat.
+DK(jobjectArray, printFloor)(JNIEnv *env, jobject, jlong print, jfloat h, jfloat wide) {
+  dk_mesh m{};
+  if (dk_print_floor(reinterpret_cast<dk_print *>(print), h, wide, &m) || !m.indexCount) { dk_free(&m); return nullptr; }
+  uint8_t *points = packed(m.vertices, m.vertexCount);
+  free(m.vertices);
+  return buffers(env, {{points, m.vertexCount * 20}, {m.indices, m.indexCount * 4}});
+}
+
+/// The lines of the layer whose top is at h: points (28 bytes, with which shape it is on the end), corners (18 a line), and the way the nozzle goes, six numbers a line:
+/// from x z, to x z, how far it's been at the start and at the end of it. told: how many of the lines are walls, and how long it all is.
+DK(jobjectArray, printLayer)(JNIEnv *env, jobject, jlong print, jfloat h, jfloat tall, jfloat wide, jint most, jfloatArray told) {
+  dk_layer l{};
+  if (dk_print_layer(reinterpret_cast<dk_print *>(print), h, tall, wide, size_t(most), &l) || !l.lines) { dk_layer_free(&l); return nullptr; }
+  const float t[2] = {float(l.walls), l.length};
+  env->SetFloatArrayRegion(told, 0, 2, t);
+  uint8_t *points = packed(l.vertices, l.vertexCount, 2);
+  free(l.vertices);
+  return buffers(env, {{points, l.vertexCount * 28}, {l.indices, l.indexCount * 4}, {l.path, l.lines * 24}});
 }
 
 /// A piece of a room (Places/*.room) for the graphics chip: 28 bytes a point, where, which way it faces, and where on its picture.

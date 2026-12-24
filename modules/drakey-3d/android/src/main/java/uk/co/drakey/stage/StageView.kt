@@ -57,6 +57,36 @@ data class StageModel(
   val pieces: List<V3> = emptyList(),
 )
 
+/** How a colour of plastic takes the light: the same as the website's (src/materials.js). */
+internal class Plastic(val tint: String, val glow: FloatArray, val rough: Float, val metal: Float, val coat: Float) {
+  fun on(stuff: MaterialInstance) {
+    val t = colour(tint)
+    stuff.setParameter("tint", t[0], t[1], t[2])
+    stuff.setParameter("glow", glow[0], glow[1], glow[2])
+    stuff.setParameter("finish", rough, metal, coat)
+  }
+  companion object {
+    /** lit: the lights are off, and it glows */
+    fun of(c: StageColour, lit: Boolean = false): Plastic {
+      var tint = if (c.hex == "#000000") "#4a4a4a" else c.hex   // real black plastic still reflects a little
+      var glow = FloatArray(3)
+      if (c.finish == "clear") {   // printed with infill: frosted, not glass, and it glows a little
+        glow = colour(tint).map { it * if (lit) 1.4f else 0.1f }.toFloatArray()
+        tint = mixed(tint, "#000000", 0.12f)
+      }
+      if (c.finish == "pla-metal") tint = mixed(tint, "#8f8c88", 0.3f)   // as a metal, its own colour goes near black
+      return when (c.finish) {
+        "matte" -> Plastic(tint, glow, 0.88f, 0f, 0f)
+        "metal" -> Plastic(tint, glow, 0.38f, 0.45f, 0.2f)
+        "pla-metal" -> Plastic(tint, glow, 0.3f, 0.55f, 0.15f)
+        "silk" -> Plastic(tint, glow, 0.22f, 0.5f, 0.3f)
+        "clear" -> Plastic(tint, glow, 0.6f, 0f, 0.3f)
+        else -> Plastic(tint, glow, 0.42f, 0f, 0.15f)
+      }
+    }
+  }
+}
+
 /** A comment on a design: where it is (file millimetres), and whether it's been dealt with. */
 data class StagePin(val id: String = "", val label: String = "", val closed: Boolean = false, val point: V3 = V3.ZERO, val normal: V3 = V3(0f, 0f, 1f))
 
@@ -87,6 +117,11 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   var apart = false
   /** a slider up the side of a tall one, to look up and down it */
   var rides = false
+  /** being printed, line by line; and how many minutes a printer takes over it (0: we don't know) */
+  var prints = false
+  var minutes = 0f
+  /** the X on it */
+  var onStop: () -> Unit = {}
   var onPin: (String) -> Unit = {}
   var onPick: (StageSpot) -> Unit = {}
   /** what TalkBack calls it */
@@ -128,7 +163,11 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private var still: ImageView? = null
   /** another page went over this one: a picture of how it was, for when you come back to it, until it's drawing again */
   private var left: ImageView? = null
-  private companion object { /** looked at the first picture, once each time the app's started */ var checked = false }
+  private companion object {
+    /** the room the printing buttons take, over the edge of the page's own. The buttons that are there otherwise make way (explore.tsx) */
+    const val BAR = 94f
+    /** looked at the first picture, once each time the app's started */ var checked = false
+  }
   /** where you were looking from, for a page that had to let go of its models */
   private var kept: Shot? = null
 
@@ -229,7 +268,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       val before = box.middle
       val seen = flight?.to?.target ?: target
       val grew = models[0].scale / (scales.firstOrNull() ?: models[0].scale)
+      show?.clear()
       dress(studio)
+      setPrint(studio)
       arrange(studio)
       setChange(studio)
       setLines(studio)
@@ -324,6 +365,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   private fun unload() {
     val s = studio ?: return
+    show?.let { printed = it.at / it.layers }
+    stopPrint()
     unlight()
     changed.forEach { it.drop() }
     changed = emptyList()
@@ -365,6 +408,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       if (back != null) jump(back) else arrive()
       setChange(studio)
       setLines(studio)
+      setPrint(studio)
       layOver()
       onState("ready")
       wake()
@@ -395,32 +439,12 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     })
   }
 
-  /** Colours and finishes, the same as the website's (src/materials.js). */
   private fun dress(studio: Studio) {
     for ((l, m) in loaded.zip(models)) for (p in l.parts) {
-      val c = m.colours.getOrNull(p.slot) ?: m.colours.firstOrNull() ?: StageColour()
-      var tint = if (c.hex == "#000000") "#4a4a4a" else c.hex   // real black plastic still reflects a little
-      var glow = FloatArray(3)
-      if (c.finish == "clear") {   // printed with infill: frosted, not glass, and it glows a little
-        val k = if (m.glows && dark) 1.4f else 0.1f
-        glow = colour(tint).map { it * k }.toFloatArray()
-        tint = mixed(tint, "#000000", 0.12f)
-      }
-      if (c.finish == "pla-metal") tint = mixed(tint, "#8f8c88", 0.3f)   // as a metal, its own colour goes near black
-      val (rough, metal, coat) = when (c.finish) {
-        "matte" -> Triple(0.88f, 0f, 0f)
-        "metal" -> Triple(0.38f, 0.45f, 0.2f)
-        "pla-metal" -> Triple(0.3f, 0.55f, 0.15f)
-        "silk" -> Triple(0.22f, 0.5f, 0.3f)
-        "clear" -> Triple(0.6f, 0f, 0.3f)
-        else -> Triple(0.42f, 0f, 0.15f)
-      }
-      val t = colour(tint)
-      p.stuff.setParameter("tint", t[0], t[1], t[2])
-      p.stuff.setParameter("glow", glow[0], glow[1], glow[2])
-      p.stuff.setParameter("finish", rough, metal, coat)
+      Plastic.of(m.colour(p), m.glows && dark).on(p.stuff)
     }
   }
+  private fun StageModel.colour(p: Piece) = colours.getOrNull(p.slot) ?: colours.firstOrNull() ?: StageColour()
 
   /** The space a model takes up, in metres: side-on if turned, and all it sweeps if the site turns it. */
   private fun foot(l: Loaded, m: StageModel, turned: Boolean): V3 {
@@ -543,7 +567,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   override fun doFrame(now: Long) {
     ticking = false
     if (closed || !isAttachedToWindow || windowVisibility != VISIBLE) return
-    val moving = step(now, if (last == 0L) 0f else min((now - last) / 1e9f, 0.05f))
+    val since = if (last == 0L) 0f else (now - last) / 1e9f
+    val printing = show?.step(min(since, 0.25f)) ?: false   // a slow phone skips a few layers rather than taking all day
+    val moving = step(now, min(since, 0.05f)) || printing
     last = now
     studio?.let { if (it.pace != eased) {
       ease(it.pace)
@@ -716,7 +742,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
       val l = loaded[0]
       for (p in l.parts) { val by = away(p); for (c in p.shape.box.corners) box = l.out(c + by).let { Box3(V3.low(box.low, it), V3.high(box.high, it)) } }
     }
-    over().forEach { it.put(loaded[0].place()) }
+    loaded[0].place().let { m -> over().forEach { it.put(m) }; show?.put(m) }
     all = loaded.indices.fold(box) { b, i -> b + space(i) }
     row = all
     if (rows.size > 1) box = all   // look at the lot, not at the first
@@ -845,8 +871,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   /** Far enough back that every corner fits (viewer.js, fitDistance), clear of the bars over the top and bottom. */
   private fun fit(b: Box3, away: V3, at: V3): Float {
     val (w, h) = (fitFor ?: (width to height)).let { it.first / dp to max(it.second / dp, 1f) }
-    val up = lensHigh * (1 - 2 * min(above / h, 0.3f)) * 0.92f
-    val down = lensHigh * (1 - 2 * min(covered / h, 0.3f)) * 0.96f
+    var up = lensHigh * (1 - 2 * min(above / h, 0.3f)) * 0.92f
+    var down = lensHigh * (1 - 2 * min(covered / h, 0.3f)) * 0.96f
+    if (show != null) { up = lensHigh * max(1 - (above + BAR) / h, 0.35f) * 0.94f; down = up }
     val side = lensHigh * w / h * 0.92f
     val right = right(away)
     val over = right cross -away
@@ -875,7 +902,16 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val m = span(box)
     val cap = (m.second - m.first) / 3
     at += right * ((a.first + a.second) / 2 - (at dot right)).coerceIn(-cap, cap)
-    return Shot(atan2(away.x, away.z), asin(away.y), fit(all, away, at), at)
+    return raised(Shot(atan2(away.x, away.z), asin(away.y), fit(all, away, at), at))
+  }
+
+  /** The same look, with what it's looking at in the middle of what's left above the printing buttons. */
+  private fun raised(s: Shot): Shot {
+    if (show == null || height <= 0) return s
+    val away = way(s.angle, s.tilt)
+    val over = right(away) cross -away
+    val off = (BAR - above) / (height / dp)
+    return Shot(s.angle, s.tilt, s.distance, s.target - over * (off * s.distance * lensHigh))
   }
 
   /** Named views, for the menu and TalkBack. */
@@ -1188,6 +1224,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   /** Everything drawn over the picture: the sizes, the slider, and numbered discs where the comments are. The ones round the back fade. */
   private fun layOver() {
+    layPrint()
     layRuler()
     layRider()
     val l = loaded.firstOrNull()
@@ -1330,7 +1367,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
         val x = (a.first + b.first) / 2
         val y = (a.second + b.second) / 2
         val words = if (measure == "in") "%.1f in".format(size * 39.3701f) else "%.1f cm".format(size * 100)
-        Ruler.Line(a.first, a.second, b.first, b.second, words, x, y + if (i > 0) 16 * dp else 0f, x in 0f..width.toFloat() && y in above * dp..height - (covered - 60) * dp)
+        val floor = show?.bar?.let { it.top - 16 * dp } ?: Float.MAX_VALUE   // clear of the printing buttons
+        Ruler.Line(a.first, a.second, b.first, b.second, words, x, if (i > 0) min(y + 16 * dp, floor) else y, x in 0f..width.toFloat() && y in above * dp..height - (covered - 60) * dp)
       }
     }
   }
@@ -1343,7 +1381,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   private fun layRider() {
     val s = own.size
-    val on = rides && framed && !hanging && loaded.isNotEmpty() && s.y > max(s.x, s.z) * 2.5f && apartTo == 0f && height > 0
+    val on = rides && !prints && framed && !hanging && loaded.isNotEmpty() && s.y > max(s.x, s.z) * 2.5f && apartTo == 0f && height > 0
     rider.visibility = if (on) VISIBLE else GONE
     if (!on) return
     val top = above + 16
@@ -1376,6 +1414,84 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     wake()
   }
 
+  // MARK: being printed
+
+  internal var show: PrintShow? = null
+    private set
+  private var showColours: List<StageColour> = emptyList()
+  /** how far it had got when another page came over this one, to carry on from */
+  private var printed: Double? = null
+
+  private fun setPrint(studio: Studio) {
+    if (!prints || loaded.isEmpty() || loaded.size != models.size) {
+      val was = show != null
+      stopPrint()
+      if (!prints) { printed = null; if (was && framed) fly(whole(heading)) }
+      return
+    }
+    val l = loaded[0]
+    val m = models[0]
+    if (show == null) {
+      val back = printed
+      printed = null
+      val new = PrintShow(context, studio, scene!!, l.built, l.parts.map { it.entity to it.stuff }, l.built.box, m.scale * 1000, minutes, back, calm) { at -> l.parts.forEach { studio.put(it.entity, at) }; over().forEach { it.put(at) } }
+      show = new
+      showColours = emptyList()
+      new.fall = { l.inward(-right(facing)) }
+      new.onWake = ::wake
+      new.onClose = ::come
+      new.onFail = { words -> buzz(false); announceForAccessibility(words) }
+      new.bar.stop.setOnClickListener { onStop() }
+      addView(new.bar)
+      addView(new.slider)
+      new.put(l.place())
+      if (framed && back == null) fly(whole(heading))   // all of it, over the buttons
+    }
+    show?.resize(m.scale * 1000, minutes)
+    val colours = l.parts.map { m.colour(it) }
+    if (colours == showColours) return
+    showColours = colours
+    show?.colour(colours.map { Plastic.of(it) })
+  }
+
+  private fun stopPrint() {
+    show?.stop()
+    show = null
+    showColours = emptyList()
+  }
+
+  private fun layPrint() {
+    val show = show ?: return
+    val on = framed && height > 0
+    show.bar.visibility = if (on) VISIBLE else GONE
+    show.slider.visibility = show.bar.visibility
+    if (!on) return
+    fun lay(v: android.view.View, x: Float, y: Float, w: Float, h: Float) {
+      val (l, t) = (x * dp).roundToInt() to (y * dp).roundToInt()
+      val (wide, high) = (w * dp).roundToInt() to (h * dp).roundToInt()
+      if (v.left == l && v.top == t && v.width == wide && v.height == high && !v.isLayoutRequested) return
+      v.measure(MeasureSpec.makeMeasureSpec(wide, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(high, MeasureSpec.EXACTLY))
+      v.layout(l, t, l + wide, t + high)
+    }
+    val wide = min(364f, width / dp - 32)
+    val foot = height / dp - 36
+    lay(show.bar, (width / dp - wide) / 2, foot - 52, wide, 52f)
+    val top = above + 16
+    val bottom = foot - 52 - 14
+    val tall = (bottom - top).coerceIn(100f, 260f)
+    lay(show.slider, width / dp - 46, (top + bottom - tall) / 2, 44f, tall)
+  }
+
+  /** Down to the layer it's on, from above, to see each line; or back to all of it. */
+  private fun come(close: Boolean) {
+    val show = show ?: return
+    if (!framed) return
+    if (!close) { fly(whole(heading)); return }
+    val (middle, reach) = show.layer
+    val to = raised(Shot(flight?.to?.angle ?: angle, 0.8f, max(reach * models[0].scale / sin(narrow) * 1.15f, nearest), loaded[0].out(middle)))
+    if (show.slider.held) jump(to) else fly(to, 0.9f)
+  }
+
   // MARK: TalkBack
 
   private val sides = listOf("Front", "Front right", "Right side", "Back right", "Back", "Back left", "Left side", "Front left")
@@ -1385,7 +1501,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     super.onInitializeAccessibilityNodeInfo(info)
     val side = sides[(((flight?.to?.angle ?: angle) / (PI.toFloat() / 4)).roundToInt() % 8 + 8) % 8]
     info.className = "android.widget.SeekBar"   // so a swipe up or down turns it
-    info.contentDescription = "$name, $side"
+    info.contentDescription = listOfNotNull(name, show?.words, side).joinToString(", ")
+    show?.let { s -> listOf(if (s.playing) "Pause" else "Play", if (s.close) "Whole print" else "Line by line", "Stop watching it print", "Up a tenth").forEachIndexed { i, words ->
+      info.addAction(AccessibilityNodeInfo.AccessibilityAction(0x0d000100 + i, words)) } }
     info.isScrollable = true
     info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
     info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
@@ -1395,6 +1513,14 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
     val by = when (action) { AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> 1; AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> -1; else -> 0 }
     if (by != 0) { fly(Shot((flight?.to?.angle ?: angle) + by * PI.toFloat() / 4, tilt, distance, target)); return true }
+    show?.let { s ->
+      when (action - 0x0d000100) {
+        0 -> { s.press(); return true }
+        1 -> { s.change(); return true }
+        2 -> { onStop(); return true }
+        3 -> { s.go(min((s.at / s.layers).toFloat() + 0.1f, 1f)); return true }
+      }
+    }
     val v = views.getOrNull(action - 0x0d000000) ?: return super.performAccessibilityAction(action, arguments)
     look(v.first)
     return true
@@ -1440,7 +1566,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   // MARK: for a test
 
   /** nothing's moving, and it's all here */
-  val rests get() = loaded.isNotEmpty() && flight == null && !ticking && swap != null && drawn > 0
+  val rests get() = loaded.isNotEmpty() && flight == null && !ticking && swap != null && drawn > 0 && show?.settled != false
   /** waits for the graphics chip to finish what it's been given */
   fun settle() { studio?.engine?.flushAndWait() }
   val triangles get() = loaded.sumOf { l -> l.built.parts.sumOf { it.corners.indexCount } } / 3

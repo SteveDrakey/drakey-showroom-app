@@ -58,10 +58,12 @@ class Drakey3DView(context: Context, appContext: AppContext) : ExpoView(context,
   private val onState by EventDispatcher<Map<String, String>>()
   private val onPin by EventDispatcher<Map<String, String>>()
   private val onPick by EventDispatcher<Map<String, List<Double>>>()
+  private val onStop by EventDispatcher<Map<String, String>>()
   val stage = StageView(context).also {
     it.onState = { s -> onState(mapOf("state" to s)) }
     it.onPin = { id -> onPin(mapOf("id" to id)) }
     it.onPick = { spot -> onPick(spot.map) }
+    it.onStop = { onStop(emptyMap()) }
   }
 
   init { addView(stage, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
@@ -82,7 +84,7 @@ class Drakey3DModule : Module() {
     AsyncFunction("save") { file: String -> appContext.reactContext?.let { Pictures.save(it, file) } ?: false }
 
     View(Drakey3DView::class) {
-      Events("onState", "onPin", "onPick")
+      Events("onState", "onPin", "onPick", "onStop")
       Prop("models") { view: Drakey3DView, models: List<ModelSpec> -> view.stage.models = models.map { it.stage } }
       Prop("label") { view: Drakey3DView, label: String -> view.stage.name = label }
       Prop("place") { view: Drakey3DView, place: String -> view.stage.place = place }
@@ -94,6 +96,8 @@ class Drakey3DModule : Module() {
       Prop("measure") { view: Drakey3DView, unit: String? -> view.stage.measure = unit ?: "" }
       Prop("lines") { view: Drakey3DView, lines: Boolean? -> view.stage.lines = lines ?: false }
       Prop("apart") { view: Drakey3DView, apart: Boolean? -> view.stage.apart = apart ?: false }
+      Prop("prints") { view: Drakey3DView, prints: Boolean? -> view.stage.prints = prints ?: false }
+      Prop("minutes") { view: Drakey3DView, minutes: Double? -> view.stage.minutes = (minutes ?: 0.0).toFloat() }
       Prop("rides") { view: Drakey3DView, rides: Boolean? -> view.stage.rides = rides ?: false }
       Prop("covered") { view: Drakey3DView, covered: Double? -> view.stage.covered = (covered ?: 92.0).toFloat() }
       OnViewDidUpdateProps { view: Drakey3DView -> view.stage.refresh() }

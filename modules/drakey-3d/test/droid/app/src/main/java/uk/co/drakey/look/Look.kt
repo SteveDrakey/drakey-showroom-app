@@ -18,6 +18,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import uk.co.drakey.stage.StageColour
 import uk.co.drakey.stage.StageLook
+import uk.co.drakey.stage.PrintShow
 import uk.co.drakey.stage.StageModel
 import uk.co.drakey.stage.StagePin
 import uk.co.drakey.stage.StageSpot
@@ -72,7 +73,7 @@ class Look : Instrumentation() {
 
   private var job = "all"
 
-  /** -e do all|places|changes|closer|pins|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
+  /** -e do all|places|changes|closer|pins|prints|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth, -e pace own: a slow phone may leave things out, as in the app */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
@@ -178,6 +179,7 @@ class Look : Instrumentation() {
         "wait" -> { open(all.getValue("30-measure"), "Empire State"); rest(); say("works: ${uk.co.drakey.stage.Guard.works(targetContext)}"); shot("waiting-${System.currentTimeMillis() / 1000 % 10000}"); SystemClock.sleep(600_000) }
         "changes" -> changes(all)
         "closer" -> closer(all.values.toList())
+        "prints" -> prints(all.values.toList())
         "pins" -> pins(all.getValue("30-measure"))
         "cost" -> for (n in listOf("30-measure", "07-office-dark", "15-five-tallest", "15a-shelf-of-eight", "15b-shelf-of-ten", "15c-shelf-of-ten-dark")) {
           open(all.getValue(n), n); rest(150_000)
@@ -250,6 +252,59 @@ class Look : Instrumentation() {
         ui { stage!!.run { lines = true; apart = true; refresh() } }; SystemClock.sleep(4000); rest(); close("3a-apart-with-lines")
       }
       if (name == "33-lines") { ui { stage!!.run { lines = false; measure = "cm"; refresh() } }; rest(); close("33-lines-off-measured") }
+      ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
+    }
+    say(memory())
+  }
+
+  /** Being printed: part of the way up, close in on the lines, and going wrong. */
+  private fun prints(all: List<JSONObject>) {
+    for (s in all.filter { it.has("prints") }) {
+      state = ""
+      val name = s.getString("name")
+      val p = s.getDouble("prints").toFloat()
+      val after = s.optDouble("after", 0.0).toFloat()
+      open(s, name); rest()
+      PrintShow.next = when (s.optString("fails")) { "topples" -> PrintShow.Fail.TOPPLES; "spaghetti" -> PrintShow.Fail.SPAGHETTI; else -> null }
+      var t = SystemClock.uptimeMillis()
+      ui { stage!!.run { minutes = 754f; prints = true; refresh() } }
+      val show = ui { stage!!.show!! }
+      fun until(what: String, most: Long, done: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + most
+        while (!ui(done)) { if (SystemClock.uptimeMillis() > end) return say("  WRONG: $name never $what, ${ui { "${show.words}, $state" }}"); SystemClock.sleep(20) }
+      }
+      until("got ready", 60_000) { show.ready }
+      val ready = SystemClock.uptimeMillis() - t
+      if (s.has("after")) {
+        until("failed", 240_000) { show.failing }
+        if (after < 5) until("got that far", 60_000) { show.wrong >= after } else until("was sent again", 90_000) { !show.failing && show.time >= after - 5 }
+        ui { show.held = true }
+      } else if (p >= 0) {
+        ui { show.go(p) }; rest()
+        if (s.optBoolean("close")) { val from = ui { show.change(); show.turn }; until("drew a bit", 60_000) { show.turn - from >= if (p < 0.01f) 2.6f else 4.2f }; ui { if (show.playing) show.press() } }
+      } else { until("ran", 90_000) { show.time >= 12 / 34f }; ui { show.held = true } }
+      rest(); close(name)
+      say("  ready after $ready ms, ${ui { show.words }}, ${show.made.first} worked out, ${(show.made.second / maxOf(show.made.first, 1)).toInt()} ms each")
+      when (name) {
+        "50-prints-start" -> {   // to the very end, and then again
+          t = SystemClock.uptimeMillis()
+          ui { show.press() }; until("finished", 600_000) { !show.playing }; rest(); close("50a-finished")
+          say("  the rest of it took ${SystemClock.uptimeMillis() - t} ms, ${show.made.first} layers worked out")
+          ui { show.press() }; until("started again", 60_000) { show.at > 30 }; ui { show.held = true }; rest(); close("50b-again")
+          ui { stage!!.run { prints = false; refresh() } }; rest(); close("50c-stopped")
+        }
+        "52-prints-lines" -> {   // another size, another colour, another page over it and back, and the whole of it again
+          ui { stage!!.run { models = models.map { it.copy(scale = it.scale * 2) }; refresh() } }; rest(); close("52a-twice-the-size")
+          ui { stage!!.run { models = models.map { it.copy(colours = it.colours.reversed()) }; refresh() } }; rest(); close("52b-other-colours")
+          ui { stage!!.run { measure = "cm"; dark = true; refresh() } }; rest(); close("52c-dark-measured")
+          val under = stage!!
+          val top = JSONObject(s.toString())
+          open(top, "over it"); rest()
+          ui { pages.pop(); stage = under }
+          rest(); close("52d-back"); say("  ${ui { under.show?.words }}")
+          ui { under.show?.change() }; SystemClock.sleep(1500); ui { under.show?.held = true }; rest(); close("52e-the-whole-of-it")
+        }
+      }
       ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
     }
     say(memory())

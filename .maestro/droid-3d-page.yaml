@@ -25,11 +25,11 @@ appId: uk.co.drakey.showroom
 - tapOn: "Share"
 - tapOn: "Save This Picture"
 - runFlow: { file: wait.yaml, env: { FOR: 3500, PIC: 08-saved } }
-- tapOn: "Options"
+- tapOn: { text: "Options", optional: true }   # a tablet has nothing to put away
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 09-panel-away } }
 - swipe: { start: "94%, 50%", end: "94%, 30%", duration: 900 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 10-up-the-tower } }
-- tapOn: "Options"
+- tapOn: { text: "Options", optional: true }   # a tablet has nothing to put away
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 11-panel-back } }
 - openLink: "drakeyshowroom://model/chrysler-building"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }

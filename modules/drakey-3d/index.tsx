@@ -65,8 +65,6 @@ let draws = !!Drakey3DView;
 export const canDraw = () => draws;
 export const cannotDraw = () => { draws = false; };
 export const roomSupported = (Drakey3DView && found?.roomSupported()) ?? false;
-/** Being printed, line by line: not on Android yet. */
-export const canPrint = ios && !!Drakey3DView;
 /** A picture (base64) as a file, to share. */
 export const keepPicture = async (picture: string, name: string) => await found?.keep(picture, name) ?? null;
 /** Android: a picture's file, out to another app. */

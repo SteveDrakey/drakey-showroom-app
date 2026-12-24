@@ -17,7 +17,7 @@ jobs:
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
           LOOKS: |
-            [{"name":"look","api":34}, {"name":"places","api":36,"args":"-e do places"}, {"name":"closer","api":36,"args":"-e do closer"}, {"name":"pins","api":34,"args":"-e do pins"},
+            [{"name":"look","api":34}, {"name":"places","api":36,"args":"-e do places"}, {"name":"closer","api":36,"args":"-e do closer"}, {"name":"pins","api":34,"args":"-e do pins"}, {"name":"prints","api":36,"args":"-e do prints"},
              {"name":"back","api":34,"args":"-e do back"}, {"name":"changes","api":36,"args":"-e do changes"}, {"name":"pace","api":34,"args":"-e do turn -e pace own"}]
           TAPS: |
             [{"name":"shelf","profile":"pixel_7"}, {"name":"shelf","profile":"pixel_tablet"}, {"name":"page","profile":"pixel_7"}, {"name":"page","profile":"pixel_tablet"},

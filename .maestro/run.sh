@@ -10,6 +10,7 @@ if [ -n "$droid" ]; then   # a tidy bar at the top, and a phone from here: centi
     adb shell am broadcast -a com.android.systemui.demo -e command $x > /dev/null
   done
 fi
+[ -n "$droid" ] && adb logcat -G 16M
 MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 ~/.maestro/bin/maestro "$@" test -e LOOK="$look" ../.maestro/${FLOW:-look}.yaml 2>&1 | tee -a "$look.txt"
 code=${PIPESTATUS[0]}
 find ~/.maestro/tests . -name "$look-*.png" -exec cp -n {} . \; 2>/dev/null   # newer versions keep them in their own folder
@@ -19,6 +20,8 @@ if [ "$code" != 0 ]; then   # what was on the screen when it stopped, and whethe
 fi
 if [ -n "$droid" ]; then
   adb exec-out screencap -p > "$look-screen.png"
-  adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime|FATAL|showroom" | tail -150 > "$look-log.txt"
+  adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime|FATAL|Fatal signal|showroom" | grep -v "Maestro\|avc: " | cut -c1-400 | tail -400 > "$look-log.txt"
+  # a crash counts, even if the taps went on without it
+  if grep -qE "FATAL EXCEPTION|Fatal signal.*showroom" "$look-log.txt"; then echo "The app crashed: $look-log.txt" | tee -a "$look.txt"; code=1; fi
 fi
 exit "$code"

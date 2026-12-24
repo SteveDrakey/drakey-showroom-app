@@ -76,6 +76,7 @@ jobs:
           - { name: droid-pages, api: 36, profile: pixel_7, flow: droid-pages }
           - { name: droid-own, api: 36, profile: pixel_7, flow: droid-own }
           - { name: droid-big-words, api: 34, profile: small_phone, flow: droid-size, words: "1.5" }
+          - { name: droid-store, api: 36, profile: pixel_7, flow: droid-store }
           - { name: droid-tablet, api: 36, profile: pixel_tablet, flow: droid-size }
     steps:
       - uses: actions/checkout@v7

@@ -8,22 +8,37 @@ appId: uk.co.drakey.showroom
 - tapOn: "My Designs"
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 02-designs } }
 - tapOn: { text: "Open Design", optional: true }   # with nothing typed: the example
-- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 03-example } }
+# the whole of leaving a comment: every step has to be there before the next one's tapped
+- extendedWaitUntil: { visible: "Just looking", timeout: 180000 }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 03-example } }
 - tapOn: { point: "25%, 38%" }   # Leave a comment. The page has another button with the same words, out of sight
-- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 03b-commenting } }
+- extendedWaitUntil: { visible: "Tap the part of the model.*", timeout: 60000 }
+- takeScreenshot: ${LOOK}-03b-commenting
 - tapOn: { point: "50%, 60%" }
-- runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 04-spot } }
+- extendedWaitUntil: { visible: "Comment on this spot", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 04-spot } }
 - tapOn: { text: ".*What should change here.*", optional: true }
 - inputText: "Only a test"
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 05-writing } }
-- tapOn: { text: "Post", optional: true }
+- assertVisible: "Only a test"
+- tapOn: "Post"
+- extendedWaitUntil: { notVisible: "Comment on this spot", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 06-posted } }
 - pressKey: Back
+- extendedWaitUntil: { visible: "I Own", timeout: 30000 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 07-back } }
+# and it's still there when the design's opened again
+- tapOn: "No code. Try an example.*"
+- extendedWaitUntil: { visible: "There are 2 comments so far.*", timeout: 180000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 07b-again } }
+- tapOn: "Just looking"
+- tapOn: { text: "2", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 07c-read } }
+- pressKey: Back
+- extendedWaitUntil: { visible: "I Own", timeout: 30000 }
 - tapOn: "I Own"
 - tapOn: { text: "Add .*", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 08-picker } }
-- tapOn: { text: "Chrysler Building.*", index: 0, optional: true }
 - tapOn: { text: "Burj Khalifa.*", index: 0, optional: true }
 - tapOn: { text: "Done", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 09-owned } }
@@ -34,13 +49,13 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 11-wishes } }
 - openLink: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin"
 - extendedWaitUntil: { visible: "Open one of these", timeout: 30000, optional: true }
-- runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 12-together } }
+- runFlow: { file: wait.yaml, env: { FOR: 45000, PIC: 12-together } }
 - tapOn: { text: "Scale", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 13-scale } }
 - tapOn: { text: "Open one of these", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 14-open-one } }
 - tapOn: { text: "Merdeka 118", index: 0, optional: true }
-- runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 15-opened } }
+- runFlow: { file: wait.yaml, env: { FOR: 40000, PIC: 15-opened } }
 - pressKey: Back
 - runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 16-back } }
 - launchApp: { stopApp: true }

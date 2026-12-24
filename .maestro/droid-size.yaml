@@ -4,6 +4,11 @@ appId: uk.co.drakey.showroom
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 01-browse } }
+# Back goes back, and doesn't leave the app
+- tapOn: "Tallest First, see all .*"
+- extendedWaitUntil: { visible: "Stand the 5 Tallest Side by Side", timeout: 20000 }
+- pressKey: Back
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 20000 }
 - openLink: "drakeyshowroom://model/chrysler-building-colour"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000, optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 02-model } }
@@ -13,9 +18,9 @@ appId: uk.co.drakey.showroom
 - openLink: "drakeyshowroom://details/chrysler-building-colour"
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 04-details } }
 - pressKey: Back
-- tapOn: { text: "Collection", optional: true }
+- tapOn: "Collection"
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 05-collection } }
 - tapOn: { text: "My Designs", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 06-designs } }
 - openLink: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin"
-- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 07-together } }
+- runFlow: { file: wait.yaml, env: { FOR: 45000, PIC: 07-together } }

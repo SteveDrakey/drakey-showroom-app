@@ -55,8 +55,6 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
   /// the edges drawn on it; and pulled apart into its pieces
   var lines = false, apart = false
-  /// how many pieces it prints in, across, up and deep; empty: don't show
-  var plan: [Int] = []
   /// a slider up the side of a tall one, to look up and down it
   var rides = false
   /// being printed, line by line; and how many minutes a printer takes over it (0: we don't know)
@@ -192,9 +190,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let resized = framed && !camera && models.map(\.scale) != scales
     let far = flight?.to.distance ?? distance, fitted = resized && far >= whole(from: heading).distance * 0.97
     let before = (box.low + box.high) / 2, seen = flight?.to.target ?? target, grew = (models.first?.scale ?? 1) / (scales.first ?? models.first?.scale ?? 1)
-    let turnout = (apart ? 1 : 0) != apartTo || plan != planShown
+    let turnout = (apart ? 1 : 0) != apartTo
     apartTo = apart ? 1 : 0
-    planShown = plan
     show?.clear()
     dress()
     setPrint()
@@ -234,7 +231,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
         guard let self, !Task.isCancelled else { return }
         self.loaded = all
         self.scales = self.models.map(\.scale)
-        (self.apartTo, self.planShown) = (self.apart ? 1 : 0, self.plan)
+        self.apartTo = self.apart ? 1 : 0
         self.apartAt = self.apartTo
         self.spread(self.apartAt)
         self.dress()
@@ -701,7 +698,6 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
            high: zip(loaded, feet).reduce(box.high) { simd_max($0, $1.0.holder.position + [$1.1.x / 2, $1.1.y, $1.1.z / 2]) })
     row = all
     if rows.count > 1 { box = all }   // look at the lot, not at the first
-    setPlan(side: turns[0])
     placeProps(at: hanging || tree != nil ? SIMD3(surf.x, top, surf.z) : at, size: hanging || tree != nil ? .zero : size, onFloor: onFloor, surf: surf)
     light()
     if !framed { frame() } else { limits() }
@@ -1194,8 +1190,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   // MARK: the closer looks
 
-  private var apartAt: Float = 0, apartTo: Float = 0, planShown: [Int] = []
-  private let cuts = Entity()
+  private var apartAt: Float = 0, apartTo: Float = 0
   private var linesShown = false, linesTask: Task<Void, Never>?, strips: [ModelEntity] = [], stripsClear: Float = -1
   private let ruler = UIView(), rules = CAShapeLayer(), tags = (0..<3).map { _ in Tag() }
   private let rider = Rider()
@@ -1267,47 +1262,6 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     var ink = UnlitMaterial(color: UIColor(hex: "#1f3373"))
     ink.blending = .transparent(opacity: .init(floatLiteral: clear))
     strips.forEach { $0.model?.materials = [ink] }
-  }
-
-  /// Where it would be cut to fit the printer, and one printer's worth of room beside it. side: it's standing side-on.
-  private func setPlan(side: Bool) {
-    cuts.children.removeAll()
-    guard plan.count == 3, plan.allSatisfy({ $0 > 0 && $0 < 100 }) else { return }
-    if cuts.parent !== world { world.addChild(cuts) }
-    func slab(_ size: SIMD3<Float>, _ at: SIMD3<Float>, _ colour: String, _ clear: Float) {
-      var m = UnlitMaterial(color: UIColor(hex: colour))
-      m.blending = .transparent(opacity: .init(floatLiteral: clear))
-      let e = ModelEntity(mesh: .generateBox(size: size), materials: [m])
-      e.position = at
-      cuts.addChild(e)
-    }
-    let s = own.high - own.low, c = (own.low + own.high) / 2, rim = max(0.004, max(s.x, s.z) * 0.06), thin = max(s.y * 0.002, 0.0006)
-    let across = side ? plan[2] : plan[0], deep = side ? plan[0] : plan[2], up = plan[1]
-    let wide = s.x + rim * 2, long = s.z + rim * 2, tall = s.y + rim, half = own.low.y + tall / 2
-    for i in 1..<max(across, 2) where across > 1 {   // side by side
-      let x = own.low.x + s.x * Float(i) / Float(across)
-      slab(SIMD3(thin, tall, long), SIMD3(x, half, c.z), "#3fbf7f", 0.55)
-    }
-    for i in 1..<max(deep, 2) where deep > 1 {
-      let z = own.low.z + s.z * Float(i) / Float(deep)
-      slab(SIMD3(wide, tall, thin), SIMD3(c.x, half, z), "#3fbf7f", 0.55)
-    }
-    for i in 1..<max(up, 2) where up > 1 {   // stacked
-      let y = own.low.y + s.y * Float(i) / Float(up)
-      slab(SIMD3(wide, thin, long), SIMD3(c.x, y, c.z), "#f08a3c", 0.7)
-    }
-    // our Bambu H2C prints 325 x 320 mm, 325 mm tall
-    let bed = SIMD3<Float>(0.325, 0.325, 0.32), low = SIMD3<Float>(own.low.x - bed.x - 0.05, own.low.y, c.z - bed.z / 2), mid = low + bed / 2, bar: Float = 0.0025
-    slab(SIMD3(bed.x, 0.001, bed.z), SIMD3(mid.x, low.y + 0.001, mid.z), "#6fb6ff", 0.3)
-    for a: Float in [0, 1] {
-      for b: Float in [0, 1] {
-        let one = low + bed * SIMD3<Float>(0.5, a, b), two = low + bed * SIMD3<Float>(a, 0.5, b), three = low + bed * SIMD3<Float>(a, b, 0.5)
-        slab(SIMD3(bed.x, bar, bar), one, "#6fb6ff", 0.9)
-        slab(SIMD3(bar, bed.y, bar), two, "#6fb6ff", 0.9)
-        slab(SIMD3(bar, bar, bed.z), three, "#6fb6ff", 0.9)
-      }
-    }
-    all = (simd_min(all.low, low), simd_max(all.high, low + bed))
   }
 
   /// How tall, wide and deep it is, on lines beside it that stay on the side you're looking from.

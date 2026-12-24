@@ -77,7 +77,7 @@ function realHeight(i) {
 	const by = s && s.ratio * s.cm / 100 * h / (i.model.basis_mm ?? h);
 	return said && by && Math.abs(by / said - 1) > .1 ? Math.round(by) : said ?? null;
 }
-function feedItem(i, site, card = false) {
+function feedItem(i, site, card = false, cuts = null) {
 	return {
 		slug: i.slug,
 		name: i.name,
@@ -133,10 +133,14 @@ function feedItem(i, site, card = false) {
 		print: i.print ?? null,
 		guide: !!i.guide,
 		drawing: !!i.plans_card,
+		...cuts && { cuts: cuts.map((c) => ({
+			...c,
+			u: abs(c.u, site)
+		})) },
 		paint: paint(i)
 	};
 }
-function appFeed(catalog, site) {
+function appFeed(catalog, site, cuts) {
 	const items = galleryOrder([...catalog.items]);
 	const cards = new Set(oneCardEach(items).map((i) => i.slug));
 	return {
@@ -147,7 +151,11 @@ function appFeed(catalog, site) {
 			hex: v.hex,
 			finish: v.finish
 		}])),
-		items: items.map((i) => feedItem(i, site, cards.has(i.slug)))
+		joint: cuts && {
+			...cuts.joint,
+			u: abs(cuts.joint.u, site)
+		},
+		items: items.map((i) => feedItem(i, site, cards.has(i.slug), cuts?.models[i.slug]))
 	};
 }
 export { appFeed, feedItem };

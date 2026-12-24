@@ -30,7 +30,7 @@ looking at in the app and on the site, not for printing or passing on.
   `scripts/drawings/page.js`). Run `npm run site` with that repo beside this one, before a release or when any of those change.
 - `scripts/also.mjs` - "People who bought this also bought": turns the shop's own order counts into a list for each model
   (`assets/also.json`, `npm run also`). Only pairs that two or more people bought, and only the order they come in, never the numbers.
-- `src/components/explore.tsx` - the Explore tab: drawings, measure, lines, take apart, how it prints, the real one (Apple's 3D map)
+- `src/components/explore.tsx` - the Explore tab: drawings, watch it print, measure, lines, take apart, how it's cut, the real one (Apple's 3D map)
   and instructions. Measuring and the rest are drawn by the native view (`StageView.swift`, "the closer looks").
 - `src/lib/catalog.tsx` - the list of models. It starts from `assets/catalog.json`, then uses the site's `/app.json` if there is
   one. The names of the current 3D files come from the site's `/live.json`, so an updated model shows without an app update.

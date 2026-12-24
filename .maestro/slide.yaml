@@ -4,6 +4,7 @@ appId: uk.co.drakey.showroom
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
 - openLink: "drakeyshowroom://model/chrysler-building"
+- extendedWaitUntil: { visible: "Open", timeout: 30000, optional: true }
 - tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
@@ -39,6 +40,7 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-7-after
 # several side by side
 - openLink: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin"
+- extendedWaitUntil: { visible: "Open", timeout: 9000, optional: true }
 - tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: "Open one of these", timeout: 30000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }

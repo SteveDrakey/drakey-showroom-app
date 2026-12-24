@@ -26,6 +26,7 @@ export default function Root() {
             <Stack.Screen name="about" options={{ title: 'About', presentation: ios ? 'modal' : 'card' }} />
             {/* half height first, so the model still shows behind */}
             <Stack.Screen name="details/[slug]" options={{ title: '', presentation: ios ? 'formSheet' : 'card', sheetAllowedDetents: [0.55, 1], sheetGrabberVisible: true }} />
+            <Stack.Screen name="cut/[slug]" options={{ title: '', presentation: ios ? 'modal' : 'card' }} />
             <Stack.Screen name="photos/[slug]" options={{ title: '', presentation: 'fullScreenModal' }} />
             <Stack.Screen name="drawings/[slug]" options={{ title: 'Drawings', presentation: 'fullScreenModal', gestureEnabled: false, statusBarStyle: 'light', headerTintColor: '#ffffff', headerStyle: { backgroundColor: '#1c1a17' }, headerTitleStyle: { color: '#ffffff' } }} />
             <Stack.Screen name="real/[slug]" options={{ title: '', presentation: 'fullScreenModal', gestureEnabled: false, headerTransparent: true }} />

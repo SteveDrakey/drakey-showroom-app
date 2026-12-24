@@ -16,10 +16,11 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-34-up-the-tower
 - tapOn: { text: "Measure", optional: true }
 - tapOn: { text: "Edges", optional: true }
-- tapOn: { text: "Pieces and Time", optional: true }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: ${LOOK}-35-how-it-prints
-- tapOn: { text: "Pieces and Time", optional: true }
+- tapOn: { text: "How It.s Cut", optional: true }
+- waitForAnimationToEnd: { timeout: 9000 }
+- takeScreenshot: ${LOOK}-35-how-its-cut
+- tapOn: { text: "Close", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { text: "The Real One", optional: true }
 - waitForAnimationToEnd: { timeout: 20000 }
 - takeScreenshot: ${LOOK}-36-real

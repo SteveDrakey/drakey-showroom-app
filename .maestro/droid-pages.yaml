@@ -1,4 +1,4 @@
-# The Android app, part two: the screens a model's page opens.
+# The Android app, part two: the screens a model's page opens. Every one of them has to open: a step that's missed fails.
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
@@ -7,26 +7,31 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 45000, PIC: 14-model } }
 - tapOn: "Explore"
-- tapOn: { text: "How It.s Cut", optional: true }
+- tapOn: "How It.s Cut"
+- extendedWaitUntil: { visible: "Where We Cut", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 15-how-its-cut } }
 - pressKey: Back
-- tapOn: { text: "Burj Khalifa, .*", index: 0, optional: true }
+- tapOn: "Burj Khalifa, .*out of 5 on Etsy.*"   # not the 3D view, which has its name too
+- extendedWaitUntil: { visible: "About This Model", timeout: 30000 }
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 16-details } }
 - pressKey: Back
-- tapOn: { text: "Photos, .*", optional: true }
+- tapOn: "Photos, .*"
+- extendedWaitUntil: { visible: "1 of .*", timeout: 30000 }
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 17-photos } }
 - doubleTapOn: { point: "50%, 50%" }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 18-photo-closer } }
-- tapOn: { text: "Close", optional: true }
+- tapOn: "Close"
 - tapOn: { text: "Drawings", index: 0 }
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 19-drawings } }
-- tapOn: { text: "Show inches|Show cm", optional: true }
+- tapOn: "Show inches|Show cm"
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 20-drawings-unit } }
-- tapOn: { text: "Close", optional: true }
-- tapOn: { text: "I own this one", optional: true }
+- tapOn: "Close"
+- tapOn: "I own this one"
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 21-owned } }
-- tapOn: { text: "Share a link", optional: true }
+- tapOn: "Share"
+- tapOn: "Share a Link"
+- extendedWaitUntil: { visible: "Sharing text", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 22-share } }
 - pressKey: Back
-- tapOn: { text: "The Real One", optional: true }
+- tapOn: "The Real One"
 - runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 23-real } }

@@ -7,17 +7,18 @@ import { Lost } from '@/components/lost';
 import { Empty, Offline, Txt } from '@/components/ui';
 import { useCatalog, type Item } from '@/lib/catalog';
 import { atScale, useChoice, useNativeModels } from '@/lib/choice';
+import { bar } from '@/lib/icons';
 import { sharePicture } from '@/lib/share';
 import { C } from '@/lib/theme';
-import { Drakey3DView, type StageRef, type ViewState } from '@/modules/drakey-3d';
+import { Drakey3DRoom, type StageRef, type ViewState } from '@/modules/drakey-3d';
 
-/** Your own room, full screen. with: others to stand beside it. at: the scale for all of them. mine: as they own them. Android has no view of your room: a link to one opens the model. */
+/** Your own room, full screen. with: others to stand beside it. at: the scale for all of them. mine: as they own them. On an Android phone that can't, a link to one opens the model. */
 export default function ViewScreen() {
   const { slug, with: others, at, mine } = useLocalSearchParams<{ slug: string; with?: string; at?: string; mine?: string }>();
   const { bySlug } = useCatalog();
   const items = [slug, ...(others ? others.split(',') : [])].flatMap(s => bySlug.get(s) ?? []);
   if (!items.length) return <Lost />;
-  return Platform.OS === 'ios' ? <Room items={items} ratio={Number(at) || null} mine={!!mine} /> : <Redirect href={{ pathname: '/model/[slug]', params: { slug: items[0].slug } }} />;
+  return Drakey3DRoom ? <Room items={items} ratio={Number(at) || null} mine={!!mine} /> : <Redirect href={{ pathname: '/model/[slug]', params: { slug: items[0].slug } }} />;
 }
 
 function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; mine: boolean }) {
@@ -40,30 +41,30 @@ function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; min
   const hint = state === 'dim' ? 'It’s too dark to see the room. Try turning on more lights.'
     : state === 'ready' && late === 'ready' ? `Point at ${wall ? 'a wall' : 'a table or the floor'}, then tap where you want it.`
     : state === 'placed' && late !== 'placed' ? (wall ? 'Tap to put it somewhere else.' : 'Drag to move it, twist to turn it, or tap to put it somewhere else.') : '';
-  if (!Drakey3DView) return null;
+  if (!Drakey3DRoom) return null;
 
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ title: one ? one.name : ratio && items.every(i => atScale(i, ratio)) ? `All at 1:${ratio}` : 'Side by Side' }} />
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
+        <Stack.Toolbar.Button icon={bar('xmark')} accessibilityLabel="Close" onPress={() => router.back()} />
       </Stack.Toolbar>
-      <Stack.Toolbar>
+      <Stack.Toolbar placement={Platform.OS === 'android' ? 'right' : 'bottom'}>
         {one && one.sizes.length > 1 && size && (
-          <Stack.Toolbar.Menu icon="ruler" title={size.ratio ? 'Scale' : 'Size'} accessibilityLabel={`${size.ratio ? 'Scale' : 'Size'}, ${sizeLabel(size)}`}>
+          <Stack.Toolbar.Menu icon={bar('ruler')} title={size.ratio ? 'Scale' : 'Size'} accessibilityLabel={`${size.ratio ? 'Scale' : 'Size'}, ${sizeLabel(size)}`}>
             {one.sizes.map(s => <Stack.Toolbar.MenuAction key={s.key} isOn={s.key === size.key} onPress={() => pickSize(s.key)}>{sizeLabel(s)}</Stack.Toolbar.MenuAction>)}
           </Stack.Toolbar.Menu>
         )}
         {one && one.colours.length > 1 && (
-          <Stack.Toolbar.Menu icon="paintpalette" title="Colour" accessibilityLabel={`Colour, ${colour}`}>
+          <Stack.Toolbar.Menu icon={bar('paintpalette')} title="Colour" accessibilityLabel={`Colour, ${colour}`}>
             {one.colours.map(c => <Stack.Toolbar.MenuAction key={c} isOn={c === colour} onPress={() => pickColour(c)}>{c}</Stack.Toolbar.MenuAction>)}
           </Stack.Toolbar.Menu>
         )}
-        {items[0].design && <Stack.Toolbar.Button icon="plus.bubble" accessibilityLabel="Comment on it" onPress={() => router.dismissTo({ pathname: '/concept/[key]', params: { key: items[0].slug, pick: '1' } })} />}
-        {state === 'placed' && <Stack.Toolbar.Button icon="camera" accessibilityLabel="Take a picture" onPress={() => void sharePicture(view.current)} />}
+        {items[0].design && <Stack.Toolbar.Button icon={bar('plus.bubble')} accessibilityLabel="Comment on it" onPress={() => router.dismissTo({ pathname: '/concept/[key]', params: { key: items[0].slug, pick: '1' } })} />}
+        {state === 'placed' && <Stack.Toolbar.Button icon={bar('camera')} accessibilityLabel="Take a picture" onPress={() => void sharePicture(view.current)} />}
       </Stack.Toolbar>
 
-      <Drakey3DView key={again} ref={view} style={StyleSheet.absoluteFill} models={models} label={items.map(i => i.name).join(', ')} camera
+      <Drakey3DRoom key={again} ref={view} style={StyleSheet.absoluteFill} models={models} label={items.map(i => i.name).join(', ')} camera
         onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'missing') void refresh(); }} />
 
       {state === 'loading' && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" /></View>}

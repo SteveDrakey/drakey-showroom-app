@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- what the view of your room needs, on top of src/expo/AndroidManifest.xml. Neither is a reason for the Play Store to leave a phone out -->
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
+  <application>
+    <meta-data android:name="com.google.ar.core" android:value="optional" />
+    <provider android:name="uk.co.drakey.stage.Pictures" android:authorities="${applicationId}.pictures" android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/drakey_pictures" />
+    </provider>
+  </application>
+</manifest>

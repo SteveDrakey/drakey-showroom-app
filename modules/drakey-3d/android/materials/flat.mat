@@ -1,0 +1,17 @@
+material {
+    name : flat,
+    shadingModel : unlit,
+    parameters : [
+        { type : float4, name : tint },
+        { type : sampler2d, name : map }
+    ],
+    requires : [ uv0 ],
+    culling : back,
+    variantFilter : [ skinning, stereo, ssr, vsm, shadowReceiver ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4((texture(materialParams_map, getUV0()) * materialParams.tint).rgb, 1.0);
+    }
+}

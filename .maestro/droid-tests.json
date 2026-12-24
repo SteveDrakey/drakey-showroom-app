@@ -1,9 +1,15 @@
 [
-  {"name": "droid-own-quick", "api": 36, "profile": "pixel_7", "flow": "droid-own", "screen": "adb shell wm size 540x1200 && adb shell wm density 210"},
-  {"name": "droid-own", "api": 36, "profile": "pixel_7", "flow": "droid-own"},
+  {"name": "droid-own-quick", "api": 36, "profile": "pixel_7", "flow": "droid-own", "screen": "adb shell wm size 540x1200 && adb shell wm density 210 && adb shell setprop log.tag.DrakeySite VERBOSE", "gpu": "swiftshader_indirect"},
+  {"name": "droid-own", "api": 36, "profile": "pixel_7", "flow": "droid-own", "screen": "adb shell setprop log.tag.DrakeySite VERBOSE", "gpu": "swiftshader_indirect"},
   {"name": "droid", "api": 36, "profile": "pixel_7", "flow": "droid", "screen": "adb shell wm size 540x1200 && adb shell wm density 210"},
   {"name": "droid-pages", "api": 36, "profile": "pixel_7", "flow": "droid-pages"},
   {"name": "droid-big-words", "api": 34, "profile": "small_phone", "flow": "droid-size", "words": "1.5"},
-  {"name": "droid-tablet", "api": 36, "profile": "pixel_tablet", "flow": "droid-size"},
-  {"name": "droid-store", "api": 36, "profile": "pixel_7", "flow": "droid-store"}
+  {"name": "droid-tablet", "api": 36, "profile": "pixel_tablet", "flow": "droid-size", "screen": "adb shell wm size 1600x1000 && adb shell wm density 200"},
+  {"name": "droid-store", "api": 36, "profile": "pixel_7", "flow": "droid-store"},
+  {"name": "droid-3d-page", "api": 36, "profile": "pixel_7", "flow": "droid-3d-page", "run": "bash .maestro/droid-3d.sh page pixel_7"},
+  {"name": "droid-3d-page-tablet", "api": 36, "profile": "pixel_tablet", "flow": "droid-3d-page", "run": "bash .maestro/droid-3d.sh page pixel_tablet"},
+  {"name": "droid-3d-design", "api": 36, "profile": "pixel_7", "flow": "droid-3d-design", "run": "bash .maestro/droid-3d.sh design pixel_7"},
+  {"name": "droid-3d-shelf", "api": 36, "profile": "pixel_7", "flow": "droid-3d-shelf", "run": "bash .maestro/droid-3d.sh shelf pixel_7"},
+  {"name": "droid-3d-shelf-tablet", "api": 36, "profile": "pixel_tablet", "flow": "droid-3d-shelf", "run": "bash .maestro/droid-3d.sh shelf pixel_tablet"},
+  {"name": "droid-3d-falls", "api": 36, "profile": "pixel_7", "flow": "droid-3d-falls", "run": "bash .maestro/droid-3d.sh falls pixel_7"}
 ]

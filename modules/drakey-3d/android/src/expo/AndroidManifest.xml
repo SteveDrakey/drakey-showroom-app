@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <provider android:name="uk.co.drakey.stage.Pictures" android:authorities="${applicationId}.pictures" android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/drakey_pictures" />
+    </provider>
+  </application>
+</manifest>

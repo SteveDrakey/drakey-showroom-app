@@ -13,7 +13,7 @@ told() {   # what was on the phone at the end, what it said, and whether the app
 }
 droid=; command -v adb > /dev/null && [ -n "$ANDROID_HOME" ] && [ "${look%%-*}" = droid ] && droid=1
 code=0
-[ -n "$droid" ] && adb logcat -G 16M && adb shell settings put global hide_error_dialogs 1   # the pretend phone's own complaints about being slow, over the top of the app. Ours are looked for (told)
+[ -n "$droid" ] && adb logcat -G 16M && adb shell settings put global hide_error_dialogs 1 && adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null   # the pretend phone's own complaints about being slow, over the top of the app. Ours are looked for (told)
 if [ "$look" = droid-own-quick ]; then
   # First, the part most likely to go wrong: a comment, from a cold start, with nothing on the phone yet. If this fails there's no point in the rest.
   # Maestro lets go of a tap once the app has dealt with it. On a slow pretend phone that's a second later, which Android takes for a long press. A finger
@@ -40,6 +40,11 @@ if [ -n "$droid" ]; then   # a tidy bar at the top, and a phone from here: centi
 fi
 MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 ~/.maestro/bin/maestro "$@" test -e LOOK="$look" ../.maestro/${FLOW:-look}.yaml 2>&1 | tee -a "$look.txt"
 code=${PIPESTATUS[0]}
+if [ -n "$droid" ]; then   # something it was to tap wasn't there: the flow goes on without it, and its pictures are of something else. A tablet has no panel to put away
+  missed=$(sed 's/\x1b\[[0-9;]*m//g' "$look.txt" | grep "Element not found" | sort -u); [[ $look = *tablet* ]] && missed=$(grep -v "regex: Options$" <<< "$missed")
+  [ -z "$missed" ] || { echo "Never found, so never tapped:
+$missed" | tee -a "$look.txt"; code=1; }
+fi
 find ~/.maestro/tests . -name "$look-*.png" -exec cp -n {} . \; 2>/dev/null   # newer versions keep them in their own folder
 if [ "$code" != 0 ]; then   # what was on the screen when it stopped, and whether the app crashed
   f=$(find ~/.maestro/tests -name "screenshot*.png" 2>/dev/null | sort | tail -1); [ -n "$f" ] && cp "$f" "$look-stopped.png"

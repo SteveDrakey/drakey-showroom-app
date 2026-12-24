@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
 import { inWords, ratioOf, useChoice } from '@/lib/choice';
 import { bar } from '@/lib/icons';
 import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
-import { shareModel, sharePicture } from '@/lib/share';
+import { keepPhoto, shareModel, sharePicture } from '@/lib/share';
 import { tipFor } from '@/lib/tips';
 import { C } from '@/lib/theme';
 import { status, useTowers } from '@/lib/towers';
@@ -95,8 +95,9 @@ function Model({ item }: { item: Item }) {
           {VIEWS.map(([id, name]) => <Stack.Toolbar.MenuAction key={id} onPress={() => void view.current?.look(id)}>{name}</Stack.Toolbar.MenuAction>)}
         </Stack.Toolbar.Menu>
         {Drakey3DView ? (
-          <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
+          <Stack.Toolbar.Menu icon={bar('square.and.arrow.up')} accessibilityLabel="Share">
             <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
+            {Platform.OS === 'android' && <Stack.Toolbar.MenuAction onPress={() => void keepPhoto(view.current)}>Save This Picture</Stack.Toolbar.MenuAction>}
             <Stack.Toolbar.MenuAction icon="link" onPress={() => shareModel(item, link())}>Share a Link</Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
         ) : <Stack.Toolbar.Button icon={bar('square.and.arrow.up')} accessibilityLabel="Share a link" onPress={() => shareModel(item, link())} />}

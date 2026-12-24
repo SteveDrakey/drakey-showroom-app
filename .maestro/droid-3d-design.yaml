@@ -1,0 +1,58 @@
+# Android's own 3D on a private design: the example, which stays on the phone. A spot tapped, written about, posted, read again. Nothing here goes to a real design.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- openLink: "drakeyshowroom://concept/example"
+- extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 180000 }
+- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 01-example } }
+- tapOn: "Comment on a Spot"
+- extendedWaitUntil: { visible: "Tap the Part You Mean", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 02-tap } }
+- tapOn: { point: "50%,40%" }
+- extendedWaitUntil: { visible: "Write About This Spot", timeout: 30000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 03-picked } }
+- tapOn: "Write About This Spot"
+- extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
+- inputText: "Only a test"
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 04-writing } }
+- tapOn: "Post"
+- extendedWaitUntil: { visible: ".*Only a test.*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 05-posted } }
+# its disc on the model opens it, and turns to it
+- tapOn: "Comment 2"
+- swipe: { start: "50%, 92%", end: "50%, 62%", duration: 700 }   # the list, not the 3D over it
+- extendedWaitUntil: { visible: "Reply", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 06-read } }
+- tapOn: "Reply"
+- extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
+- inputText: "An answer"
+- tapOn: "Post"
+- extendedWaitUntil: { visible: ".*An answer.*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 07-answered } }
+- swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }
+- swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }
+- tapOn: "Changes"
+- extendedWaitUntil: { visible: "When we change your design.*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 08-changes } }
+- tapOn: "The Model"
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 09-the-model } }
+- tapOn: "Share"
+- runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 10-share } }
+- pressKey: Back
+# still there when it's opened again, from cold
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- openLink: "drakeyshowroom://concept/example"
+- extendedWaitUntil: { visible: ".*Only a test.*", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 11-opened-again } }
+- tapOn: "Comment 2"
+- swipe: { start: "50%, 92%", end: "50%, 62%", duration: 700 }   # the list, not the 3D over it
+- extendedWaitUntil: { visible: ".*An answer.*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 12-read-again } }
+- swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }
+- swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }
+- tapOn: "Comment on All of It"
+- extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 13-all-of-it } }
+- tapOn: "Cancel"

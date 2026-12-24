@@ -1,0 +1,1 @@
+-keep class uk.co.drakey.stage.Native { *; }

@@ -1,0 +1,25 @@
+material {
+    name : solid,
+    shadingModel : lit,
+    blending : opaque,
+    parameters : [
+        { type : float4, name : tint },
+        { type : sampler2d, name : map },
+        { type : float3, name : glow },
+        { type : float2, name : finish }
+    ],
+    requires : [ uv0 ],
+    culling : back,
+    doubleSided : false,
+    variantFilter : [ skinning, stereo, ssr ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 c = texture(materialParams_map, getUV0()) * materialParams.tint;
+        material.baseColor = vec4(c.rgb * c.a, c.a);
+        material.roughness = materialParams.finish.x;
+        material.metallic = materialParams.finish.y;
+        material.emissive = vec4(materialParams.glow, 0.0);
+    }
+}

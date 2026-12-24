@@ -1,0 +1,18 @@
+material {
+    name : patch,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    culling : none,
+    requires : [ uv0 ],
+    parameters : [ { type : float, name : strength } ],
+    variantFilter : [ skinning, stereo, ssr, vsm, shadowReceiver, fog ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        // the soft dark under anything that stands on something
+        float far = length(getUV0() * 2.0 - 1.0);
+        material.baseColor = vec4(0.0, 0.0, 0.0, materialParams.strength * (1.0 - smoothstep(0.0, 1.0, far)));
+    }
+}

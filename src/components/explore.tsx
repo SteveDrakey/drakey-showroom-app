@@ -8,7 +8,7 @@ import { useChoice } from '@/lib/choice';
 import { EXAMPLE, hasCut, printMinutes, tooBig } from '@/lib/making';
 import { usePrefs } from '@/lib/prefs';
 import { earthLink, realView } from '@/lib/real';
-import { DrakeyMapView, Drakey3DView, type StageRef } from '@/modules/drakey-3d';
+import { canDraw, DrakeyMapView, type StageRef } from '@/modules/drakey-3d';
 
 import { Icon, Strip, Tile } from './options';
 import { Txt } from './ui';
@@ -23,7 +23,7 @@ export function useExplore(item: Item, view: RefObject<StageRef | null>) {
   const { size } = useChoice(item);
   const kit = (item.model.pieces ?? []).length > 0, apart = on.apart && kit;
   // things that hang up are printed lying down, or some way of their own
-  const stands = !item.model.mount && !!Drakey3DView, prints = on.prints && stands;   // only Apple's view can print one
+  const stands = !item.model.mount && canDraw(), prints = on.prints && stands;
   const flip = (k: keyof typeof OFF) => setOn({ ...on, ...(k !== 'measure' && { prints: false }), ...(k === 'prints' && { ...OFF, measure: on.measure }), [k]: !on[k] });
   return {
     show: { measure: on.measure ? unit : '', lines: on.lines, apart, prints, minutes: printMinutes(item, size), onStop: () => setOn(o => ({ ...o, prints: false })) },

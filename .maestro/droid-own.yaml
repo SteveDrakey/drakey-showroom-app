@@ -30,7 +30,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "There are 2 comments so far.*", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 07b-again } }
 - tapOn: "Just looking"
-- tapOn: { text: "2", optional: true }
+- runFlow: { file: tap.yaml, env: { AT: "50%, 60%", THEN: ".*Only a test.*" } }   # its number, where it was put
 - runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 07c-read } }
 - pressKey: Back
 - extendedWaitUntil: { visible: "I Own", timeout: 30000 }

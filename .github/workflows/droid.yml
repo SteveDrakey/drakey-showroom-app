@@ -3,7 +3,7 @@ name: Android - look
 # Push to the branch droid to run it. The app that's tapped through is signed with Android's own test key and stays here; with [bundle] in the commit
 # message the upload key is looked at too and, if the tap-through passes, the bundle for Google Play is built, signed and sent to the internal testers (play.yml).
 # [play check] only signs in to Google Play and looks, with no build and no tests.
-# The tests are in .maestro/droid-tests.json. To check a fix, [only droid-own-quick] in the message runs that one (or several, with spaces between). That never
+# The tests are in .maestro/droid-tests.json, and droid-tap.yml runs them. To check a fix, [only droid-own-quick] in the message runs that one (or several, with spaces between). That never
 # builds a bundle: for Google, all of them have to pass on the very commit it's made from.
 on: { push: { branches: [droid] } }
 permissions: { contents: read }
@@ -86,44 +86,10 @@ jobs:
           npm ci && npm run typecheck && npx expo prebuild --platform android --no-install
           cd android && chmod +x gradlew && ./gradlew --no-daemon --build-cache assembleRelease -PreactNativeArchitectures=x86_64
           mv app/build/outputs/apk/release/app-release.apk ../app.apk
-      - name: What it asks for
-        run: |
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/aapt2" dump badging app.apk | grep -E "^package|sdkVersion|targetSdkVersion|uses-permission|native-code" ; ls -la app.apk
+      - run: bash scripts/apk.sh app.apk
       - uses: actions/upload-artifact@v7
         with: { name: app, path: app.apk, retention-days: 3 }
   look:
     needs: [build, pick]
-    name: look (${{ matrix.name }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix: { include: "${{ fromJSON(needs.pick.outputs.tests) }}" }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with: { name: app }
-      - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21 }
-      - name: Get ready
-        run: |
-          for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done   # a big download that sometimes breaks off
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        env: { FLOW: "${{ matrix.flow }}" }
-        with:
-          api-level: ${{ matrix.api }}
-          arch: x86_64
-          target: google_apis
-          profile: ${{ matrix.profile }}
-          cores: 4
-          ram-size: 6144M
-          disk-size: 6000M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          disable-animations: false
-          script: adb shell settings put system font_scale ${{ matrix.words || '1.0' }} && ${{ matrix.screen || 'true' }} && adb install app.apk && bash .maestro/run.sh ${{ matrix.name }}
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: "${{ matrix.name }}", path: shots, retention-days: 5 }
+    uses: ./.github/workflows/droid-tap.yml
+    with: { tests: "${{ needs.pick.outputs.tests }}", app: app }

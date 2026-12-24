@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode, type Ref } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useCatalog, type Item } from '@/lib/catalog';
 import { useNativeModels } from '@/lib/choice';
@@ -15,7 +15,7 @@ import { Empty, Offline } from './ui';
 const DARK_WALLS = ['mantel', 'christmas'];
 
 /** The models standing in the place that's picked, with the things picked beside them. children sit over the picture. */
-export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picking, onPick, change, show, rides, onReady, ref, children }: {
+export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picking, onPick, change, show, rides, onReady, onFail, ref, children }: {
   items: Item[];
   /** whose place it is, when others stand beside it */
   on?: Item[];
@@ -23,6 +23,8 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   pins?: Pin[]; onPin?: (id: string) => void; picking?: boolean; onPick?: (spot: Spot) => void; change?: string;
   /** the closer looks (explore.tsx), and a slider up a tall one */
   show?: { measure: string; lines: boolean; apart: boolean; prints: boolean; minutes: number; onStop: () => void }; rides?: boolean; onReady?: () => void;
+  /** it won't draw. Android shows the website's instead */
+  onFail?: () => void;
   dark?: boolean; ratio?: number | null; mine?: boolean; ref?: Ref<StageRef>; children?: ReactNode }) {
   const { refresh } = useCatalog();
   const openDesign = useOpenDesign();
@@ -33,14 +35,14 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   const retry = () => { setState('loading'); setAgain(n => n + 1); };
   const stuck = state === 'offline' || state === 'missing' || state === 'failed';
   // the clock and battery sit on the wall behind the model, not on the app's own background
-  const clock = stuck ? undefined : dark || state === 'loading' || DARK_WALLS.includes(place) ? 'light' : 'dark';
+  const clock = stuck || Platform.OS === 'android' ? undefined : dark || state === 'loading' || DARK_WALLS.includes(place) ? 'light' : 'dark';
   useFocusEffect(useCallback(() => setClock(clock), [clock]));
   if (!Drakey3DView) return null;
   return (
     <View style={styles.fill}>
       <Drakey3DView key={again} ref={ref} style={StyleSheet.absoluteFill} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
         pins={show?.prints ? [] : pins} picking={picking} change={change} {...show} rides={rides} onPin={e => onPin?.(e.nativeEvent.id)} onPick={e => onPick?.(e.nativeEvent)}
-        onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'ready') onReady?.(); if (s === 'missing') { void refresh(); items.forEach(i => { if (i.design) void openDesign(i.slug).catch(() => {}); }); } }} />
+        onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'ready') onReady?.(); if (s === 'failed') onFail?.(); if (s === 'missing') { void refresh(); items.forEach(i => { if (i.design) void openDesign(i.slug).catch(() => {}); }); } }} />
       {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: clock === 'light' ? '#ffffff' : '#000000' } }} />}
       {state === 'loading' && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
       {stuck ? (

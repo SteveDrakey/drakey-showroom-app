@@ -1,7 +1,7 @@
 name: Android - look
 # Builds the Android app, runs it on a pretend phone, taps through it (.maestro/droid.yaml) and keeps the pictures.
 # Push to the branch droid to run it. Nothing is sent to Google. The app that's tapped through is signed with Android's own test key; with [bundle] in the
-# commit message the upload key is looked at and the bundle for Google Play is built and signed too (play.yml).
+# commit message the upload key is looked at too and, if the tap-through passes, the bundle for Google Play is built, signed and kept with the run (play.yml).
 on: { push: { branches: [droid] } }
 permissions: { contents: read }
 concurrency: { group: droid-look, cancel-in-progress: true }
@@ -23,7 +23,7 @@ jobs:
           echo "$B64" | base64 -d > "$key"
           keytool -list -v -keystore "$key" -storepass:env PASS | grep -E '^Alias name:|^Valid from:|SHA256:|^keytool error'
   bundle:
-    needs: key
+    needs: [key, look]   # only an app that's been opened and tapped through
     uses: ./.github/workflows/play.yml
     secrets:
       ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}

@@ -1,6 +1,6 @@
 name: Android - bundle for Google Play
 # A signed .aab, kept with the run. Nothing is sent to Google: it's put in the Play Console by hand (store/play/README.md).
-# Run it from Actions, or with [bundle] in the commit message on the branch droid, which only proves that it builds and is signed.
+# Run it from Actions, or with [bundle] in the commit message on the branch droid, which taps through the app first (droid.yml).
 on:
   workflow_dispatch:
   workflow_call:
@@ -19,7 +19,10 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci && npm run typecheck
-      - run: BUILD_NUMBER=$GITHUB_RUN_NUMBER npx expo prebuild --platform android --no-install   # Google wants a higher number each time
+      # Google wants a higher number each time, whichever workflow built it: the minutes since 1 December 2026
+      - run: |
+          echo "BUILD_NUMBER=$(( ($(date +%s) - 1796083200) / 60 ))" >> "$GITHUB_ENV"
+      - run: npx expo prebuild --platform android --no-install && grep -nE 'versionCode|versionName' android/app/build.gradle
       - name: Build and sign
         env:
           B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -36,7 +39,6 @@ jobs:
           got=$(keytool -printcert -jarfile out/drakey-showroom.aab | print)
           jarsigner -verify out/drakey-showroom.aab | tee verified.txt; grep -q '^jar verified' verified.txt
           echo "signed with $got"; [ -n "$got" ] && [ "$got" = "$want" ] && echo "which is the upload key"
-          ls -la out
+          echo "version code $BUILD_NUMBER"; ls -la out
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'workflow_dispatch'
         with: { name: play, path: out, retention-days: 30 }

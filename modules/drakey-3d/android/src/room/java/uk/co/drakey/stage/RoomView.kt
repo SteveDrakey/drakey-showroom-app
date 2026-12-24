@@ -45,7 +45,6 @@ import com.google.ar.core.Session
 import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.NotYetAvailableException
-import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException
 import java.nio.FloatBuffer
 import java.util.concurrent.Future
 import kotlin.math.PI
@@ -331,7 +330,7 @@ class RoomView(context: Context) : FrameLayout(context), TextureView.SurfaceText
       running = true
       shape = Triple(-1, 0, 0)
       wake()
-    } catch (e: UnavailableUserDeclinedInstallationException) { tell("declined") } catch (e: Exception) {
+    } catch (e: Exception) {
       android.util.Log.w("Drakey3D", "no view of the room", e)
       StageLook.note?.invoke("no view of the room: $e")
       tell("failed")

@@ -6,6 +6,9 @@ plugins {
 group = 'uk.co.drakey'
 version = '1.0.0'
 
+// Your own room, through the camera (src/room): only in a build that asks for it, DRAKEY_ROOM=1, until it's been tried on a real phone. Without it the app has no
+// camera permission, and none of Google's part.
+def room = System.getenv('DRAKEY_ROOM') == '1'
 def phones = (findProperty('reactNativeArchitectures') ?: 'armeabi-v7a,arm64-v8a,x86,x86_64').split(',')
 
 android {
@@ -20,15 +23,17 @@ android {
   externalNativeBuild { cmake { path 'CMakeLists.txt' } }
   packagingOptions { jniLibs { excludes += ['**/libc++_shared.so'] } }   // the app has React Native's
   sourceSets { main {
-    java.srcDirs += ['src/expo/java']   // what ties it to React Native. The rest builds without (test/droid)
-    kotlin.srcDirs += ['src/expo/java']
-    assets.srcDirs += ['../ios/Places']
-    manifest.srcFile 'src/expo/AndroidManifest.xml'
+    def rooms = room ? ['src/room/java', 'src/room-expo/java'] : ['src/no-room/java']
+    java.srcDirs += ['src/expo/java'] + rooms   // what ties it to React Native. The rest builds without (test/droid)
+    kotlin.srcDirs += ['src/expo/java'] + rooms
+    assets.srcDirs += ['../ios/Places'] + (room ? ['src/room/assets'] : [])
+    manifest.srcFile room ? 'src/room/AndroidManifest.xml' : 'src/expo/AndroidManifest.xml'
     res.srcDirs += ['src/expo/res']
   } }
 }
 
 dependencies {
   implementation('com.google.android.filament:filament-android:1.82.0') { exclude group: 'org.jetbrains.kotlin' }   // it's Java, and asks for a newer Kotlin than React Native has. The materials in assets/drakey3d are made by its matc: change both together
+  if (room) implementation 'com.google.ar:core:1.58.0'
   implementation 'androidx.core:core:1.16.0'
 }

@@ -25,7 +25,8 @@ appId: uk.co.drakey.showroom
 - tapOn: { text: "Close", optional: true }
 - tapOn: { text: "I own this one", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 21-owned } }
-- tapOn: { text: "Share a link", optional: true }
+- tapOn: { text: "Share", optional: true }
+- tapOn: { text: "Share a Link", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 22-share } }
 - pressKey: Back
 - tapOn: { text: "The Real One", optional: true }

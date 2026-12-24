@@ -65,6 +65,8 @@ let draws = !!Drakey3DView;
 export const canDraw = () => draws;
 export const cannotDraw = () => { draws = false; };
 export const roomSupported = (Drakey3DView && found?.roomSupported()) ?? false;
+/** Your own room, through the camera (Drakey3DView with `camera`). On Android it's a view of its own, and only in builds that have it (android/build.gradle). */
+export const Drakey3DRoom: ComponentType<Props> | null = ios ? Drakey3DView : roomSupported ? requireNativeView<Props>('Drakey3D', 'Drakey3DRoom') : null;
 /** A picture (base64) as a file, to share. */
 export const keepPicture = async (picture: string, name: string) => await found?.keep(picture, name) ?? null;
 /** Android: a picture's file, out to another app. */

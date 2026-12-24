@@ -19,7 +19,7 @@ android {
   sourceSets { main {
     java.srcDirs += ["$mod/src/main/java", "$mod/src/room/java"]
     kotlin.srcDirs += ["$mod/src/main/java", "$mod/src/room/java"]
-    assets.srcDirs += ["$mod/src/main/assets", '../../../ios/Places']
+    assets.srcDirs += ["$mod/src/main/assets", "$mod/src/room/assets", '../../../ios/Places']
   } }
 }
 

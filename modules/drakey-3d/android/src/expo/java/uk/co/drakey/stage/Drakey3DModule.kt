@@ -76,13 +76,14 @@ class Drakey3DModule : Module() {
 
     // has this phone the graphics for it, and did it stand up to it last time? (Guard.kt)
     Function("works") { appContext.reactContext?.let(Guard::works) ?: false }
-    Function("roomSupported") { false }
+    Function("roomSupported") { appContext.reactContext?.let(Rooms::supported) ?: false }
 
     // a picture made by a web page, as a file; and a picture, out to another app or in with their photos
     AsyncFunction("keep") { picture: String, name: String -> appContext.reactContext?.let { Pictures.keep(it, name) { out -> out.write(Base64.decode(picture, Base64.DEFAULT)) } } }
     AsyncFunction("send") { file: String -> appContext.currentActivity?.let { Pictures.send(it, file) } ?: Unit }
     AsyncFunction("save") { file: String -> appContext.reactContext?.let { Pictures.save(it, file) } ?: false }
 
+    Rooms.add(this)
     View(Drakey3DView::class) {
       Events("onState", "onPin", "onPick", "onStop")
       Prop("models") { view: Drakey3DView, models: List<ModelSpec> -> view.stage.models = models.map { it.stage } }

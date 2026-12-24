@@ -60,8 +60,9 @@ object Guard {
     if (before > 0 && on.isEmpty()) file(c, "showing").delete()
   }
 
-  /** Can this phone do it at all? */
+  /** Can this phone do it at all? For a test of the website's 3D, it can be told that it can't: adb shell setprop log.tag.DrakeySite VERBOSE */
   fun works(c: Context): Boolean {
+    if (android.util.Log.isLoggable("DrakeySite", android.util.Log.VERBOSE)) return false
     val gl = (c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).deviceConfigurationInfo.reqGlEsVersion
     return gl >= 0x30000 && level(c) < NONE
   }

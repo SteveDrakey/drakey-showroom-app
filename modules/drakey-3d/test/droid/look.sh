@@ -5,7 +5,7 @@ timeout 120 adb install -r look.apk || exit 1
 adb shell settings put global hide_error_dialogs 1   # "Pixel Launcher isn't responding", over the page, takes the touches meant for it
 if [ -f ar.apk ]; then   # the view of your room: Google's part of it, and somebody to walk the pretend camera round its pretend room
   timeout 180 adb install -r ar.apk; adb shell pm grant $id android.permission.CAMERA
-  E="$ANDROID_HOME/emulator"; ls "$E/resources" "$E/resources/macros" 2>/dev/null | tr '\n' ' '; for h in automation physics sensor; do echo "== $h"; adb emu help $h; done
+  E="$ANDROID_HOME/emulator"; adb shell dumpsys media.camera | grep -v "^ *$" | head -60; adb shell getprop | grep -i camera; grep -i camera ~/.android/avd/*/config.ini
   ( sleep 60; while true; do for m in "$E"/resources/macros/*; do echo "$(date +%T) $m"; adb emu automation play "$m"; sleep 25; done; sleep 1; done ) > shots/walk.txt 2>&1 & walk=$!
 fi
 adb logcat -c; adb logcat > shots/logcat.txt & watch=$!   # as it goes: if the pretend phone falls over, this says how far it got
@@ -27,4 +27,5 @@ if ls /tmp/core.* 2>/dev/null; then   # the pretend phone itself fell over: wher
   gdb -batch -ex "bt 12" -ex "info registers" -ex "p \$xmm4.v4_int32" -ex "p \$xmm7.v4_int32" -ex "x/40i \$rip-120" -ex "x/6i \$rip" "$(ls "$ANDROID_HOME"/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless)" "$c" 2>&1 | grep -v "^\[New\|warning" | tail -90 | tee shots/fell.txt
 fi
 sudo dmesg | tail -5; ls ~/.android/avd/*/ 2>/dev/null | grep -i crash; timeout 10 adb devices
+grep "WRONG" shots/log.txt && exit 1   # something didn't happen, even if it got to the end
 tail -1 shots/log.txt | grep -q '^done'

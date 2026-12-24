@@ -1,0 +1,32 @@
+# My Designs with no code: the example, and a comment on it, which stays on the phone ([design] on the branch look)
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- tapOn: "Collection"
+- tapOn: "My Designs"
+- extendedWaitUntil: { visible: ".*Try an example.*", timeout: 20000 }
+- takeScreenshot: ${LOOK}-1-no-code
+- tapOn: "Open Design"   # with nothing typed: the example
+- extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 180000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-2-example
+- tapOn: "Comment on a Spot"
+- extendedWaitUntil: { visible: "Tap the Part You Mean", timeout: 20000 }
+- tapOn: { point: "50%,40%" }
+- extendedWaitUntil: { visible: "Write About This Spot", timeout: 20000, optional: true }
+- takeScreenshot: ${LOOK}-3-picked
+- tapOn: "Write About This Spot"
+- extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
+- inputText: "Only a test"
+- takeScreenshot: ${LOOK}-4-writing
+- tapOn: "Post"
+- extendedWaitUntil: { visible: ".*Only a test.*", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-5-posted
+- tapOn: "Changes"
+- extendedWaitUntil: { visible: "When we change your design.*", timeout: 20000 }
+- takeScreenshot: ${LOOK}-6-changes
+- tapOn: "The Model"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-7-the-model

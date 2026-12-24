@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import * as WebBrowser from 'expo-web-browser';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
@@ -50,7 +50,7 @@ export function MineSheet({ item, wish, onClose }: { item: Item | null; wish?: P
     <Modal visible={!!item} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       {item && (
         <SafeAreaProvider>
-          <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.sheet}>
+          <SafeAreaView edges={Platform.OS === 'ios' ? ['left', 'right', 'bottom'] : ['left', 'right', 'bottom', 'top']} style={styles.sheet}>
             <View style={styles.bar}>
               <Txt type="title3" bold accessibilityRole="header" style={{ flex: 1 }}>{item.name}</Txt>
               <Pressable accessibilityRole="button" hitSlop={8} onPress={onClose} style={({ pressed }) => [styles.done, pressed && { opacity: 0.6 }]}><Txt type="headline" style={{ color: C.tint }}>Done</Txt></Pressable>

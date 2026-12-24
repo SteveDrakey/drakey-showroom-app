@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
 import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource, type ScrollViewInstance } from 'react-native';
 
@@ -13,10 +13,20 @@ import { C } from '@/lib/theme';
 import { SegmentsView } from '@/modules/drakey-3d';
 
 import { Picker } from './picker';
-import { Txt } from './ui';
+import { Txt, type Symbol } from './ui';
 
 export function Segments({ names, at, onPick }: { names: string[]; at: number; onPick: (i: number) => void }) {
-  return SegmentsView && <SegmentsView names={names} at={at} onPick={e => onPick(e.nativeEvent.at)} style={styles.segments} />;
+  if (SegmentsView) return <SegmentsView names={names} at={at} onPick={e => onPick(e.nativeEvent.at)} style={styles.segments} />;
+  // Android's kind of tabs. In a row that scrolls, for when the words are big
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.tabs}>
+      {names.map((n, i) => (
+        <Pressable key={n} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => { tick(); onPick(i); }} android_ripple={{ color: '#ffffff20' }} style={[styles.tab, i === at && styles.picked]}>
+          <Txt type="subheadline" bold={i === at} dim={i !== at}>{n}</Txt>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
 }
 
 /** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. */
@@ -46,7 +56,7 @@ export function Picture({ source, on, many }: { source: ImageRequireSource | str
   );
 }
 
-export function Icon({ name, on }: { name: SFSymbol; on: boolean }) {
+export function Icon({ name, on }: { name: Symbol; on: boolean }) {
   return <View style={[styles.ring, styles.square, styles.more, { borderColor: on ? C.tint : 'transparent' }]}><SymbolView name={name} size={30} tintColor={C.tint} /></View>;
 }
 
@@ -187,7 +197,7 @@ export function Things({ items }: { items: Item[] }) {
 }
 
 const styles = StyleSheet.create({
-  segments: { height: 36 }, bleed: { marginHorizontal: -16, flexGrow: 0 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
+  segments: { height: 36 }, tabs: { flexGrow: 1, paddingHorizontal: 16 }, tab: { flexGrow: 1, minHeight: 48, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderColor: C.line }, picked: { borderColor: C.tint }, bleed: { marginHorizontal: -16, flexGrow: 0 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
   tile: { alignItems: 'center', gap: 4 }, name: { textAlign: 'center' }, pressed: { opacity: 0.6 },
   ring: { borderWidth: 2.5, padding: 3, borderCurve: 'continuous' }, square: { width: 76, height: 76, borderRadius: 20 }, round: { width: 60, height: 60, borderRadius: 30, marginVertical: 4 },
   picture: { flex: 1, borderRadius: 15, backgroundColor: C.soft }, check: { position: 'absolute', right: 2, bottom: 2, borderRadius: 10, backgroundColor: C.bg },

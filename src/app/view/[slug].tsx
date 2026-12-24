@@ -1,39 +1,23 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Lost } from '@/components/lost';
-import { SiteView } from '@/components/site-view';
 import { Empty, Offline, Txt } from '@/components/ui';
-import { SITE, useCatalog, type Item } from '@/lib/catalog';
+import { useCatalog, type Item } from '@/lib/catalog';
 import { atScale, useChoice, useNativeModels } from '@/lib/choice';
-import { usePrefs } from '@/lib/prefs';
 import { sharePicture } from '@/lib/share';
 import { C } from '@/lib/theme';
 import { Drakey3DView, type StageRef, type ViewState } from '@/modules/drakey-3d';
 
-/** Your own room, full screen. with: others to stand beside it. at: the scale for all of them. mine: as they own them. Android shows the website's 3D view here. */
+/** Your own room, full screen. with: others to stand beside it. at: the scale for all of them. mine: as they own them. Android has no view of your room: a link to one opens the model. */
 export default function ViewScreen() {
   const { slug, with: others, at, mine } = useLocalSearchParams<{ slug: string; with?: string; at?: string; mine?: string }>();
   const { bySlug } = useCatalog();
   const items = [slug, ...(others ? others.split(',') : [])].flatMap(s => bySlug.get(s) ?? []);
   if (!items.length) return <Lost />;
-  return Platform.OS === 'ios' ? <Room items={items} ratio={Number(at) || null} mine={!!mine} /> : <Site item={items[0]} />;
-}
-
-function Site({ item }: { item: Item }) {
-  const { size, colour } = useChoice(item);
-  const { unit } = usePrefs();
-  const q = new URLSearchParams({ v: '3d', u: unit });
-  if (size?.ratio) q.set('s', String(size.ratio));
-  if (colour) q.set('c', colour);
-  return (
-    <View style={styles.fill}>
-      <Stack.Screen options={{ title: item.name }} />
-      <SiteView url={`${SITE}/model/${item.slug}?${q}`} />
-    </View>
-  );
+  return Platform.OS === 'ios' ? <Room items={items} ratio={Number(at) || null} mine={!!mine} /> : <Redirect href={{ pathname: '/model/[slug]', params: { slug: items[0].slug } }} />;
 }
 
 function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; mine: boolean }) {

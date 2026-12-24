@@ -11,12 +11,13 @@ import { answers, designAt, inShop, isCode, remember, TRY, useComments, useOpenD
 import { usePrefs } from '@/lib/prefs';
 import { shareCode, shareDesign, sharePicture } from '@/lib/share';
 import { C } from '@/lib/theme';
-import { roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
+import { Drakey3DView, roomSupported, type Spot, type StageRef } from '@/modules/drakey-3d';
 
 import { useExplore } from './explore';
 import { GlassButton } from './glass';
 import { VIEWS } from './model-screen';
 import { Choices, Segments } from './options';
+import { SiteDesign } from './site-design';
 import { Split } from './split';
 import { Stage } from './stage';
 import { Button, Empty, Offline, Txt } from './ui';
@@ -54,6 +55,9 @@ export default function DesignScreen() {
 
   const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
   useEffect(() => { if (sold) router.dismissTo({ pathname: '/model/[slug]', params: { slug: sold } }); }, [sold, router]);
+  // comments sit on Apple's 3D; Android shows the design's page on the website, which has its own
+  if (example && !Drakey3DView) return <SiteDesign item={example} design={EXAMPLE} example={starter} />;
+  if (state === 'ready' && item?.design && !Drakey3DView) return <SiteDesign key={key} item={item} design={item.design} />;
   if (example) return <Design item={example} design={EXAMPLE} fresh={0} example />;
   if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} />;
   return (
@@ -230,7 +234,7 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
 }
 
 /** What's on the example to start with. */
-const starter = ({ point, normal }: Spot): Comment[] => {
+const starter = ({ point, normal }: Pick<Spot, 'point' | 'normal'>): Comment[] => {
   const created = new Date().toISOString();
   return [
     { id: 'example', created, name: 'Example', text: 'This is a comment. It’s pinned to the very top, and yours go wherever you tap.', point, normal },

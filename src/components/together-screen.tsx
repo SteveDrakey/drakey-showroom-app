@@ -8,9 +8,10 @@ import { Split } from '@/components/split';
 import { Stage } from '@/components/stage';
 import { useCatalog, type Item } from '@/lib/catalog';
 import { anyFive, atScale, tallAt, useGroupScale } from '@/lib/choice';
+import { bar } from '@/lib/icons';
 import { MOST, SHELF, usePrefs } from '@/lib/prefs';
 import { sharePicture } from '@/lib/share';
-import { roomSupported, type StageRef } from '@/modules/drakey-3d';
+import { Drakey3DView, roomSupported, type StageRef } from '@/modules/drakey-3d';
 
 import { Picker } from './picker';
 import { Empty, Txt } from './ui';
@@ -44,13 +45,13 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
   const add = (item: Item) => { if (!these.some(i => i.slug === item.slug)) setThese([item, ...these]); toggle(item.slug); };
   return (
     <>
-      <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: true, fullScreenGestureEnabled: false }} />
+      <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: !!Drakey3DView, fullScreenGestureEnabled: false }} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon="info.circle" title="Open One" accessibilityLabel="Open one of these">
+        <Stack.Toolbar.Menu icon={bar('info.circle')} title="Open One" accessibilityLabel="Open one of these">
           {items.map(i => <Stack.Toolbar.MenuAction key={i.slug} onPress={() => router.push({ pathname: '/model/[slug]', params: { slug: i.slug } })}>{i.name}</Stack.Toolbar.MenuAction>)}
         </Stack.Toolbar.Menu>
-        {!mine && <Stack.Toolbar.Button icon="dice" accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />}
-        <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />
+        {!mine && <Stack.Toolbar.Button icon={bar('dice')} accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />}
+        {Drakey3DView && <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />}
       </Stack.Toolbar>
       <Split stage={
         <Stage ref={view} items={items} on={these} dark={dark} ratio={ratio} mine={mine}>

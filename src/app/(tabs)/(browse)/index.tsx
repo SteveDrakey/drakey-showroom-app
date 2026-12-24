@@ -1,12 +1,12 @@
-import InfoIcon from '@expo/material-symbols/info.xml';
 import { Stack, useRouter } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
 import { Shelf } from '@/components/shelf';
 import { Button } from '@/components/ui';
 import { newInShop, priceAt, useCatalog } from '@/lib/catalog';
 import { anyFive } from '@/lib/choice';
+import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
 import { tally } from '@/lib/search';
 import { C } from '@/lib/theme';
@@ -35,14 +35,14 @@ export default function Browse() {
   return (
     <>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button icon={Platform.OS === 'ios' ? 'info' : InfoIcon} accessibilityLabel="About the shop" onPress={() => router.push('/about')} />
+        <Stack.Toolbar.Button icon={bar('info')} accessibilityLabel="About the shop" onPress={() => router.push('/about')} />
       </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.bg }} contentContainerStyle={styles.page}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }} />}>
         {shelves.map((s, i) => (
           <Fragment key={s.of}>
             <Shelf title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} items={s.items} big={!i} onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />
-            {s.by === 'tall' && Platform.OS === 'ios' && <Button symbol={{ ios: 'dice', android: 'casino' }} label="Stand Five Side by Side" onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(x => x.slug).join() } })} style={{ marginHorizontal: 16 }} />}
+            {s.by === 'tall' && <Button symbol={{ ios: 'dice', android: 'casino' }} label="Stand Five Side by Side" onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(x => x.slug).join() } })} style={{ marginHorizontal: 16 }} />}
           </Fragment>
         ))}
         <Button label={`See All ${cards.length} Models`} onPress={() => router.push({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} style={{ marginHorizontal: 16 }} />

@@ -1,7 +1,6 @@
-import CloseIcon from '@expo/material-symbols/close.xml';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -9,8 +8,9 @@ import { Lost } from '@/components/lost';
 import { Offline } from '@/components/ui';
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice, useNativeModels } from '@/lib/choice';
+import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
-import { keepPicture } from '@/modules/drakey-3d';
+import { DrakeyMapView, keepPicture } from '@/modules/drakey-3d';
 
 const PAPER = '#1c1a17';
 // the website's own drawing code, packed into one page (scripts/drawings)
@@ -50,11 +50,13 @@ function Sheets({ item }: { item: Item }) {
     <View style={styles.fill}>
       <Stack.Screen options={{ title: 'Drawings' }} />
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon={Platform.OS === 'ios' ? 'xmark' : CloseIcon} accessibilityLabel="Close" onPress={() => router.back()} />
+        <Stack.Toolbar.Button icon={bar('xmark')} accessibilityLabel="Close" onPress={() => router.back()} />
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Stack.Toolbar.Button>
-        <Stack.Toolbar.Button icon="square.and.arrow.up" disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />
+        {DrakeyMapView ? <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Stack.Toolbar.Button>
+          : <Stack.Toolbar.Button icon={bar('ruler')} accessibilityLabel={unit === 'cm' ? 'Show inches' : 'Show cm'} onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')} />}
+        {/* a file to share is made by Apple's side of the app */}
+        {DrakeyMapView && <Stack.Toolbar.Button icon="square.and.arrow.up" disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />}
       </Stack.Toolbar>
       {state !== 'failed' && (
         <WebView<object> key={again} ref={web} source={{ html: page(), baseUrl: SITE }} style={styles.fill} containerStyle={styles.fill} onMessage={e => void heard(e.nativeEvent.data)}

@@ -14,13 +14,14 @@ import { Button, Empty, Txt } from '@/components/ui';
 import { money, priceOf, useCatalog, type Item } from '@/lib/catalog';
 import { inWords, useMine, useNativeModels } from '@/lib/choice';
 import { opened } from '@/lib/designs';
+import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
 import { shareWishes } from '@/lib/share';
 import { SCALES, useTowers } from '@/lib/towers';
 
 const ios = Platform.OS === 'ios';
 
-/** What they own, what they want and what we're making for them. On Android, only what they want. */
+/** What they own, what they want and what we're making for them. */
 export default function Collection() {
   const router = useRouter();
   const { bySlug } = useCatalog();
@@ -33,7 +34,7 @@ export default function Collection() {
   const { show } = useLocalSearchParams<{ show?: string }>();
   const [picked, setTab] = useState<number | null>(show === 'designs' ? 2 : null);
   useEffect(() => { if (show === 'designs') { setTab(2); router.setParams({ show: undefined }); } }, [show, router]);
-  const tab = picked ?? (!ios || (saved.length && !owned.length) ? 1 : made && !owned.length ? 2 : 0);
+  const tab = picked ?? (saved.length && !owned.length ? 1 : made && !owned.length ? 2 : 0);
   const has = (s: string) => bySlug.get(s) ?? [];
   const mine = owned.flatMap(o => has(o.slug)), want = saved.flatMap(has), items = tab === 2 ? [] : tab ? want : mine;
   // how much shelf they take: file millimetres, times the scale each is shown at
@@ -51,9 +52,9 @@ export default function Collection() {
   const together = () => router.push({ pathname: '/together', params: { these: (tab ? items : high.map(x => x.i)).map(i => i.slug).join(), ...(!tab && { mine: '1' }) } });
   return (
     <>
-      {ios && !tab && (
+      {!tab && (
         <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Menu title="The Scale I Collect" accessibilityLabel={scale ? `Your scale, 1:${scale}` : 'Choose your scale'}>
+          <Stack.Toolbar.Menu {...(!ios && { icon: bar('ruler') })} title="The Scale I Collect" accessibilityLabel={scale ? `Your scale, 1:${scale}` : 'Choose your scale'}>
             <Stack.Toolbar.Label>{scale ? `Scale: 1:${scale}` : 'Scale: Any'}</Stack.Toolbar.Label>
             <Stack.Toolbar.MenuAction isOn={!scale} onPress={() => setScale(null)}>Any Scale</Stack.Toolbar.MenuAction>
             {SCALES.map(n => <Stack.Toolbar.MenuAction key={n} isOn={scale === n} onPress={() => setScale(n)}>{`1:${n}`}</Stack.Toolbar.MenuAction>)}
@@ -64,7 +65,7 @@ export default function Collection() {
         items={items}
         note={tab ? asWished : asOwned}
         onEdit={setEditing}
-        ListHeaderComponent={ios ? (
+        ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <Segments names={['I Own', 'Wish List', 'My Designs']} at={tab} onPick={setTab} />
             {!tab && mine.length > 0 && (
@@ -82,11 +83,11 @@ export default function Collection() {
               </>
             )}
           </View>
-        ) : undefined}
+        }
         ListEmptyComponent={tab === 2 ? <DesignsList /> : tab
           ? <Empty symbol={{ ios: 'heart', android: 'favorite' }} title="Nothing on Your Wish List" text="Tap the heart on a model to keep it here. Then send the list to someone who’s stuck for a present." />
           : <Empty symbol={{ ios: 'cabinet', android: 'shelves' }} title="Start Your Shelf" text="Tick the models you have, then see them together in 3D, just as you own them." action="Add Models I Own" onAction={() => setAdding(true)} />}
-        ListFooterComponent={ios && !tab ? (
+        ListFooterComponent={!tab ? (
           <View style={{ gap: 28, marginTop: 12 }}>
             {mine.length > 0 && <Goals goals={goals()} />}
             {next.length > 1 && <View style={{ marginHorizontal: -16 }}><Shelf title="Would Fit Right In" note={scale ? `Sold at 1:${scale}, and picked by people with the same models as you, or near yours in height or city` : 'Picked by people with the same models as you, or near yours in height or city'} items={next} /></View>}

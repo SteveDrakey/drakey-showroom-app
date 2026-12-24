@@ -4,7 +4,10 @@ import { money, SITE, type Item } from './catalog';
 import { codeFor } from './designs';
 import type { Pick } from './prefs';
 
-export const shareDesign = (key: string) => void Share.share({ url: `${SITE}/concept/${key}` }).catch(() => {});
+/** Android shares words, not addresses, so there it's the words. */
+const link = (url: string, name?: string) => (Platform.OS === 'ios' ? { url } : { message: name ? `${name}\n${url}` : url, title: name });
+
+export const shareDesign = (key: string) => void Share.share(link(`${SITE}/concept/${key}`)).catch(() => {});
 
 /** Four numbers to read out or send, instead of the long link. */
 export async function shareCode(key: string) {
@@ -25,7 +28,7 @@ export async function sharePicture(view: { picture(): Promise<string | null> } |
 
 export function shareModel(item: Item, query = 'v=3d') {
   const url = `${SITE}/model/${item.slug}?${query}`;
-  void Share.share(Platform.OS === 'ios' ? { url } : { message: `${item.name}\n${url}`, title: item.name }).catch(() => {});
+  void Share.share(link(url, item.name)).catch(() => {});
 }
 
 /** Their wish list as a message, with each one's page on the website at the size and colour they want. */

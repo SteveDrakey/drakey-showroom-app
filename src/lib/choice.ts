@@ -7,7 +7,7 @@ import { tally } from './search';
 type Size = Item['sizes'][number];
 
 /** The size and colour picked for a model; else the scale they collect at (not for one being made for them); else what the website opens on. */
-function chosen(item: Item, p: Pick = {}, scale: number | null = null) {
+export function chosen(item: Item, p: Pick = {}, scale: number | null = null) {
   return {
     size: item.sizes.find(s => s.key === p.size) ?? (scale && !item.design ? item.sizes.find(s => s.ratio === scale) : null) ?? item.sizes.find(s => s.key === item.start) ?? item.sizes[0],
     colour: item.colours.find(c => c === p.colour) ?? item.colours.find(c => c === 'Full Colour') ?? item.colours[0],

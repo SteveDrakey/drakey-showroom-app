@@ -5,8 +5,10 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LINKS, Row, Section, Txt } from '@/components/ui';
 import { useCatalog, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
+import { earthLink, realView } from '@/lib/real';
 import { C } from '@/lib/theme';
 import { status, useTowers } from '@/lib/towers';
+import { DrakeyMapView } from '@/modules/drakey-3d';
 
 /** Everything to read about a model: its photos, the words, the reviews. */
 export default function Details() {
@@ -24,9 +26,12 @@ function About({ item }: { item: Item }) {
   return (
     <>
     <Stack.Screen options={{ title: 'About This Model' }} />
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
-    </Stack.Toolbar>
+    {/* Android has its own arrow back */}
+    {DrakeyMapView && (
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
+      </Stack.Toolbar>
+    )}
     <ScrollView contentInsetAdjustmentBehavior="automatic" onAccessibilityEscape={() => router.back()} style={{ backgroundColor: C.grouped }} contentContainerStyle={styles.page}>
       <View>
         <Txt type="title2" bold accessibilityRole="header">{item.name}</Txt>
@@ -47,7 +52,7 @@ function About({ item }: { item: Item }) {
           {now && <Fact label="Today" value={now[0]} />}
           {item.realHeight && item.category === 'Skyscrapers' && <Fact label="In our shop" value={rank(item)!} />}
           {size && times && <Fact label="This model" value={`${sizeLabel(size)}, ${times.toLocaleString('en')} times smaller`} />}
-          {item.geo && <Row label={now?.[1] ?? 'See Where It Stands'} last onPress={() => router.push({ pathname: '/real/[slug]', params: { slug } })} />}
+          {item.geo && <Row label={now?.[1] ?? 'See Where It Stands'} last symbol={DrakeyMapView ? undefined : LINKS.out} onPress={() => (DrakeyMapView ? router.push({ pathname: '/real/[slug]', params: { slug } }) : void Linking.openURL(earthLink(item, realView(item, null))).catch(() => {}))} />}
         </Section>
       )}
       <Txt selectable>{item.description}</Txt>

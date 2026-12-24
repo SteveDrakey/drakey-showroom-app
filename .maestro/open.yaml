@@ -1,0 +1,11 @@
+# Opens LINK and waits for SEE. iOS asks "Open in Drakey Showroom?" first, when it feels like it and up to a minute late, so this keeps looking for the box.
+# (Only for the drakeyshowroom:// links the tests use. The website's own links open the app without asking.)
+appId: uk.co.drakey.showroom
+---
+- openLink: ${LINK}
+- repeat:
+    times: 14
+    while: { notVisible: "${SEE}" }
+    commands:
+      - tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "${SEE}", timeout: 180000 }   # some of GitHub's Macs take a minute or more to read a page with 3D on it

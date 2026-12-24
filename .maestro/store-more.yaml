@@ -4,10 +4,7 @@ appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
-- openLink: "drakeyshowroom://model/the-shard"
-- extendedWaitUntil: { visible: "Open", timeout: 40000, optional: true }
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 120000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/the-shard", SEE: "Buy on Etsy" } }
 - waitForAnimationToEnd: { timeout: 30000 }
 - tapOn: { text: "Explore" }
 - tapOn: { text: "Watch It Print" }

@@ -3,15 +3,12 @@ appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
-- openLink: "drakeyshowroom://model/burj-khalifa"
-- extendedWaitUntil: { visible: "Open", timeout: 9000, optional: true }
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
 - tapOn: "Explore"
 - scrollUntilVisible: { element: "How It.s Cut", direction: RIGHT, timeout: 9000, optional: true }
 - takeScreenshot: ${LOOK}-c1-explore
 - tapOn: "How It.s Cut"
-- extendedWaitUntil: { visible: "Where We Cut", timeout: 9000, optional: true }
+- extendedWaitUntil: { visible: "Burj Khalifa", timeout: 60000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
 - takeScreenshot: ${LOOK}-c2-burj
 - tapOn: "1:600"
@@ -25,17 +22,13 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "a pause", timeout: 3000, optional: true }
 - takeScreenshot: ${LOOK}-c5-end
 - tapOn: "Close"
-- assertVisible: "Buy on Etsy"
-- openLink: "drakeyshowroom://cut/chrysler-building"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: "We haven.t drawn.*", timeout: 15000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 90000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/chrysler-building", SEE: "We haven.t drawn.*" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
 - takeScreenshot: ${LOOK}-c6-example
-- openLink: "drakeyshowroom://cut/brasilia-cathedral"
-- tapOn: { text: "Open", optional: true }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/brasilia-cathedral", SEE: "At .* it comes in 3 pieces, joined by 2 small dowels.*" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
 - takeScreenshot: ${LOOK}-c7-wide
-- openLink: "drakeyshowroom://cut/one-vanderbilt"
-- tapOn: { text: "Open", optional: true }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/one-vanderbilt", SEE: "One Vanderbilt.*" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
 - takeScreenshot: ${LOOK}-c8-five-sizes

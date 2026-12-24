@@ -758,6 +758,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   override func layoutSubviews() {
     super.layoutSubviews()
+    if let stage { Self.fill(stage.layer) }
     guard bounds.size != framedFor, !camera, !loaded.isEmpty, bounds.width > 0, bounds.height > 0 else { return }
     guard framed else { frame(); return }
     // showing all of it? still do, from the side they'd turned it to. Closer in, stay on what they're looking at
@@ -765,6 +766,13 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let all = (flight?.to.distance ?? distance) >= whole(from: heading).distance * 0.97
     fitFor = nil
     if all { jump(whole(from: heading)) } else { framedFor = bounds.size; limits(); layPins() }
+  }
+
+  /// A view that's growing shows the last picture until the next one's drawn. Left alone that sits in the middle with dark strips over and under it
+  /// (the panel sliding away, split.tsx), so it fills the view instead.
+  private static func fill(_ layer: CALayer) {
+    if layer is CAMetalLayer { layer.contentsGravity = .resizeAspectFill }
+    layer.sublayers?.forEach(fill)
   }
 
   private func frame() {

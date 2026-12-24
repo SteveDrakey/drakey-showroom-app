@@ -111,7 +111,8 @@ internal class PlaceKit(studio: Studio, file: File) {
 internal class Place(private val studio: Studio, val id: String, val kit: PlaceKit, private val scene: Scene) {
   /** Furniture that hides together when it's between you and the model. */
   class Unit(val parts: List<Int>, val boxes: List<Box3>) { var shown = true }
-  private val all = kit.parts.map { it to studio.draw(it.points, it.corners, it.box, it.stuff, it.solid) }
+  // nothing's behind the studio's paper for it to shade, and it'd stripe itself
+  private val all = kit.parts.map { it to studio.draw(it.points, it.corners, it.box, it.stuff, it.solid && (id != "studio" || it.name.isNotEmpty())) }
   private val named = all.filter { it.first.name.isNotEmpty() }.groupBy({ it.first.name }, { it.second })
   private val hidden = mutableSetOf<String>()
   val units = kit.units.mapIndexed { i, boxes -> Unit(all.filter { it.first.name.isEmpty() && it.first.unit == i }.map { it.second }, boxes) }

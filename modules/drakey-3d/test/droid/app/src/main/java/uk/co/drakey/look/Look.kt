@@ -83,7 +83,7 @@ class Look : Instrumentation() {
   private fun say(s: String) { log += "$s\n"; android.util.Log.i("Look", s); File(shots, "log.txt").writeText(log) }
   private fun <T> ui(f: () -> T): T { var r: Result<T>? = null; runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
   private fun shot(name: String) {
-    val b = uiAutomation.takeScreenshot() ?: return say("no picture for $name")
+    val b = (1..4).firstNotNullOfOrNull { uiAutomation.takeScreenshot() ?: null.also { SystemClock.sleep(1000) } } ?: return say("no picture for $name")
     File(shots, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     say("$name: ${ui { stage?.health }}")
   }
@@ -194,7 +194,7 @@ class Look : Instrumentation() {
 
   /** the view on its own, as the iPhone's test takes it */
   private fun close(name: String) {
-    val b = uiAutomation.takeScreenshot() ?: return say("no picture for $name")
+    val b = (1..4).firstNotNullOfOrNull { uiAutomation.takeScreenshot() ?: null.also { SystemClock.sleep(1000) } } ?: return say("no picture for $name")
     val (x, y) = spot(0f to 0f)
     val (w, h) = ui { stage!!.width to stage!!.height }
     File(shots, "$name.png").outputStream().use { Bitmap.createBitmap(b, x.toInt(), y.toInt(), minOf(w, b.width - x.toInt()), h).compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -268,6 +268,7 @@ class Look : Instrumentation() {
       val until = SystemClock.uptimeMillis() + 300 + dice.nextInt(900)
       while (SystemClock.uptimeMillis() < until) {
         val edge = ui { pages.going?.takeIf { it.parent != null }?.translationX ?: 1e9f }   // left of this it's certainly the page underneath
+        SystemClock.sleep(120)   // what's on the glass is a little behind what the page says
         val b = uiAutomation.takeScreenshot() ?: continue
         if (edge < b.width / 4) continue
         seen++

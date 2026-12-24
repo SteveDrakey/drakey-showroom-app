@@ -1,6 +1,6 @@
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import type { ComponentType, Ref } from 'react';
-import type { ViewProps } from 'react-native';
+import { Platform, type ViewProps } from 'react-native';
 
 export type NativeModel = {
   slug: string; url: string; scale: number; turn: number; crease: number; mount: string; keepsFront: boolean; lamps: number[][]; glows: boolean;
@@ -50,11 +50,15 @@ type Props = ViewProps & {
   onState: (e: { nativeEvent: { state: ViewState } }) => void;
 };
 
-const native = requireOptionalNativeModule<{ roomSupported(): boolean; keep(picture: string, name: string): Promise<string | null> }>('Drakey3D');
+const found = requireOptionalNativeModule<{ roomSupported(): boolean; keep(picture: string, name: string): Promise<string | null>; works?(): boolean }>('Drakey3D');
+const native = Platform.OS === 'ios' ? found : null;
 
 /** Apple's 3D and AR, on iPhone and iPad. Null on Android, which shows the website's 3D view. */
 export const Drakey3DView: ComponentType<Props> | null = native ? requireNativeView<Props>('Drakey3D') : null;
 export const roomSupported = native?.roomSupported() ?? false;
+/** Android's own 3D, which hasn't got all of the above yet: models, place, things, dark, rides, covered, onState and look(). The rest still shows the website's (stage.android.tsx).
+ *  Null on a phone that can't draw it, or that fell over the last time it tried. */
+export const Droid3DView: ComponentType<Props> | null = Platform.OS === 'android' && found?.works?.() ? requireNativeView<Props>('Drakey3D') : null;
 /** A picture (base64) as a file, to share. */
 export const keepPicture = async (picture: string, name: string) => await native?.keep(picture, name) ?? null;
 

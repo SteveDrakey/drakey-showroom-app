@@ -1,12 +1,14 @@
 name: Android - 3D
 # The Android 3D view on its own (modules/drakey-3d/android), without the rest of the app: built into a tiny app, run on a pretend phone, turned and pinched, and
 # the screen photographed. Push to the branch droid-3d to run it. No keys, nothing is uploaded anywhere.
+# With [app] in the commit message the whole app is built too, and the pages that use it are tapped through (.maestro/droid-3d.yaml). [only app]: just that.
 on: { push: { branches: [droid-3d] } }
 permissions: { contents: read }
 concurrency: { group: droid-3d, cancel-in-progress: true }
 env: { FILAMENT: 1.82.0 }   # the same as modules/drakey-3d/android/build.gradle
 jobs:
   build:
+    if: ${{ !contains(github.event.head_commit.message, '[only app]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
@@ -86,3 +88,70 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "${{ matrix.name }}", path: modules/drakey-3d/test/droid/shots, retention-days: 5 }
+  app:
+    if: ${{ contains(github.event.head_commit.message, 'app]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: built
+        with:
+          path: app.apk
+          key: droid-3d-app-${{ hashFiles('app.json', 'package-lock.json', 'metro.config.js', 'tsconfig.json', 'plugins/**', 'modules/drakey-3d/*', 'modules/drakey-3d/android/**', 'modules/drakey-3d/ios/**', 'src/**', 'assets/**') }}
+      - uses: actions/setup-node@v7
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v5
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-3d-${{ hashFiles('app.json', 'package-lock.json') }}
+          restore-keys: gradle-
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npm ci && npm run typecheck && npx expo prebuild --platform android --no-install
+          cd android && chmod +x gradlew && ./gradlew --no-daemon --build-cache assembleRelease -PreactNativeArchitectures=x86_64
+          mv app/build/outputs/apk/release/app-release.apk ../app.apk
+      - run: ls -la app.apk && unzip -v app.apk | grep -E "filament|drakey|filamat|\.room"
+      - uses: actions/upload-artifact@v7
+        with: { name: whole-app, path: app.apk, retention-days: 3 }
+  tap:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: whole-app }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - name: Get ready
+        run: |
+          for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers > /dev/null
+          Xvfb :7 -screen 0 1280x1024x24 +extension GLX & echo "DISPLAY=:7" >> "$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { FLOW: droid-3d }
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 6144M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot
+          disable-animations: false
+          script: bash .maestro/droid-3d.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: tapped, path: shots, retention-days: 5 }

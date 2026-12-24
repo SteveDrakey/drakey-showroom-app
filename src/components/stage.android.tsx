@@ -10,8 +10,10 @@ import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
 import { C } from '@/lib/theme';
 
+import { Droid3DView } from '@/modules/drakey-3d';
+
 import { SiteView } from './site-view';
-import type { Stage as Apple } from './stage';
+import { Stage as OwnStage } from './stage.tsx';   // the iPhone's: without the ending it'd be this file
 import { Empty, Offline } from './ui';
 
 type State = 'loading' | 'ready' | 'offline' | 'missing' | 'failed';
@@ -20,8 +22,17 @@ type State = 'loading' | 'ready' | 'offline' | 'missing' | 'failed';
 const MOST_OPEN = 2;
 const open: { away: (gone: boolean) => void }[] = [];
 
-/** The same as on iPhone (stage.tsx), but it's the website's 3D that's showing, in a web page the app steers (src/lib/page.ts). */
-export function Stage({ items, on = items, dark, ratio, mine, show, rides, onReady, ref, children }: ComponentProps<typeof Apple>) {
+type Props = ComponentProps<typeof OwnStage>;
+
+/** The iPhone's (stage.tsx), drawn by the phone itself, where the page wants no more than it can do so far: no measuring, edges, pieces or printing (show).
+ *  The website's 3D for the rest, and on a phone that can't draw its own. */
+export function Stage(props: Props) {
+  const [own, setOwn] = useState(!!Droid3DView);
+  return own && !props.show ? <OwnStage {...props} onFail={() => setOwn(false)} /> : <SiteStage {...props} />;
+}
+
+/** The same again, but it's the website's 3D that's showing, in a web page the app steers (src/lib/page.ts). */
+function SiteStage({ items, on = items, dark, ratio, mine, show, rides, onReady, ref, children }: Props) {
   const { refresh } = useCatalog();
   const { picks, owned, scale, unit } = usePrefs();
   const { place, things } = usePlace(on);

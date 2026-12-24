@@ -86,7 +86,9 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private val dp = resources.displayMetrics.density
   private var studio: Studio? = null
   private var closed = false
-  private val picture = TextureView(context)
+  private val picture = object : TextureView(context) {
+    override fun onDetachedFromWindow() { leaveOne(); super.onDetachedFromWindow() }
+  }
   private val rider = Rider(context)
   /** over it until there's something on it, or it'd be black */
   private val cover = android.view.View(context)
@@ -94,7 +96,6 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   private var still: ImageView? = null
   /** another page went over this one: a picture of how it was, for when you come back to it, until it's drawing again */
   private var left: ImageView? = null
-  private var leaving = 0
   /** where you were looking from, for a page that had to let go of its models */
   private var kept: Shot? = null
 
@@ -382,23 +383,17 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
   override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { letGo(); cover.visibility = VISIBLE; return true }
   override fun onSurfaceTextureUpdated(t: SurfaceTexture) { cover.visibility = GONE; arrived() }
 
-  /** Another page is over it now. Its own picture goes with the screen it was on, so it keeps a small one. */
+  /** Another page is over it, and its picture's about to go: it keeps a copy, to show from the first moment you're back. */
   private fun leaveOne() {
-    val v = view
-    val s = studio
-    if (closed || v == null || s == null || !framed || loaded.isEmpty() || width <= 0 || height <= 0) return
-    val mine = ++leaving
+    if (closed || !framed || loaded.isEmpty() || cover.visibility == VISIBLE || !picture.isAvailable || width <= 0 || height <= 0) return
     val k = min(1f, 720f / max(width, height))
-    s.snap(v, max((width * k).roundToInt(), 1), max((height * k).roundToInt(), 1)) { b ->
-      if (b == null || mine != leaving || closed || isAttachedToWindow && cover.visibility != VISIBLE) return@snap
-      left?.let(::removeView)
-      left = ImageView(context).apply { setImageBitmap(b); scaleType = ImageView.ScaleType.FIT_XY }.also { addView(it, 2) }
-      left?.let { fill(it, width, height) }
-    }
+    val copy = picture.getBitmap(max((width * k).roundToInt(), 1), max((height * k).roundToInt(), 1)) ?: return
+    val v = ImageView(context).apply { setImageBitmap(copy); scaleType = ImageView.ScaleType.FIT_XY }
+    left = v
+    studio?.main?.post { if (left === v && v.parent == null) { addView(v, 2); fill(v, width, height) } }   // not in the middle of being taken away; a view's own post waits until it's back
   }
   /** Android says there's a new picture while it's busy drawing, and a view can't be taken away in the middle of that: hidden now, gone a moment later. */
   private fun arrived() {
-    leaving++
     val v = left ?: return
     left = null
     v.visibility = GONE
@@ -440,7 +435,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     Choreographer.getInstance().removeFrameCallback(this)
     ticking = false
     watch()
-    if (!closed) { leaveOne(); studio?.under(this) }
+    if (!closed) studio?.under(this)
   }
   override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); watch(); if (v == VISIBLE) wake() }
   /** if the app dies while this is on the screen, that's worth knowing the next time */

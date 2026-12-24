@@ -70,7 +70,7 @@ class Look : Instrumentation() {
 
   private var job = "all"
 
-  /** -e do all|places|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
+  /** -e do all|places|changes|back|wait|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
@@ -169,6 +169,7 @@ class Look : Instrumentation() {
         "all" -> run(all)
         "places" -> places(all.values.toList())
         "wait" -> { open(all.getValue("30-measure"), "Empire State"); rest(); say("works: ${uk.co.drakey.stage.Guard.works(targetContext)}"); shot("waiting-${System.currentTimeMillis() / 1000 % 10000}"); SystemClock.sleep(600_000) }
+        "changes" -> changes(all)
         "back" -> back(all.getValue("30-measure"), all.getValue("01-office"))
         else -> hammer(all.getValue("30-measure"))
       }
@@ -212,6 +213,43 @@ class Look : Instrumentation() {
       close(s.getString("name"))
       ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
     }
+    say(memory())
+  }
+
+  /** One page left open while everything about it is changed: its size, its colour, the place, what's beside it, the lights, and what stands with it. */
+  private fun changes(all: Map<String, JSONObject>) {
+    val esb = all.getValue("30-measure")
+    val five = all.getValue("15-five-tallest")
+    open(esb, "All change"); rest()
+    val s = stage!!
+    val one = ui { s.models }
+    fun then(name: String, f: StageView.() -> Unit) {
+      ui { s.f(); s.refresh() }
+      if (name.endsWith("half-way")) SystemClock.sleep(180) else rest()
+      close(name)
+    }
+    close("a0-as-it-was")
+    then("a1-bigger") { models = one.map { it.copy(scale = it.scale * 1.6f) } }
+    then("a2-smaller") { models = one.map { it.copy(scale = it.scale * 0.5f) } }
+    then("a3-its-own-size") { models = one }
+    then("a4-gold-silk") { models = one.map { it.copy(colours = listOf(StageColour("#c9a227", "silk"))) } }
+    then("a5-black") { models = one.map { it.copy(colours = listOf(StageColour("#000000", "matte"))) } }
+    then("a6-iron-metal") { models = one.map { it.copy(colours = listOf(StageColour("#43403d", "metal"))) } }
+    then("a7-its-own-colour") { models = one }
+    then("b1-everything-beside-it") { things = listOf("can", "mug", "book", "phone", "bottle", "cat") }
+    then("b2-and-a-person") { things = things + "person" }
+    then("b3-nothing") { things = emptyList() }
+    then("c0-another-room-half-way") { place = "living" }
+    rest(); close("c1-living")
+    for (p in listOf("bookcase", "mantel", "christmas", "studio")) then("c2-$p") { place = p }
+    then("c3-back-in-the-office") { place = "office"; things = listOf("can") }
+    then("d1-lights-off") { dark = true }
+    then("d2-lights-on") { dark = false }
+    then("e1-with-four-more") { models = five.getJSONArray("models").let { a -> (0 until a.length()).map { model(a.getJSONObject(it)) } } }
+    then("e2-on-its-own-again") { models = one }
+    val at = ui { s.drawn }
+    SystemClock.sleep(3000)
+    say("pictures drawn in 3 s after all that: ${ui { s.drawn } - at}")
     say(memory())
   }
 

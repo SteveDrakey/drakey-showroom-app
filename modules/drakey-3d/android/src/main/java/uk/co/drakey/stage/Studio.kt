@@ -4,8 +4,6 @@ import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.os.Handler
 import android.os.Looper
 import com.google.android.filament.Box
@@ -18,14 +16,11 @@ import com.google.android.filament.IndirectLight
 import com.google.android.filament.Material
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.RenderableManager
-import com.google.android.filament.RenderTarget
 import com.google.android.filament.Renderer
 import com.google.android.filament.Texture
 import com.google.android.filament.TextureSampler
 import com.google.android.filament.ToneMapper
 import com.google.android.filament.VertexBuffer
-import com.google.android.filament.View
-import com.google.android.filament.Viewport
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
@@ -200,32 +195,6 @@ internal class Studio private constructor(val app: Context) : ComponentCallbacks
     engine.transformManager.apply { if (!hasComponent(e)) create(e) }
     return e
   }
-  /** A picture of what `v` shows, drawn off the screen. The right way up; null when it can't be had. */
-  fun snap(v: View, w: Int, h: Int, then: (Bitmap?) -> Unit) {
-    val into = Texture.Builder().width(w).height(h).levels(1).sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.RGBA8).usage(Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE).build(engine)
-    val target = RenderTarget.Builder().texture(RenderTarget.AttachmentPoint.COLOR, into).build(engine)
-    val was = v.viewport
-    v.viewport = Viewport(0, 0, w, h)
-    v.renderTarget = target
-    renderer.renderStandaloneView(v)
-    val b = direct(w * h * 4)
-    renderer.readPixels(target, 0, 0, w, h, Texture.PixelBufferDescriptor(b, Texture.Format.RGBA, Texture.Type.UBYTE, 1, 0, 0, w, main) {
-      val upsideDown = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-      then(runCatching {
-        b.rewind()
-        upsideDown.copyPixelsFromBuffer(b)
-        upsideDown.setHasAlpha(false)
-        Bitmap.createBitmap(upsideDown, 0, 0, w, h, Matrix().apply { setScale(1f, -1f) }, false)
-      }.getOrNull())
-    })
-    v.renderTarget = null
-    v.viewport = was
-    engine.destroyRenderTarget(target)
-    engine.destroyTexture(into)
-    engine.flush()
-    main.postDelayed({ engine.flushAndWait() }, 60)   // the answer only comes back when it's asked for again, and with nothing else being drawn nobody would
-  }
-
   fun put(entity: Int, at: FloatArray) = engine.transformManager.run { setTransform(getInstance(entity), at) }
   fun show(entity: Int, on: Boolean) = engine.renderableManager.run { setLayerMask(getInstance(entity), 0xff, if (on) 1 else 0) }
   fun drop(entity: Int) { engine.destroyEntity(entity); EntityManager.get().destroy(entity) }

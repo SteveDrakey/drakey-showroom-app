@@ -210,7 +210,7 @@ internal class PrintShow(
     bar.speed.setOnClickListener { change() }
     slider.onMove = { to, _ -> go(to) }
     bar.say("Getting ready…", null)
-    studio.work({
+    studio.work<Pair<Long, List<ByteBuffer?>>?>({
       val job = Native.printNew(LongArray(built.parts.size) { built.parts[it].shape.raw })
       if (job == 0L) null else job to built.parts.mapIndexed { n, p -> Native.printOrder(job, n, p.shape.corners) }
     }, {}) { r ->

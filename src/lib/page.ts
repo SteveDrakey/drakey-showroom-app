@@ -20,26 +20,33 @@ const STAGE_CSS = `
   .stage .viewbar { visibility: hidden !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 92px !important; pointer-events: none !important }
   html:not(.rides) .ride { display: none !important }`;
 
+// the test build only (droid.yml): when each touch happened and when the page heard of it, for the phone's log
+const TOUCHES = process.env.EXPO_PUBLIC_TOUCHES ? `
+  for (const t of ['focus', 'pointerdown', 'pointerup', 'pointercancel', 'contextmenu', 'click']) addEventListener(t, e => tell({ t: 'touch', what: t, at: Math.round(e.timeStamp), heard: Math.round(performance.now()),
+    x: Math.round(e.clientX), y: Math.round(e.clientY), on: String(e.target.className || e.target.tagName || 'page').slice(0, 30) }), { capture: true, passive: true });` : '';
+
 const START = `
   if (location.host !== '${HOST}' || window.Drakey) return;
   const tell = m => window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m));
   const css = text => { const add = () => { const s = document.createElement('style'); s.textContent = text; document.documentElement.appendChild(s); }; if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true }); };
   // the site draws the 3D again all the time, moving or not. On a phone that's battery: left alone for a few seconds it's drawn twice a second, and with
-  // another screen over it, not at all
+  // another screen over it, not at all. Nor while a finger's down and hasn't moved: a slow phone would be drawing when it should be noticing a tap
   const frame = requestAnimationFrame.bind(window), drop = cancelAnimationFrame.bind(window), held = new Map();
-  let resting = false, open = false, last = performance.now(), count = 0;
-  const wake = () => { last = performance.now(); if (resting) return; const now = [...held.values()]; held.clear(); now.forEach(f => frame(f)); };
+  let resting = false, open = false, still = false, last = performance.now(), count = 0;
+  const wake = () => { still = false; last = performance.now(); if (resting) return; const now = [...held.values()]; held.clear(); now.forEach(f => frame(f)); };
   window.requestAnimationFrame = f => {
-    if (!resting && (!open || performance.now() - last < 4000)) return frame(f);
+    if (!resting && !still && (!open || performance.now() - last < 4000)) return frame(f);
     const id = -(++count);
     held.set(id, f);
-    if (!resting) setTimeout(() => { if (!resting && held.delete(id)) frame(f); }, 500);
+    if (!resting) setTimeout(() => { if (!resting && !still && held.delete(id)) frame(f); }, 500);
     return id;
   };
   window.cancelAnimationFrame = id => (id < 0 ? void held.delete(id) : drop(id));
-  for (const t of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'input', 'scroll', 'resize']) addEventListener(t, wake, { capture: true, passive: true });
+  let down = 0;
+  addEventListener('pointerdown', () => { still = open; clearTimeout(down); down = setTimeout(wake, 700); }, { capture: true, passive: true });
+  for (const t of ['pointerup', 'pointercancel', 'pointermove', 'touchmove', 'wheel', 'input', 'scroll', 'resize']) addEventListener(t, wake, { capture: true, passive: true });
   addEventListener('model-ready', () => { open = true; wake(); });
-  const rest = yes => { resting = yes; wake(); };`;
+  const rest = yes => { resting = yes; wake(); };${TOUCHES}`;
 
 /** The 3D and nothing else. The app says what it wants with Drakey.want(...), and the page's own controls do it. */
 export const STAGE_SCRIPT = `(() => {${START}

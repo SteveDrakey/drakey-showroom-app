@@ -12,6 +12,7 @@ export function SiteView({ url, script, label, onSay, ref, children }: { url: st
   const start = useRef({ url, script }).current;   // as it opened: the page goes on from there by itself
   const heard = (e: WebViewMessageEvent) => {
     if (!ours(e.nativeEvent.url)) return;
+    if (process.env.EXPO_PUBLIC_TOUCHES && e.nativeEvent.data.includes('"touch"')) return console.log(e.nativeEvent.data);
     try { onSay(JSON.parse(e.nativeEvent.data)); } catch { /* not one of ours */ }
   };
   return (

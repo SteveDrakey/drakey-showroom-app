@@ -147,21 +147,23 @@ function Design({ item, design, fresh }: { item: Item; design: NonNullable<Item[
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
           </View>}
         </Stage>
-      }>
+      } fixed={picking} head={open => (picking
+        ? <Txt type="headline" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>{spot ? 'This part? Tap again if not.' : 'Tap the Part You Mean'}</Txt>
+        : (
+          <View>
+            <Txt type="title3" bold accessibilityRole="header">{item.name}</Txt>
+            {!!design.subtitle && <Txt type="subheadline" dim numberOfLines={open ? undefined : 1}>{design.subtitle}</Txt>}
+          </View>
+        ))}>
         {/* only what's needed while they tap, so there's more of the model to tap on */}
         {picking ? (
           <>
-            <Txt type="headline" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>{spot ? 'This part? Tap again if not.' : 'Tap the Part You Mean'}</Txt>
             {!spot && <Txt type="subheadline" dim style={{ textAlign: 'center' }}>You can still turn it. Two fingers move in closer.</Txt>}
             {spot && <Button prominent symbol={{ ios: 'square.and.pencil', android: 'edit' }} label="Write About This Spot" onPress={() => setWriting({ spot })} />}
             <Button symbol={{ ios: 'xmark', android: 'close' }} label="Cancel" onPress={stop} />
           </>
         ) : (
           <>
-          <View>
-            <Txt type="title3" bold accessibilityRole="header">{item.name}</Txt>
-            {!!design.subtitle && <Txt type="subheadline" dim>{design.subtitle}</Txt>}
-          </View>
           <Segments names={[`Comments${list.length - closed ? ` (${list.length - closed})` : ''}`, 'Changes', 'The Model']} at={tab} onPick={i => { setTab(i); stop(); }} />
 
           {tab === 0 && (

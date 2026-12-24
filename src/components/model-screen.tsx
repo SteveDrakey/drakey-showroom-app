@@ -127,15 +127,16 @@ function Model({ item }: { item: Item }) {
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={room} />}
           </View>}
         </Stage>
-      }>
-        <Pressable accessibilityRole="button" accessibilityHint="Photos, description and reviews"
-          accessibilityLabel={[item.name, item.place?.city ?? item.place?.country, item.rating?.count && `rated ${item.rating.avg.toFixed(1)} out of 5 on Etsy, ${item.rating.count} reviews`].filter(Boolean).join(', ')} onPress={go('/details/[slug]')} style={({ pressed }) => [styles.top, pressed && { opacity: 0.6 }]}>
+      } head={(open, show) => (
+        <Pressable accessibilityRole="button" accessibilityHint={open ? 'Photos, description and reviews' : 'Brings back the sizes, colours and price'}
+          accessibilityLabel={[item.name, item.place?.city ?? item.place?.country, item.rating?.count && `rated ${item.rating.avg.toFixed(1)} out of 5 on Etsy, ${item.rating.count} reviews`].filter(Boolean).join(', ')} onPress={open ? go('/details/[slug]') : show} style={({ pressed }) => [styles.top, pressed && { opacity: 0.6 }]}>
           <View style={{ flex: 1 }}>
             <Txt type="title3" bold numberOfLines={2}>{item.name}</Txt>
             {!!about && <Txt type="subheadline" dim>{about}</Txt>}
           </View>
-          <SymbolView name={{ ios: 'info.circle', android: 'info' }} size={24} tintColor={C.tint} />
+          <SymbolView name={open ? { ios: 'info.circle', android: 'info' } : { ios: 'chevron.up', android: 'keyboard_arrow_up' }} size={open ? 24 : 20} tintColor={C.tint} />
         </Pressable>
+      )}>
         <Choices item={item} onVersion={version} explore={tiles} />
         <View style={[styles.buy, big && styles.stacked]}>
           <View style={big ? undefined : { flex: 1 }}>

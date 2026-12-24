@@ -1,0 +1,224 @@
+package uk.co.drakey.look
+
+import android.accessibilityservice.AccessibilityService
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Debug
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.widget.FrameLayout
+import android.widget.TextView
+import org.json.JSONObject
+import org.json.JSONArray
+import uk.co.drakey.stage.StageColour
+import uk.co.drakey.stage.StageLook
+import uk.co.drakey.stage.StageModel
+import uk.co.drakey.stage.StageView
+import uk.co.drakey.stage.V3
+import java.io.File
+
+/** Pages that slide over each other as the app's do: one that's covered is taken off the screen, and put back when you go back. */
+class Pages : Activity() {
+  val pages = mutableListOf<FrameLayout>()
+  lateinit var root: FrameLayout
+  override fun onCreate(b: Bundle?) {
+    super.onCreate(b)
+    root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+    setContentView(root)
+  }
+  private fun page(s: StageView, title: String): FrameLayout {
+    val dp = resources.displayMetrics.density
+    return FrameLayout(this).apply {
+      setBackgroundColor(Color.WHITE)
+      addView(s, FrameLayout.LayoutParams((402 * dp).toInt(), (500 * dp).toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (60 * dp).toInt() })
+      addView(TextView(context).apply { text = title; textSize = 20f; setTextColor(Color.BLACK) }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (120 * dp).toInt() })
+    }
+  }
+  fun push(s: StageView, title: String) {
+    val new = page(s, title)
+    val old = pages.lastOrNull()
+    pages += new
+    root.addView(new)
+    if (old == null) return
+    new.translationX = root.width.toFloat()
+    new.animate().translationX(0f).setDuration(400).withEndAction { root.removeView(old) }.start()
+  }
+  fun pop() {
+    val top = pages.removeAt(pages.size - 1)
+    root.addView(pages.last(), 0)
+    top.animate().translationX(root.width.toFloat()).setDuration(400).withEndAction { root.removeView(top); (top.getChildAt(0) as StageView).close() }.start()
+  }
+}
+
+/** Taps and drags the 3D view as a finger would, and photographs the screen itself, not what the view says it drew. */
+class Look : Instrumentation() {
+  private lateinit var pages: Pages
+  private lateinit var shots: File
+  private var log = ""
+  private var state = ""
+  private var stage: StageView? = null
+
+  override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); start() }
+
+  private fun say(s: String) { log += "$s\n"; android.util.Log.i("Look", s); File(shots, "log.txt").writeText(log) }
+  private fun <T> ui(f: () -> T): T { var r: Result<T>? = null; runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
+  private fun shot(name: String) {
+    val b = uiAutomation.takeScreenshot() ?: return say("no picture for $name")
+    File(shots, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    say("$name: ${ui { stage?.health }}")
+  }
+  private fun rest(most: Long = 60_000) {
+    val end = SystemClock.uptimeMillis() + most
+    while (SystemClock.uptimeMillis() < end) {
+      if (ui { stage!!.rests }) { SystemClock.sleep(250); if (ui { stage!!.rests }) return }
+      SystemClock.sleep(100)
+    }
+    say("  never came to rest: state $state, ${ui { stage!!.health }}")
+  }
+
+  private var began = 0L
+  private fun touch(action: Int, vararg at: Pair<Float, Float>) {
+    val now = SystemClock.uptimeMillis()
+    if (action == MotionEvent.ACTION_DOWN) began = now
+    val who = Array(at.size) { i -> MotionEvent.PointerProperties().apply { id = i; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+    val where = Array(at.size) { i -> MotionEvent.PointerCoords().apply { x = at[i].first; y = at[i].second; pressure = 1f; size = 1f } }
+    val e = MotionEvent.obtain(began, now, action, at.size, who, where, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+    if (!uiAutomation.injectInputEvent(e, true)) say("  a touch didn't get through")
+    e.recycle()
+  }
+  /** a finger from one spot to another; the spots are parts of the view, across and down */
+  private fun drag(from: Pair<Float, Float>, to: Pair<Float, Float>, steps: Int = 20, hold: Boolean = true) {
+    val a = spot(from)
+    val b = spot(to)
+    touch(MotionEvent.ACTION_DOWN, a)
+    for (i in 1..steps) { SystemClock.sleep(12); touch(MotionEvent.ACTION_MOVE, a.first + (b.first - a.first) * i / steps to a.second + (b.second - a.second) * i / steps) }
+    if (hold) { SystemClock.sleep(300); touch(MotionEvent.ACTION_MOVE, b) }   // stopped before it's let go: no drift
+    touch(MotionEvent.ACTION_UP, b)
+  }
+  private fun pinch(from: Float, to: Float) {
+    fun two(k: Float) = arrayOf(spot(0.5f - k to 0.5f - k), spot(0.5f + k to 0.5f + k))
+    touch(MotionEvent.ACTION_DOWN, two(from)[0])
+    touch(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), *two(from))
+    for (i in 1..20) { SystemClock.sleep(12); touch(MotionEvent.ACTION_MOVE, *two(from + (to - from) * i / 20)) }
+    touch(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), *two(to))
+    touch(MotionEvent.ACTION_UP, two(to)[0])
+  }
+  private fun spot(p: Pair<Float, Float>) = ui { val at = IntArray(2); stage!!.getLocationOnScreen(at); at[0] + stage!!.width * p.first to at[1] + stage!!.height * p.second }
+
+  private fun colours(a: JSONArray) = (0 until a.length()).map { a.getJSONArray(it).let { c -> StageColour(c.getString(0), c.getString(1)) } }
+  private fun model(j: JSONObject) = StageModel(j.getString("slug"), j.getString("url"), j.getDouble("scale").toFloat(), j.optDouble("turn", 0.0).toFloat(), j.optDouble("crease", 32.0).toFloat(), j.optString("mount"), j.optBoolean("keepsFront"),
+    j.optJSONArray("lamps")?.let { l -> (0 until l.length()).map { l.getJSONArray(it).let { p -> V3(p.getDouble(0).toFloat(), p.getDouble(1).toFloat(), p.getDouble(2).toFloat()) } } } ?: emptyList(), j.optBoolean("glows"), colours(j.getJSONArray("colours")))
+
+  private fun make(s: JSONObject) = StageView(pages).apply {
+    onState = { state = it; say("  state: $it") }
+    models = s.getJSONArray("models").let { a -> (0 until a.length()).map { model(a.getJSONObject(it)) } }
+    place = s.getString("place")
+    things = s.optJSONArray("things")?.let { a -> (0 until a.length()).map(a::getString) } ?: emptyList()
+    dark = s.optBoolean("dark")
+    rides = s.optBoolean("rides")
+  }
+  private fun memory(): String {
+    val m = Debug.MemoryInfo()
+    Debug.getMemoryInfo(m)
+    return "memory ${m.totalPss / 1024} MB (graphics ${m.getMemoryStat("summary.graphics")?.toInt()?.div(1024)}, native ${m.getMemoryStat("summary.native-heap")?.toInt()?.div(1024)}, java ${m.getMemoryStat("summary.java-heap")?.toInt()?.div(1024)}); ${held()}"
+  }
+  private fun held() = ui { stage!!.held() }
+  private fun burst(name: String, n: Int = 12) {
+    // as fast as it goes, then saved
+    val all = (0 until n).map { SystemClock.uptimeMillis() to uiAutomation.takeScreenshot() }
+    all.forEachIndexed { i, (_, b) -> if (b != null) File(shots, "$name-%02d.jpg".format(i)).outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 85, it) } }
+    say("  $name: ${all.size} pictures in ${all.last().first - all.first().first} ms")
+  }
+
+  override fun onStart() {
+    super.onStart()
+    shots = File(targetContext.filesDir, "shots").apply { deleteRecursively(); mkdirs() }
+    val done = Bundle()
+    try {
+      StageLook.note = { say("  $it") }
+      pages = startActivitySync(Intent(targetContext, Pages::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as Pages
+      val list = JSONArray(targetContext.assets.open("look.json").use { String(it.readBytes()) })
+      val all = (0 until list.length()).map(list::getJSONObject).associateBy { it.getString("name") }
+      run(all)
+      say("done")
+      done.putString("result", "done")
+    } catch (e: Throwable) {
+      say("broke: ${android.util.Log.getStackTraceString(e)}")
+      runCatching { shot("broke") }
+      done.putString("result", "broke: $e")
+    }
+    finish(Activity.RESULT_OK, done)
+  }
+
+  private fun open(s: JSONObject, title: String) { ui { stage = make(s); pages.push(stage!!, title) } }
+
+  private fun run(all: Map<String, JSONObject>) {
+    val esb = all.getValue("30-measure")
+    val willis = all.getValue("01-office")
+    var t = SystemClock.uptimeMillis()
+    open(esb, "Empire State")
+    rest()
+    say("first picture and at rest after ${SystemClock.uptimeMillis() - t} ms")
+    shot("01-desk")
+    say(memory())
+    val at = ui { stage!!.drawn }
+    SystemClock.sleep(3000)
+    say("pictures drawn in 3 s with nobody touching it: ${ui { stage!!.drawn } - at}")
+
+    drag(0.3f to 0.4f, 0.8f to 0.4f); rest(); shot("02-turned")
+    drag(0.5f to 0.3f, 0.5f to 0.6f); rest(); shot("03-from-above")
+    pinch(0.12f, 0.3f); rest(); shot("04-pinched-in")
+    pinch(0.35f, 0.1f); rest(); shot("05-pinched-out")
+    ui { stage!!.look("whole") }; rest()
+    drag(0.3f to 0.4f, 0.6f to 0.4f, 6, hold = false); rest(); shot("06-flicked")
+    ui { stage!!.look("whole") }; rest()
+    repeat(2) { val p = spot(0.45f to 0.55f); touch(MotionEvent.ACTION_DOWN, p); touch(MotionEvent.ACTION_UP, p); SystemClock.sleep(80) }
+    rest(); shot("07-double-tapped")
+    ui { stage!!.look("whole") }; rest()
+    // the slider: 24 across from the right edge, from the middle to its top, then its foot
+    drag(1 - 24f / 402 to 0.4f, 1 - 24f / 402 to 0.05f); rest(); shot("08-ride-top")
+    drag(1 - 24f / 402 to 0.3f, 1 - 24f / 402 to 0.9f); rest(); shot("09-ride-foot")
+    ui { stage!!.look("whole") }; rest()
+
+    val first = stage!!
+    open(willis, "Willis over it")
+    burst("10-over")
+    rest(); shot("11-willis")
+    say("  under it: ${ui { first.health }}")
+    ui { stage = first; pages.pop() }
+    burst("12-back")
+    rest(); shot("13-back-to-empire-state")
+
+    uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+    SystemClock.sleep(2500); shot("14-home")
+    val still = ui { stage!!.drawn }
+    SystemClock.sleep(2000)
+    say("pictures drawn in 2 s in the background: ${ui { stage!!.drawn } - still}")
+    ui { pages.startActivity(Intent(pages, Pages::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    burst("15-returns", 8)
+    rest(); shot("16-back-from-home")
+    drag(0.3f to 0.4f, 0.7f to 0.4f); rest(); shot("17-still-turns")
+
+    say(memory())
+    t = SystemClock.uptimeMillis()
+    for (i in 1..18) {
+      open(if (i % 2 == 0) esb else willis, "page $i"); rest()
+      ui { stage = first; pages.pop() }; SystemClock.sleep(600); rest()
+      if (i % 6 == 0) say("after $i pages: ${memory()}")
+    }
+    say("18 pages in ${SystemClock.uptimeMillis() - t} ms")
+    shot("18-after-18-pages")
+
+    // what's on the phone: locked, every one
+    for (f in targetContext.filesDir.parentFile!!.walkTopDown().filter { it.isFile && it.length() > 100_000 && !it.path.contains("shots") }) {
+      val head = f.inputStream().use { i -> ByteArray(4).also { i.read(it) } }
+      say("  on the phone: ${f.name} ${f.length()} bytes, starts ${String(head, Charsets.ISO_8859_1).map { if (it in ' '..'~') it else '.' }.joinToString("")}")
+    }
+  }
+}

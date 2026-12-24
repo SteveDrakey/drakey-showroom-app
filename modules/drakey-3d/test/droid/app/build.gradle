@@ -1,0 +1,26 @@
+// The 3D view on its own, without the rest of the app: minutes to build, not a quarter of an hour. Its code is the module's, where it is.
+plugins { id 'com.android.application' }
+
+def mod = '../../../android'
+android {
+  namespace 'uk.co.drakey.look'
+  compileSdk 37
+  ndkVersion '27.1.12297006'
+  defaultConfig {
+    applicationId 'uk.co.drakey.look'
+    minSdk 24
+    targetSdk 36
+    versionCode 1
+    versionName System.getenv('APP_VERSION') ?: '2.0.0'   // what it tells the site it is
+    ndk { abiFilters(*(System.getenv('ABIS') ?: 'x86_64').split(',')) }
+    externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared' } }
+  }
+  externalNativeBuild { cmake { path "$mod/CMakeLists.txt" } }
+  sourceSets { main {
+    java.srcDirs += ["$mod/src/main/java"]
+    kotlin.srcDirs += ["$mod/src/main/java"]
+    assets.srcDirs += ["$mod/src/main/assets", '../../../ios/Places']
+  } }
+}
+
+dependencies { implementation 'com.google.android.filament:filament-android:1.82.0' }

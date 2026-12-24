@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'uk.co.drakey'
+version = '1.0.0'
+
+android {
+  namespace "uk.co.drakey.stage"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    consumerProguardFiles 'proguard-rules.pro'
+    externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared' } }
+  }
+  externalNativeBuild { cmake { path 'CMakeLists.txt' } }
+  sourceSets { main { assets.srcDirs += ['../ios/Places'] } }
+}
+
+dependencies {
+  implementation 'com.google.android.filament:filament-android:1.82.0'   // the materials in assets/drakey3d are made by its matc: change both together
+  implementation 'androidx.core:core:1.16.0'
+}

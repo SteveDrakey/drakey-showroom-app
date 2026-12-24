@@ -1,0 +1,20 @@
+package uk.co.drakey.stage
+
+import java.nio.ByteBuffer
+
+/** The reader shared with the iPhone (ios/DrakeyMesh.h), through src/main/cpp/jni.cpp. */
+internal object Native {
+  init { System.loadLibrary("drakey3d") }
+  external fun open(bytes: ByteArray, key: ByteArray): Long
+  external fun json(file: Long): ByteArray?
+  external fun close(file: Long)
+  external fun part(file: Long, at: IntArray, world: FloatArray, crease: Float): Long
+  external fun drop(shape: Long)
+  external fun counts(shape: Long, out: IntArray)
+  external fun box(shape: Long, out: FloatArray)
+  external fun vertices(shape: Long): ByteBuffer?
+  external fun corners(shape: Long): ByteBuffer?
+  external fun free(data: ByteBuffer)
+  external fun ray(shape: Long, ray: FloatArray, out: FloatArray): Int
+  external fun room(file: ByteArray, at: Int, count: Int, turn: Float, box: FloatArray): ByteBuffer?
+}

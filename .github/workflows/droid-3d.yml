@@ -1,0 +1,61 @@
+name: Android - 3D
+# The Android 3D view on its own (modules/drakey-3d/android), without the rest of the app: built into a tiny app, run on a pretend phone, turned and pinched, and
+# the screen photographed. Push to the branch droid-3d to run it. No keys, nothing is uploaded anywhere.
+on: { push: { branches: [droid-3d] } }
+permissions: { contents: read }
+concurrency: { group: droid-3d, cancel-in-progress: true }
+env: { FILAMENT: 1.82.0 }   # the same as modules/drakey-3d/android/build.gradle
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: modules/drakey-3d/test/droid } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v5
+        with: { path: ~/matc, key: "matc-${{ env.FILAMENT }}" }
+      - name: Materials
+        run: |
+          if [ ! -x ~/matc/matc ]; then mkdir -p ~/matc; curl -fsSL "https://github.com/google/filament/releases/download/v$FILAMENT/filament-v$FILAMENT-linux.tgz" | tar xz -C ~/matc --strip-components=2 filament/bin/matc; fi
+          for m in ../../android/materials/*.mat; do ~/matc/matc -p mobile -a opengl -o "made-$(basename "$m" .mat).filamat" "$m"; done
+          for f in made-*.filamat; do n=${f#made-}; cmp "$f" "../../android/src/main/assets/drakey3d/$n" || echo "::warning::$n isn't the one its .mat makes: take it from this run"; mv "$f" "../../android/src/main/assets/drakey3d/$n"; done
+          ls -la ../../android/src/main/assets/drakey3d
+      - uses: actions/upload-artifact@v7
+        with: { name: materials, path: modules/drakey-3d/android/src/main/assets/drakey3d, retention-days: 5 }
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            modules/drakey-3d/test/droid/.gradle
+            modules/drakey-3d/android/.cxx
+          key: look-gradle-${{ hashFiles('modules/drakey-3d/test/droid/**/*.gradle', 'modules/drakey-3d/android/**') }}
+          restore-keys: look-gradle-
+      - name: Build
+        run: |
+          date +%T; gradle --version | grep -E "Gradle|JVM"; ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/platforms" | tr '\n' ' '
+          ONLY= node ../look/look.mjs app/src/main/assets/look.json
+          gradle --no-daemon assembleDebug
+          date +%T; cp app/build/outputs/apk/debug/app-debug.apk look.apk; ls -la look.apk
+          unzip -v look.apk | grep -E "\.so|filamat|\.sky" ; mkdir -p so; unzip -qo look.apk 'lib/*' -d so; for f in so/lib/*/*.so; do echo "$f $(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')"; done
+      - name: Let the pretend phone use the real chip
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: false
+          working-directory: modules/drakey-3d/test/droid
+          script: bash look.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: look, path: modules/drakey-3d/test/droid/shots, retention-days: 5 }

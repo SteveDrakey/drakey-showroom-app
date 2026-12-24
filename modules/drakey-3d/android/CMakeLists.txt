@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.22)
+project(drakey3d CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# the iPhone's own reader and slicer, where they are
+set(SHARED_CODE ${CMAKE_CURRENT_SOURCE_DIR}/../ios)
+add_library(drakey3d SHARED src/main/cpp/jni.cpp ${SHARED_CODE}/DrakeyMesh.cpp ${SHARED_CODE}/DrakeyPrint.cpp)
+target_include_directories(drakey3d PRIVATE ${SHARED_CODE})
+target_compile_options(drakey3d PRIVATE -O2 -Wall -Wextra -fvisibility=hidden)
+target_link_options(drakey3d PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections)

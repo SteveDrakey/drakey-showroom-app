@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
 import { useChoice } from '@/lib/choice';
-import { EXAMPLE, hasCut, isBig, printMinutes } from '@/lib/making';
+import { EXAMPLE, hasCut, printMinutes, tooBig } from '@/lib/making';
 import { usePrefs } from '@/lib/prefs';
 import { realView } from '@/lib/real';
 import type { StageRef } from '@/modules/drakey-3d';
@@ -43,7 +43,7 @@ function Explore({ item, view, on, flip, kit, stands }: { item: Item; view: RefO
   const per = size?.ratio && (unit === 'cm' ? `1 cm is ${+(size.ratio / 100).toFixed(1)} m of the real one` : `1 in is ${Math.round(size.ratio / 12)} ft of the real one`);
   const notes = [
     on.measure && per && `At 1:${size.ratio}, ${per}.`,
-    on.prints && `Drawn from the model, in 0.2 mm layers: walls first, then the pattern inside. ${kit || (cuts && size && isBig(item, size)) ? 'We print it in pieces; this shows them together. ' : ''}Tap Line by Line to go in close.`,
+    on.prints && `Drawn from the model, in 0.2 mm layers: walls first, then the pattern inside. ${kit || (cuts && size && tooBig(item, size)) ? 'We print it in pieces; this shows them together. ' : ''}Tap Line by Line to go in close.`,
   ].filter(Boolean);
   return (
     <View>

@@ -6,8 +6,8 @@ might stand - a desk, a shelf, your own room - at its real size, then buying it 
 © Drakey3DPrints. All rights reserved: the code is here to be read and built, not reused. The models aren't in this repo, and they're for
 looking at in the app and on the site, not for printing or passing on.
 
-- `src/app` - the screens. Three tabs, `(browse)`, `(saved)` (Collection: what you own, your wish list, designs in progress) and
-  `(search)`, each opening models inside itself so the tab bar stays. Over the tabs: `details/[slug]` (words, reviews and the
+- `src/app` - the screens. Four tabs, `(browse)`, `(saved)` (Collection: what you own, your wish list, designs in progress), `(live)`
+  (the cameras on our printers) and `(search)`. Models open inside a tab so the tab bar stays. Over the tabs: `details/[slug]` (words, reviews and the
   real building), `photos/[slug]`, `view/[slug]` (your own room), `concept/[key]` (a private design), `about`.
 - `src/app/(tabs)/(saved)/saved.tsx` - Collection: the models they own, standing in 3D (`my-shelf.tsx`) in the size and colour they have
   (`mine.tsx`), sets to finish (`goals.tsx`), and a wish list to send. It's all kept on the phone and goes in its backup.

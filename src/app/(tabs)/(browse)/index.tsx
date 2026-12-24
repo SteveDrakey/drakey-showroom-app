@@ -5,7 +5,6 @@ import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
 import { Shelf } from '@/components/shelf';
 import { Button } from '@/components/ui';
-import { WorkshopCard } from '@/components/workshop';
 import { newInShop, priceAt, useCatalog } from '@/lib/catalog';
 import { anyFive } from '@/lib/choice';
 import { usePrefs } from '@/lib/prefs';
@@ -44,7 +43,6 @@ export default function Browse() {
           <Fragment key={s.of}>
             <Shelf title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} items={s.items} big={!i} onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />
             {s.by === 'tall' && Platform.OS === 'ios' && <Button symbol={{ ios: 'dice', android: 'casino' }} label="Stand Five Side by Side" onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(x => x.slug).join() } })} style={{ marginHorizontal: 16 }} />}
-            {s.by === 'tall' && <WorkshopCard />}
           </Fragment>
         ))}
         <Button label={`See All ${cards.length} Models`} onPress={() => router.push({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} style={{ marginHorizontal: 16 }} />

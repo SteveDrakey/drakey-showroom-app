@@ -1,5 +1,6 @@
 name: Android - bundle for Google Play
-# A signed .aab, kept with the run. Nothing is sent to Google: it's put in the Play Console by hand (store/play/README.md).
+# A signed .aab, kept with the run and sent to Google Play's Internal testing, which only the people on the tester list can get (scripts/play.mjs).
+# It can't reach the public: that's done by hand in the Play Console.
 # Run it from Actions, or with [bundle] in the commit message on the branch droid, which taps through the app first (droid.yml).
 on:
   workflow_dispatch:
@@ -42,3 +43,13 @@ jobs:
           echo "version code $BUILD_NUMBER"; ls -la out
       - uses: actions/upload-artifact@v7
         with: { name: play, path: out, retention-days: 30 }
+  google:
+    needs: bundle   # a job of its own: signing in to Google is for this one only, and nothing is installed in it
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: play }
+      - run: node scripts/play.mjs send drakey-showroom.aab

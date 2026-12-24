@@ -52,8 +52,9 @@ jobs:
       matrix:
         include:
           - { name: look, api: 34, gpu: host }
-          - { name: places-plain, api: 34, gpu: host, args: "-e do places -e tone linear -e exposure 0.5" }
+          - { name: places-plain, api: 34, gpu: host, args: "-e do places -e tone linear -e exposure 0.25" }
           - { name: places, api: 36, gpu: host, args: "-e do places" }
+          - { name: back, api: 34, gpu: host, args: "-e do back" }
           - { name: old-pinch, api: 34, gpu: swiftshader_indirect, args: "-e do pinch", core: 1 }
           - { name: old-turn, api: 34, gpu: swiftshader_indirect, args: "-e do turn" }
           - { name: old-pinch-no-shadows, api: 34, gpu: swiftshader_indirect, args: "-e do pinch -e without shadows" }

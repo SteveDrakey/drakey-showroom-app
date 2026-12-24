@@ -66,7 +66,7 @@ class Look : Instrumentation() {
 
   private var job = "all"
 
-  /** -e do all|places|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
+  /** -e do all|places|back|pinch|turn, -e tone linear, -e exposure 0.5, -e without shadows,smooth */
   override fun onCreate(arguments: Bundle?) {
     super.onCreate(arguments)
     arguments?.getString("do")?.let { job = it }
@@ -86,7 +86,12 @@ class Look : Instrumentation() {
   private fun rest(most: Long = 60_000) {
     val end = SystemClock.uptimeMillis() + most
     while (SystemClock.uptimeMillis() < end) {
-      if (ui { stage!!.rests }) { SystemClock.sleep(250); if (ui { stage!!.rests }) return }
+      if (ui { stage!!.rests }) {
+        SystemClock.sleep(150)
+        ui { stage!!.settle() }   // slow graphics are still drawing the pictures from before
+        SystemClock.sleep(350)
+        if (ui { stage!!.rests }) return
+      }
       SystemClock.sleep(100)
     }
     say("  never came to rest: state $state, ${ui { stage!!.health }}")
@@ -159,6 +164,7 @@ class Look : Instrumentation() {
       when (job) {
         "all" -> run(all)
         "places" -> places(all.values.toList())
+        "back" -> back(all.getValue("30-measure"), all.getValue("01-office"))
         else -> hammer(all.getValue("30-measure"))
       }
       say("done")
@@ -202,6 +208,41 @@ class Look : Instrumentation() {
       ui { pages.pages.dropLast(1).forEach { (it.getChildAt(0) as StageView).close() }; val top = pages.pages.last(); pages.pages.clear(); pages.pages += top }
     }
     say(memory())
+  }
+
+  /** Over a page and back again, 40 times, at any old moment: half way there, still loading, or as it's drawing. No falling over, and no dark on the way back. */
+  private fun back(under: JSONObject, over: JSONObject) {
+    val dice = java.util.Random(7)
+    open(under, "Empire State"); rest()
+    val first = stage!!
+    var dark = 0
+    var seen = 0
+    for (i in 1..40) {
+      open(over, "over $i")
+      if (i % 4 == 0) rest() else SystemClock.sleep(dice.nextInt(1800).toLong())
+      if (i % 5 == 0) ui { first.context.applicationContext.let { (it as android.app.Application).onTrimMemory(80) } }   // the phone's short of memory: the page under lets go of its models
+      ui { stage = first; pages.pop() }
+      val until = SystemClock.uptimeMillis() + 300 + dice.nextInt(900)
+      while (SystemClock.uptimeMillis() < until) {
+        val b = uiAutomation.takeScreenshot() ?: continue
+        seen++
+        if (cover(b) > 0.25f) { dark++; if (dark < 9) File(shots, "dark-%02d-%d.jpg".format(i, seen)).outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 85, it) } }
+      }
+      if (i % 3 == 0) drag(0.3f to 0.4f, 0.6f to 0.4f, 5, hold = false)
+      if (i % 10 == 0) { rest(); say("back $i times: $dark of $seen pictures dark; ${ui { first.health }}; ${memory()}") }
+    }
+    rest(); shot("back-40-times")
+  }
+  /** how much of the 3D view is the dark it has before there's a picture */
+  private fun cover(b: Bitmap): Float {
+    val (x, y) = spot(0f to 0f)
+    val (w, h) = ui { stage!!.width to stage!!.height }
+    val soft = b.copy(Bitmap.Config.ARGB_8888, false)
+    var n = 0
+    for (i in 0 until 20) for (k in 0 until 20) soft.getPixel((x + w * (i + 0.5f) / 20).toInt().coerceIn(0, b.width - 1), (y + h * (k + 0.5f) / 20).toInt().coerceIn(0, b.height - 1)).let {
+      if (Math.abs(Color.red(it) - 0x1a) < 3 && Math.abs(Color.green(it) - 0x1b) < 3 && Math.abs(Color.blue(it) - 0x1e) < 3) n++
+    }
+    return n / 400f
   }
 
   /** the same few moves over and over, to find out which one a phone can't take */

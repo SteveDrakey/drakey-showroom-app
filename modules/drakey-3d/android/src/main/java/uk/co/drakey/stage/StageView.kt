@@ -203,7 +203,7 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     val engine = studio.engine
     scene = engine.createScene()
     eyeAt = EntityManager.get().create()
-    eye = engine.createCamera(eyeAt).apply { setExposure(StageLook.exposure) }   // the lights are in plain numbers already
+    eye = engine.createCamera(eyeAt).apply { setExposure(1f, 1.2f, 100f * StageLook.exposure) }   // the lights are in plain numbers already
     sun = EntityManager.get().create()
     val c = colour("#fff4e2")
     LightManager.Builder(LightManager.Type.DIRECTIONAL).color(c[0], c[1], c[2]).castShadows("shadows" !in StageLook.without).build(engine, sun)
@@ -1068,6 +1068,8 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
 
   /** nothing's moving, and it's all here */
   val rests get() = loaded.isNotEmpty() && flight == null && !ticking && swap != null && drawn > 0
-  val health get() = "window $isAttachedToWindow, ${wide}x$high, surface ${swap != null}, models ${loaded.size}, room ${room?.id}, drawn $drawn, at %.3f %.3f %.3f".format(angle, tilt, distance)
+  /** waits for the graphics chip to finish what it's been given */
+  fun settle() { studio?.engine?.flushAndWait() }
+  val health get() = "window $isAttachedToWindow, ${wide}x$high, surface ${swap != null}, models ${loaded.size}, room ${room?.id}, drawn $drawn, at %.3f %.3f %.3f, looking at %.3f %.3f %.3f".format(angle, tilt, distance, target.x, target.y, target.z)
   fun held() = studio?.held ?: "nothing"
 }

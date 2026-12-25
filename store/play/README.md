@@ -76,19 +76,22 @@ Category: all other app types. No to violence, fear, sex, bad language, drugs, g
 
 ## Data safety
 
+Filled in as a draft on 25 December 2026, with the privacy policy's address. Google won't take it until Target audience is done.
+
 - Does the app collect or share any of the data types? **Yes** (comments and crash reports).
 - Is it all encrypted on its way? **Yes.**
-- Can people ask for it to be deleted? **Yes.** They can delete their own comment in the app, or message us on Etsy for anything else. Crash reports go after 90 days.
+- Can people ask for it to be deleted? **Yes.** The link Google wants: https://print-showcase.drakey.co.uk/privacy#delete. They can delete their own comment in the app, or message us on Etsy for anything else. Crash reports go after 90 days.
 - Accounts: the app doesn't have them.
 
 | Data | Collected | Shared | Kept | Needed or optional | Why |
 |---|---|---|---|---|---|
 | Personal info > Name | Yes | No | Yes | Optional | App functionality |
 | App activity > Other user-generated content | Yes | No | Yes | Optional | App functionality |
-| App info and performance > Crash logs | Yes | No | Yes | Optional | App functionality |
-| App info and performance > Diagnostics | Yes | No | Yes | Optional | App functionality |
+| App info and performance > Crash logs | Yes | No | Yes | Optional | Analytics |
+| App info and performance > Diagnostics | Yes | No | Yes | Optional | Analytics |
 
 Crash logs and diagnostics: whether a version opened, and what went wrong if it didn't (`Reports.kt`). There's a switch for them in About, and nothing in them says whose phone it is.
+Google counts finding and fixing crashes as Analytics; Apple counts it as App Functionality.
 
 Everything else is No:
 

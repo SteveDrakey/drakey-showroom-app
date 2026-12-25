@@ -193,7 +193,8 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
               {shown.map(({ c, n, thread, done, no }) => {
                 const on = reading === c.id, ours = design.replies[c.id];
                 return (
-                  <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="Shows it on the model" onPress={() => go(c.id)} style={({ pressed }) => [styles.card, on && { borderColor: C.tint }, pressed && { opacity: 0.7 }]}>
+                  // open, it isn't one big button any more: VoiceOver has to get to the ones inside it
+                  <Pressable key={c.id} accessible={!on} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="Shows it on the model" onPress={() => go(c.id)} style={({ pressed }) => [styles.card, on && { borderColor: C.tint }, pressed && { opacity: 0.7 }]}>
                     <Txt type="footnote" dim>{[`${n}`, c.name, day(c.created), c.edited && 'edited', done ? 'Done ✓' : no ? 'Not changing' : null].filter(Boolean).join(' · ')}</Txt>
                     <Txt numberOfLines={on ? undefined : 3}>{c.text}</Txt>
                     {ours && <Said who="Drakey 3D Prints" text={ours.text} />}
@@ -310,7 +311,7 @@ function Form({ closing, writing, name, start, example, onClose, onPost }: { clo
     onPost(text, by).then(onClose).catch((e: Error) => { setError(e.message); setBusy(false); });
   };
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: C.grouped }}>
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: C.grouped }}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, padding: 16, gap: 14 }}>
         <View style={styles.bar}>
           <Word label="Cancel" onPress={close} />

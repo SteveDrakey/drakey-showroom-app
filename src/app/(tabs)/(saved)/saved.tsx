@@ -14,6 +14,7 @@ import { Button, Empty, Txt } from '@/components/ui';
 import { money, priceOf, useCatalog, type Item } from '@/lib/catalog';
 import { inWords, useMine, useNativeModels } from '@/lib/choice';
 import { opened } from '@/lib/designs';
+import { useEdges } from '@/lib/edges';
 import { usePrefs } from '@/lib/prefs';
 import { shareWishes } from '@/lib/share';
 import { SCALES, useTowers } from '@/lib/towers';
@@ -25,7 +26,7 @@ export default function Collection() {
   const router = useRouter();
   const { bySlug } = useCatalog();
   const { saved, owned, own, isOwned, scale, setScale, wants, len } = usePrefs();
-  const { goesWith, goals } = useTowers(), asMine = useMine();
+  const { goesWith, goals } = useTowers(), asMine = useMine(), { left, right } = useEdges();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
   const [made, setMade] = useState(false);   // is there a design in progress?
@@ -89,7 +90,7 @@ export default function Collection() {
         ListFooterComponent={ios && !tab ? (
           <View style={{ gap: 28, marginTop: 12 }}>
             {mine.length > 0 && <Goals goals={goals()} />}
-            {next.length > 1 && <View style={{ marginHorizontal: -16 }}><Shelf title="Would Fit Right In" note={scale ? `Sold at 1:${scale}, and picked by people with the same models as you, or near yours in height or city` : 'Picked by people with the same models as you, or near yours in height or city'} items={next} /></View>}
+            {next.length > 1 && <View style={{ marginLeft: -16 - left, marginRight: -16 - right }}><Shelf title="Would Fit Right In" note={scale ? `Sold at 1:${scale}, and picked by people with the same models as you, or near yours in height or city` : 'Picked by people with the same models as you, or near yours in height or city'} items={next} /></View>}
           </View>
         ) : undefined}
       />

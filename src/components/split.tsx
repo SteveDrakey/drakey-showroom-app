@@ -1,9 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 
+import { useEdges } from '@/lib/edges';
 import { C } from '@/lib/theme';
 
 const PEEK = 74;   // its heading and the top of its pictures
@@ -16,9 +17,9 @@ const SNAP = { damping: 32, stiffness: 320, mass: 1, overshootClamping: true };
  *  head: what stays. more: further down, peeking up from the bottom so the 3D keeps its room. fixed: it's needed, so it doesn't slide. */
 export function Split({ stage, head, children, more, fixed }: { stage: ReactNode; head: (open: boolean, show: () => void) => ReactNode; children: ReactNode; more?: ReactNode; fixed?: boolean }) {
   const [rest, setRest] = useState(0);
-  const { width, height } = useWindowDimensions();
-  const inset = useSafeAreaInsets(), top = useHeaderHeight();
-  const side = width > 700 || width > height, still = side || !!fixed;
+  const { width, height, room, right, side } = useEdges(), inset = useSafeAreaInsets(), top = useHeaderHeight(), still = side || !!fixed;
+  // an open iPhone Duo folds down the middle, so that's where the two meet
+  const beside = Math.min(380, room * 0.46) + right, panel = Math.abs(beside - width / 2) < width * 0.02 ? width / 2 : beside;
   const [want, setWant] = useState(true), open = want || still;
   const [tall, setTall] = useState(0), [kept, setKept] = useState(0), under = Math.max(tall - kept - inset.bottom, 0);
   const down = useSharedValue(0);   // 0 showing, 1 away
@@ -47,8 +48,8 @@ export function Split({ stage, head, children, more, fixed }: { stage: ReactNode
   return (
     <View style={{ flex: 1, flexDirection: side ? 'row' : 'column', backgroundColor: C.bg, overflow: 'hidden' }}>
       <View style={{ flex: 1 }}>{stage}</View>
-      <Animated.View onLayout={e => setTall(e.nativeEvent.layout.height)} style={[styles.panel, side ? { width: Math.min(380, width * 0.46) } : [styles.sheet, { maxHeight: height * 0.62 }, slide]]}>
-        <SafeAreaView edges={side ? ['bottom', 'right'] : ['bottom']} style={[{ flexShrink: 1 }, side && { flex: 1, paddingTop: Math.max(top, inset.top) }]}>
+      <Animated.View onLayout={e => setTall(e.nativeEvent.layout.height)} style={[styles.panel, side ? { width: panel } : [styles.sheet, { maxHeight: height * 0.62 }, slide]]}>
+        <SafeAreaView edges={side ? ['bottom', 'right'] : ['bottom', 'left', 'right']} style={[{ flexShrink: 1 }, side && { flex: 1, paddingTop: Math.max(top, inset.top) }]}>
           <View {...(still ? {} : drag.panHandlers)} onLayout={e => setKept(e.nativeEvent.layout.height)} style={styles.head}>
             {still ? <View style={{ height: 18 }} /> : (
               <Pressable accessibilityRole="button" accessibilityLabel="Options" accessibilityState={{ expanded: open }} accessibilityHint={open ? 'Puts them away, for a bigger view of the model' : 'Brings them back'} onPress={() => move(!open)} style={styles.grab}>

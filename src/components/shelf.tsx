@@ -2,25 +2,27 @@ import { SymbolView } from 'expo-symbols';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Item } from '@/lib/catalog';
+import { useEdges } from '@/lib/edges';
 import { C } from '@/lib/theme';
 
 import { Card } from './card';
 import { LINKS, Txt } from './ui';
 
-/** A heading that opens the whole list, over a row to swipe through - the way the App Store does it. */
+/** A heading that opens the whole list, over a row to swipe through - the way the App Store does it. small: it's in a panel, not right across the page. */
 export function Shelf({ title, note, items, big, small, onAll }: { title: string; note?: string; items: Item[]; big?: boolean; small?: boolean; onAll?: () => void }) {
-  const wide = big ? 280 : small ? 136 : 164;
+  const wide = big ? 280 : small ? 136 : 164, { left, right } = useEdges();
+  const clear = small ? undefined : { paddingLeft: 16 + left, paddingRight: 16 + right };
   return (
     <View style={{ gap: 4 }}>
       <Pressable disabled={!onAll} accessibilityRole="header" accessibilityHint={onAll && 'Opens the whole list'} accessibilityLabel={onAll ? `${title}, see all ${items.length}` : title} onPress={onAll}
-        style={({ pressed }) => [styles.head, small && { minHeight: 32 }, pressed && { opacity: 0.6 }]}>
+        style={({ pressed }) => [styles.head, clear, small && { minHeight: 32 }, pressed && { opacity: 0.6 }]}>
         <View style={styles.title}>
           <Txt type={small ? 'headline' : 'title2'} bold>{title}</Txt>
           {onAll && <SymbolView name={LINKS.next} size={16} tintColor={C.dim} />}
         </View>
         {note && <Txt type="subheadline" dim>{note}</Txt>}
       </Pressable>
-      <FlatList horizontal data={items.slice(0, 12)} keyExtractor={i => i.slug} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}
+      <FlatList horizontal data={items.slice(0, 12)} keyExtractor={i => i.slug} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, clear]}
         snapToInterval={wide + 14} decelerationRate="fast" initialNumToRender={3} windowSize={3}
         renderItem={({ item }) => <View style={{ width: wide }}><Card item={item} /></View>} />
     </View>

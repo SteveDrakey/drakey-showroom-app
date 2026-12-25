@@ -2,13 +2,15 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 
+import { useEdges } from '@/lib/edges';
+
 import { Txt } from './ui';
 
 const told = new Set<string>();   // once each, until the app's opened again
 
 /** Did you know: beside the model for a moment, then gone. Nothing under it stops working. */
 export function Tip({ id, words, when }: { id: string; words?: string; when: boolean }) {
-  const top = useHeaderHeight(), [on, setOn] = useState(false), fade = useRef(new Animated.Value(0)).current;
+  const top = useHeaderHeight(), { side, column } = useEdges(), [on, setOn] = useState(false), fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!words || !when || told.has(id)) return;
     const to = (toValue: number, then?: () => void) => Animated.timing(fade, { toValue, duration: 450, useNativeDriver: true }).start(then);
@@ -18,7 +20,7 @@ export function Tip({ id, words, when }: { id: string; words?: string; when: boo
   }, [id, words, when, fade]);
   if (!on) return null;
   return (
-    <Animated.View pointerEvents="none" accessibilityElementsHidden style={[styles.tip, { top: top + 10, opacity: fade }]}>
+    <Animated.View pointerEvents="none" accessibilityElementsHidden style={[styles.tip, { top: top + 10, opacity: fade }, side && column > 0 && { left: 76 }]}>
       <Txt type="caption1" bold maxFontSizeMultiplier={1.4} style={styles.words}>Did you know?</Txt>
       <Txt type="caption1" maxFontSizeMultiplier={1.4} style={styles.words}>{words}</Txt>
     </Animated.View>

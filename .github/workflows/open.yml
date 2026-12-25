@@ -1,0 +1,65 @@
+name: Phone apps - open
+# Does the app open and stay open, the first time, on a new iPad or iPhone? And with no internet, or when iOS hands it a new window scene?
+# Every device here is made new, with nothing on it. Push to the branch open to run it. No keys, nothing is uploaded.
+on: { push: { branches: [open] } }
+permissions: { contents: read }
+concurrency: { group: "open-${{ github.sha }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app && xcodebuild -version
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - uses: actions/cache/restore@v5
+        id: built
+        with:
+          path: DrakeyShowroom.app
+          key: open-27.2-${{ hashFiles('app.json', 'package-lock.json', 'plugins/**', 'src/**', 'assets/**', 'modules/drakey-3d/**') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform ios
+          cat ios/DrakeyShowroom/SceneDelegate.swift
+          xcodebuild build -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=C9WUS469R7 > build.log || { grep -E "(error|fatal error):" build.log | sort -u | awk 'NR<40'; tail -15 build.log; exit 1; }
+          mv dd/Build/Products/Release-iphonesimulator/DrakeyShowroom.app .
+      - uses: actions/cache/save@v5
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { path: DrakeyShowroom.app, key: "${{ steps.built.outputs.cache-primary-key }}" }
+      - run: tar cf app.tar DrakeyShowroom.app   # an artifact on its own loses which files can be run
+      - uses: actions/upload-artifact@v7
+        with: { name: app, path: app.tar, retention-days: 3 }
+  open:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { part: [trouble, ipad, iphone] } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - uses: actions/download-artifact@v7
+        with: { name: app }
+      - run: tar xf app.tar
+      - uses: actions/setup-java@v6
+        if: matrix.part == 'trouble'
+        with: { distribution: microsoft, java-version: 21 }
+      - run: rm -rf DrakeyShowroom.app
+        if: matrix.part == 'trouble'
+      - name: The last version, to compare
+        if: matrix.part == 'trouble'
+        uses: actions/cache/restore@v5
+        with: { path: DrakeyShowroom.app, key: open-27.2-b5052b2b3d35678c8ccde72fcfc6d57c4320bc006a5b00692ec6250ef17535a0 }
+      - name: Put each in its place
+        if: matrix.part == 'trouble'
+        run: |
+          if [ -d DrakeyShowroom.app ]; then mkdir -p old && mv DrakeyShowroom.app old/; else echo "no last version here"; fi
+          tar xf app.tar
+          for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done
+      - name: Open it
+        run: python3 -u .maestro/open.py ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "open-${{ matrix.part }}", path: shots, retention-days: 7 }

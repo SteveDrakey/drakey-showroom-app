@@ -24,7 +24,7 @@ export default function Drawings() {
 }
 
 function Sheets({ item }: { item: Item }) {
-  const router = useRouter(), { bottom } = useSafeAreaInsets();
+  const router = useRouter(), { bottom, left, right } = useSafeAreaInsets();
   const { unit, setUnit } = usePrefs();
   const { size } = useChoice(item);
   const [{ url, scale, turn, crease }] = useNativeModels([item]);
@@ -57,7 +57,7 @@ function Sheets({ item }: { item: Item }) {
         <Stack.Toolbar.Button icon="square.and.arrow.up" disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />
       </Stack.Toolbar>
       {state !== 'failed' && (
-        <WebView<object> key={again} ref={web} source={{ html: page(), baseUrl: SITE }} style={styles.fill} containerStyle={styles.fill} onMessage={e => void heard(e.nativeEvent.data)}
+        <WebView<object> key={again} ref={web} source={{ html: page(), baseUrl: SITE }} style={styles.fill} containerStyle={[styles.fill, { marginLeft: left, marginRight: right }]} onMessage={e => void heard(e.nativeEvent.data)}
           accessibilityLabel={`Drawings of ${item.name}`} allowsLinkPreview={false} dataDetectorTypes="none" bounces={false} setSupportMultipleWindows={false}
           onShouldStartLoadWithRequest={r => r.url === 'about:blank' || r.url === SITE || r.url === `${SITE}/`} onContentProcessDidTerminate={retry} onError={() => setState('failed')} />
       )}

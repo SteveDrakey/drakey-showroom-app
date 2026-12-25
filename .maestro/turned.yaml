@@ -1,0 +1,34 @@
+# An ordinary iPhone on its side ([turned] on the branch look): the notch is on one side, and everything keeps clear of it.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-1-browse
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://list?by=all&of=All%20Models", SEE: "Group and sort" } }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: ${LOOK}-2-list
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-3-model
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-shard", SEE: "Open one of these" } }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-4-together
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://concept/example", SEE: "Comment on a Spot" } }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-5-design
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://photos/burj-khalifa", SEE: "Close" } }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: ${LOOK}-6-photos
+- tapOn: "Close"
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/willis-tower-colour", SEE: "Close" } }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-7-drawings
+- tapOn: "Close"
+# and upright again, with the panel back underneath
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: ${LOOK}-8-upright
+- assertVisible: "Buy on Etsy"

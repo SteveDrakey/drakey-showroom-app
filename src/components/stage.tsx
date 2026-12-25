@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalog, type Item } from '@/lib/catalog';
 import { useNativeModels } from '@/lib/choice';
@@ -32,6 +33,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   const { place, things } = usePlace(on);
   const [state, setState] = useState<ViewState>('loading');
   const [again, setAgain] = useState(0);
+  const { top } = useSafeAreaInsets();   // the words sit in the middle of what shows under the iPhone's bar at the top, so the button isn't behind the panel. Android's bar isn't over the picture
   const retry = () => { setState('loading'); setAgain(n => n + 1); };
   const stuck = state === 'offline' || state === 'missing' || state === 'failed';
   // the clock and battery sit on the wall behind the model, not on the app's own background
@@ -46,9 +48,9 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
       {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: clock === 'light' ? '#ffffff' : '#000000' } }} />}
       {state === 'loading' && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
       {stuck ? (
-        <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} contentContainerStyle={styles.words} contentInsetAdjustmentBehavior="automatic">
-          {state === 'offline' ? <Offline onRetry={retry} />
-            : <Empty symbol={{ ios: 'exclamationmark.triangle', android: 'warning' }} title="Model Didn’t Load" text="Something went wrong with this one. Try again in a moment." action="Try again" onAction={retry} />}
+        <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} contentContainerStyle={[styles.words, { paddingBottom: Platform.OS === 'ios' ? top + 54 : 12 }]} contentInsetAdjustmentBehavior="automatic">
+          {state === 'offline' ? <Offline small onRetry={retry} />
+            : <Empty small symbol={{ ios: 'exclamationmark.triangle', android: 'warning' }} title="Model Didn’t Load" text="Something went wrong with this one. Try again in a moment." action="Try again" onAction={retry} />}
         </ScrollView>
       ) : children}
     </View>
@@ -57,6 +59,6 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: '#1a1b1e', overflow: 'hidden' },
-  words: { flexGrow: 1, paddingBottom: 24 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  words: { flexGrow: 1 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   spinner: { padding: 14, borderRadius: 32, backgroundColor: 'rgba(0,0,0,.45)' },
 });

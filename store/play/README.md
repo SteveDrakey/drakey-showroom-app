@@ -20,7 +20,7 @@ sign in as `play-upload`. In the Play Console that account can see this app and 
 
 ## First time
 
-Done on 24 December 2026, up to number 1: Google wants the first bundle put in by hand.
+Done on 24 December 2026, up to number 1: Google wants the first bundle put in by hand. The next one, with the 3D drawn by the app, went by itself on the 25th.
 
 1. Test and release > Internal testing > new release. Take Google's offer to hold the app signing key (Play App Signing), then upload the `.aab`.
 2. Try it on a real phone from the internal testing link.
@@ -32,11 +32,9 @@ Google's rule about 12 testers for 14 days is for personal accounts. This is an 
 
 ## Pictures
 
-`images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - look" runs), 1080 x 2400, with the test phone's network icons taken off the top bar. `5-lights-off` is from
-the `droid` one. None of them shows the printers' cameras, and none should: what's on the bed is somebody's order.
-
-The 3D in the app is the website's own for now. When Android gets its own 3D, take these again: `1-side-by-side`, `2-model`, `3-my-shelf`, `5-lights-off`, and `featureGraphic.png` if the
-new 3D looks different enough. `4-collection`, `6-how-its-cut`, `7-drawings` and `8-all-models` have no live 3D in them and can stay. The words don't say how the 3D is drawn, so they can stay too.
+`images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - 3D" and "Android - look" runs), 1080 x 2400, on 25 December 2026. The app draws the 3D in them itself.
+Some runs keep the test phone's real clock and icons in the top bar: take the pictures from one that says 10:00. None of them shows the printers' cameras, and none should: what's on the bed is
+somebody's order.
 
 ## Store settings
 
@@ -46,7 +44,7 @@ new 3D looks different enough. `4-collection`, `6-how-its-cut`, `7-drawings` and
 | Category | Shopping |
 | Free or paid | Free |
 | Website | https://print-showcase.drakey.co.uk |
-| Privacy policy | https://print-showcase.drakey.co.uk/privacy (its app section only mentions iPhone and iPad so far) |
+| Privacy policy | https://print-showcase.drakey.co.uk/privacy |
 | Email | Google needs one and shows it to everybody. Pick one that's meant for that |
 
 ## App access
@@ -78,15 +76,22 @@ Category: all other app types. No to violence, fear, sex, bad language, drugs, g
 
 ## Data safety
 
-- Does the app collect or share any of the data types? **Yes** (comments).
+Filled in as a draft on 25 December 2026, with the privacy policy's address. Google won't take it until Target audience is done.
+
+- Does the app collect or share any of the data types? **Yes** (comments and crash reports).
 - Is it all encrypted on its way? **Yes.**
-- Can people ask for it to be deleted? **Yes.** They can delete their own comment in the app, or message us on Etsy for anything else.
+- Can people ask for it to be deleted? **Yes.** The link Google wants: https://print-showcase.drakey.co.uk/privacy#delete. They can delete their own comment in the app, or message us on Etsy for anything else. Crash reports go after 90 days.
 - Accounts: the app doesn't have them.
 
 | Data | Collected | Shared | Kept | Needed or optional | Why |
 |---|---|---|---|---|---|
 | Personal info > Name | Yes | No | Yes | Optional | App functionality |
 | App activity > Other user-generated content | Yes | No | Yes | Optional | App functionality |
+| App info and performance > Crash logs | Yes | No | Yes | Optional | Analytics |
+| App info and performance > Diagnostics | Yes | No | Yes | Optional | Analytics |
+
+Crash logs and diagnostics: whether a version opened, and what went wrong if it didn't (`Reports.kt`). There's a switch for them in About, and nothing in them says whose phone it is.
+Google counts finding and fixing crashes as Analytics; Apple counts it as App Functionality.
 
 Everything else is No:
 
@@ -101,4 +106,4 @@ News app: no. Government app: no. Financial features: none. Health: none. Photo 
 
 ## Countries
 
-Everywhere Google offers except the 27 EU countries, the same as on the App Store. Google Play isn't in mainland China.
+Everywhere Google offers except the 27 EU countries, the same as on the App Store. China is on its list too: that one is off as well. Set on 25 December 2026.

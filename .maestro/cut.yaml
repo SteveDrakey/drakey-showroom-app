@@ -5,9 +5,9 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
 - tapOn: "Explore"
-- scrollUntilVisible: { element: "How It.s Cut", direction: RIGHT, timeout: 9000, optional: true }
+- scrollUntilVisible: { element: "How It.s Made", direction: RIGHT, timeout: 9000, optional: true }
 - takeScreenshot: ${LOOK}-c1-explore
-- tapOn: "How It.s Cut"
+- tapOn: "How It.s Made"
 - extendedWaitUntil: { visible: "Burj Khalifa", timeout: 60000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 4000, optional: true }
 - takeScreenshot: ${LOOK}-c2-burj

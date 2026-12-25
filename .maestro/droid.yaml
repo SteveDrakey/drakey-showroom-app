@@ -4,6 +4,11 @@ appId: uk.co.drakey.showroom
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 01-browse } }
+- tapOn: { text: "Trending, see all .*", optional: true }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 01b-trending } }
+- back
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 01c-browse-again } }
+- scrollUntilVisible: { element: "Tallest First, see all .*", timeout: 20000, centerElement: true, optional: true }
 - tapOn: { text: "Tallest First, see all .*", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 02-tallest } }
 - tapOn: { text: "Burj Khalifa.*", index: 0 }

@@ -7,12 +7,15 @@
     "modules": [
       "Drakey3DModule",
       "DrakeySegmentsModule",
-      "DrakeyMapModule"
-    ]
+      "DrakeyMapModule",
+      "DrakeyReportsModule"
+    ],
+    "appDelegateSubscribers": ["DrakeyReportsStart"]
   },
   "android": {
     "modules": [
-      "uk.co.drakey.stage.Drakey3DModule"
+      "uk.co.drakey.stage.Drakey3DModule",
+      "uk.co.drakey.stage.DrakeyReportsModule"
     ]
   }
 }

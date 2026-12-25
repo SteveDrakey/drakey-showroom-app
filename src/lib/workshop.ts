@@ -29,7 +29,7 @@ function going(frames: Frame[], now: number) {
 }
 
 async function camera(id: string): Promise<Camera | null> {
-  const res = await fetch(`${CAMERAS}/api/images?printer=${id}`);
+  const res = await fetch(`${CAMERAS}/api/images?printer=${id}`, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error('The cameras aren’t answering');
   const frames = newest(((await res.json()) as { images?: Frame[] }).images ?? []), last = frames.at(-1), now = Date.now();
   if (!last || now - last.timestamp > FORTNIGHT) return null;

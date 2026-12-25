@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +8,7 @@ import { search } from '@/lib/search';
 import { C } from '@/lib/theme';
 import { useTowers } from '@/lib/towers';
 
+import { Picture } from './picture';
 import { Txt } from './ui';
 import { SymbolView } from './symbol';
 
@@ -43,7 +43,7 @@ function List({ title, note, on, all, more, onToggle, onClose }: { title: string
           return (
             <View>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: has }} accessibilityLabel={[item.name, about].filter(Boolean).join(', ')} onPress={() => onToggle(item)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-              <Image source={item.image} style={styles.picture} contentFit="cover" recyclingKey={item.slug} />
+              <Picture source={item.image} style={styles.picture} contentFit="cover" recyclingKey={item.slug} />
               <View style={{ flex: 1 }}>
                 <Txt type="headline">{item.name}</Txt>
                 {!!about && <Txt type="subheadline" dim>{about}</Txt>}

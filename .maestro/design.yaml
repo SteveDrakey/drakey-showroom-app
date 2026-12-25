@@ -17,13 +17,35 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "Write About This Spot", timeout: 20000, optional: true }
 - takeScreenshot: ${LOOK}-3-picked
 - tapOn: "Write About This Spot"
-- extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
+- extendedWaitUntil: { visible: "Comment on This Spot", timeout: 20000 }
+- tapOn: { text: "Continue", optional: true }   # a new phone's keyboard explains itself first
 - inputText: "Only a test"
 - takeScreenshot: ${LOOK}-4-writing
 - tapOn: "Post"
+- extendedWaitUntil: { visible: "Before You Post", timeout: 20000 }
+- takeScreenshot: ${LOOK}-4b-rules
+- tapOn: "I Agree"
 - extendedWaitUntil: { visible: ".*Only a test.*", timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-5-posted
+# somebody else's comment: reported, which hides it, and brought back
+- scrollUntilVisible: { element: ".*yours go wherever you tap.*", timeout: 20000 }
+- tapOn: ".*yours go wherever you tap.*"
+- scrollUntilVisible: { element: "Report or Hide", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-5b-somebody-elses
+- tapOn: "Report or Hide"
+- extendedWaitUntil: { visible: "Report It", timeout: 20000 }
+- takeScreenshot: ${LOOK}-5c-report
+- tapOn: "Report It"
+- extendedWaitUntil: { visible: ".*nothing was sent.*", timeout: 20000 }
+- tapOn: "OK"
+- extendedWaitUntil: { notVisible: ".*yours go wherever you tap.*", timeout: 20000 }
+- scrollUntilVisible: { element: "Show 1 Hidden", timeout: 20000 }
+- takeScreenshot: ${LOOK}-5d-hidden
+- tapOn: "Show 1 Hidden"
+- extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 20000 }
+- scrollUntilVisible: { element: "Changes", direction: UP, timeout: 20000 }
 - tapOn: "Changes"
 - extendedWaitUntil: { visible: "When we change your design.*", timeout: 20000 }
 - takeScreenshot: ${LOOK}-6-changes

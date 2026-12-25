@@ -77,6 +77,20 @@ function realHeight(i) {
 	const by = s && s.ratio * s.cm / 100 * h / (i.model.basis_mm ?? h);
 	return said && by && Math.abs(by / said - 1) > .1 ? Math.round(by) : said ?? null;
 }
+var minutes = (t) => {
+	const [, h = 0, m = 0] = /^(\d+)h (\d+)m$/.exec(t) || [];
+	return +h * 60 + +m;
+};
+var cutPrints = (cuts) => Object.fromEntries((cuts || []).filter((c) => c.ratio && c.plates).map((c) => {
+	const all = c.plates.reduce((t, p) => t + minutes(p.time), 0);
+	return [c.ratio, {
+		cm: c.cm,
+		pieces: c.pieces,
+		nozzle: c.nozzle,
+		time: `${Math.floor(all / 60)}h ${String(all % 60).padStart(2, "0")}m`,
+		grams: Math.round(c.plates.reduce((t, p) => t + p.grams, 0) * 10) / 10
+	}];
+}));
 function feedItem(i, site, card = false, cuts = null) {
 	return {
 		slug: i.slug,
@@ -130,17 +144,24 @@ function feedItem(i, site, card = false, cuts = null) {
 			lampNote: lampNote(i.model),
 			pieces: (i.model.parts ?? []).map((p) => p.offset)
 		},
-		print: i.print ?? null,
+		print: i.print || cuts?.some((c) => c.plates && c.ratio) ? {
+			...i.print,
+			...cutPrints(cuts)
+		} : null,
 		guide: !!i.guide,
 		drawing: !!i.plans_card,
-		...cuts && { cuts: cuts.map((c) => ({
+		...cuts && { cuts: cuts.map(({ nozzle, ...c }) => ({
 			...c,
-			u: abs(c.u, site)
+			u: abs(c.u, site),
+			...c.plates && { plates: c.plates.map((p) => ({
+				...p,
+				u: abs(p.u, site)
+			})) }
 		})) },
 		paint: paint(i)
 	};
 }
-function appFeed(catalog, site, cuts) {
+function appFeed(catalog, site, cuts, trending) {
 	const items = galleryOrder([...catalog.items]);
 	const cards = new Set(oneCardEach(items).map((i) => i.slug));
 	return {
@@ -155,6 +176,7 @@ function appFeed(catalog, site, cuts) {
 			...cuts.joint,
 			u: abs(cuts.joint.u, site)
 		},
+		trending: (trending?.slugs ?? []).filter((s) => cards.has(s)),
 		items: items.map((i) => feedItem(i, site, cards.has(i.slug), cuts?.models[i.slug]))
 	};
 }

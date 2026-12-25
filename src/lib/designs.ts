@@ -6,6 +6,7 @@ import type { Spot } from '@/modules/drakey-3d';
 
 import { feedItem } from './app-feed.js';
 import { SITE, useCatalog, type Change, type Design } from './catalog';
+import { savedComments, savedDesigns, savedHidden, savedKeys } from './tidy';
 
 /** A design they've opened. When they last looked: how many changes (seen) and answers from us (said) there were, and the 3D file. */
 export type Opened = { key: string; name: string; image: string; seen: number; said?: number; file?: string };
@@ -27,7 +28,7 @@ export const designIn = (text: string) => /^(\d{4})$/.exec(text.replace(/\s/g, '
 
 /** A four-digit code for a design, or the design a code is for. */
 async function ask(body: { key: string } | { code: string }): Promise<{ key?: string; code?: string; until?: string; error?: string }> {
-  const res = await fetch(`${SITE}/api/code`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-drakey-app': Constants.expoConfig?.version ?? '0.0' }, body: JSON.stringify(body) });
+  const res = await fetch(`${SITE}/api/code`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-drakey-app': Constants.expoConfig?.version ?? '0.0' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
   const said = await res.json().catch(() => null) as { error?: string } | null;
   if (!said || res.status >= 500) throw new Error('The site isn’t answering');
   return said;
@@ -36,7 +37,7 @@ export const codeFor = (key: string) => ask({ key });
 export const designAt = (code: string) => ask({ code });
 
 async function get(key: string): Promise<Raw | null> {
-  const res = await fetch(`${SITE}/c/${key}.json`, { cache: 'no-cache' });
+  const res = await fetch(`${SITE}/c/${key}.json`, { cache: 'no-cache', signal: AbortSignal.timeout(30_000) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('The site isn’t answering');
   const raw = await res.json().catch(() => null) as Raw | null;   // the site answers an unknown address with its home page
@@ -45,7 +46,7 @@ async function get(key: string): Promise<Raw | null> {
 
 /** A design that's been finished and put in the shop: its old link on the site goes to that model now. */
 export async function inShop(key: string) {
-  const res = await fetch(`${SITE}/concept/${key}`, { method: 'HEAD' });
+  const res = await fetch(`${SITE}/concept/${key}`, { method: 'HEAD', signal: AbortSignal.timeout(30_000) });
   return /\/model\/([a-z0-9-]+)/.exec(res.url)?.[1] ?? null;
 }
 
@@ -70,11 +71,11 @@ export function useOpenDesign() {
 /** How often we've answered: beside a comment, or in a conversation under it. */
 export const answers = (all: Comment[], d: Design) => all.filter(c => c.shop && c.parent).length + Object.keys(d.replies).length;
 const comments = async (key: string) => {
-  const res = await fetch(`${SITE}/api/comments?key=${key}`);
+  const res = await fetch(`${SITE}/api/comments?key=${key}`, { signal: AbortSignal.timeout(30_000) });
   return res.ok ? (await res.json() as { comments: Comment[] }).comments : null;
 };
 
-export const opened = async (): Promise<Opened[]> => JSON.parse(await AsyncStorage.getItem(LIST) ?? '[]');
+export const opened = async () => savedDesigns<Opened>(await AsyncStorage.getItem(LIST));
 
 const watching = new Set<() => void>();   // the lists of them on show, which change when one's been looked at
 /** Puts it at the top of the list, as seen. Gives back what had been seen before. */
@@ -97,7 +98,7 @@ export function useDesigns() {
     setList(all);
     await Promise.all(all.map(async o => {
       const [item, said, keys] = await Promise.all([openDesign(o.key), comments(o.key), AsyncStorage.getItem(`comment-keys:${o.key}`)]);
-      const own = JSON.parse(keys ?? '{}') as Record<string, string>;
+      const own = savedKeys(keys);
       if (said) setWrote(old => ({ ...old, [o.key]: said.filter(c => own[c.id]).length }));
       if (item?.design && said) setSaid(old => ({ ...old, [o.key]: answers(said, item.design!) }));
     }).map(p => p.catch(() => {})));
@@ -129,23 +130,26 @@ export function useComments(key: string, skip = false) {
   const [mine, setMine] = useState<Record<string, string>>({});
   const [name, setName] = useState('');
   const [failed, setFailed] = useState(false);
-  const store = `comment-keys:${key}`, here = key === TRY.key;
+  // what they've reported, or don't want to see: kept on this phone
+  const [hidden, setHidden] = useState<ReturnType<typeof savedHidden>>({ ids: [], names: [] });
+  const store = `comment-keys:${key}`, away = `comments-hidden:${key}`, here = key === TRY.key;
 
   const reload = useCallback(async () => {
-    const now = here ? JSON.parse(await AsyncStorage.getItem(TRIED) ?? '[]') as Comment[] : await comments(key).catch(() => null);
+    const now = here ? savedComments<Comment>(await AsyncStorage.getItem(TRIED)) : await comments(key).catch(() => null);
     if (now) setAll(now);
     setFailed(!now);
   }, [key, here]);
   useEffect(() => {
     if (skip) return;
     void reload().catch(() => {});
-    AsyncStorage.getItem(store).then(s => { if (s) setMine(JSON.parse(s)); }).catch(() => {});
+    AsyncStorage.getItem(store).then(s => setMine(savedKeys(s))).catch(() => {});
+    AsyncStorage.getItem(away).then(s => setHidden(savedHidden(s))).catch(() => {});
     AsyncStorage.getItem('comment-name').then(n => { if (n) setName(n); }).catch(() => {});
   }, [reload, store, skip]);
 
   const send = async (method: 'POST' | 'PATCH' | 'DELETE', body: object) => {
     const res = await fetch(`${SITE}/api/comments`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }) })
-      .catch(() => { throw new Error('No connection. Your words are still here: try again in a moment.'); });
+      .catch(() => { throw new Error('text' in body ? 'No connection. Your words are still here: try again in a moment.' : 'No connection. Try again in a moment.'); });
     const out = await res.json().catch(() => ({})) as { error?: string; comment?: Comment; secret?: string };
     if (!res.ok) throw new Error(out.error ?? 'That didn’t work. Please try again in a minute.');
     return out;
@@ -184,5 +188,21 @@ export function useComments(key: string, skip = false) {
     const { [id]: _, ...rest } = mine;
     keep(rest);
   };
-  return { all, failed, mine, name, post, edit, remove, reload };
+  /** Somebody else's: it can be reported, or hidden. */
+  const theirs = (c: Comment) => !c.shop && !mine[c.id];
+  const isHidden = (c: Comment) => theirs(c) && (hidden.ids.includes(c.id) || hidden.names.includes(c.name ?? ''));
+  const hide = (next: typeof hidden) => { setHidden(next); void AsyncStorage.setItem(away, JSON.stringify(next)); };
+  /** Tells us about a comment, and hides it here. */
+  const report = async (c: Comment) => {
+    if (!here) await send('POST', { report: c.id });
+    hide({ ...hidden, ids: [...hidden.ids, c.id] });
+  };
+  const hideFrom = (name: string) => hide({ ...hidden, names: [...hidden.names, name] });
+  const showHidden = () => hide({ ids: [], names: [] });
+  return { all, failed, mine, name, post, edit, remove, reload, theirs, isHidden, report, hideFrom, showHidden };
 }
+
+const RULES = 'comment-rules';
+/** The rules for comments, agreed to once, before the first one. */
+export const agreed = async () => (await AsyncStorage.getItem(RULES).catch(() => null)) === 'yes';
+export const agree = () => AsyncStorage.setItem(RULES, 'yes').catch(() => {});

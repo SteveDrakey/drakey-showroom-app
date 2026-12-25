@@ -6,6 +6,7 @@
   {"name": "droid-big-words", "api": 34, "profile": "small_phone", "flow": "droid-size", "words": "1.5"},
   {"name": "droid-tablet", "api": 36, "profile": "pixel_tablet", "flow": "droid-size", "screen": "adb shell wm size 1600x1000 && adb shell wm density 200"},
   {"name": "droid-store", "api": 36, "profile": "pixel_7", "flow": "droid-store"},
+  {"name": "droid-store-tablet", "api": 36, "profile": "pixel_tablet", "flow": "droid-store", "screen": "adb shell wm size 1920x1080 && adb shell wm density 240"},
   {"name": "droid-3d-page", "api": 36, "profile": "pixel_7", "flow": "droid-3d-page", "run": "bash .maestro/droid-3d.sh page pixel_7"},
   {"name": "droid-3d-page-tablet", "api": 36, "profile": "pixel_tablet", "flow": "droid-3d-page", "run": "bash .maestro/droid-3d.sh page pixel_tablet"},
   {"name": "droid-3d-design", "api": 36, "profile": "pixel_7", "flow": "droid-3d-design", "run": "bash .maestro/droid-3d.sh design pixel_7"},

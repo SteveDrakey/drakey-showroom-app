@@ -1,5 +1,4 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Image } from 'expo-image';
 import { useCallback, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { useCatalog } from '@/lib/catalog';
 import { designIn, TRY, useDesigns } from '@/lib/designs';
 import { C } from '@/lib/theme';
 
+import { Picture } from './picture';
 import { Button, LINKS, Txt } from './ui';
 import { SymbolView } from './symbol';
 
@@ -35,7 +35,7 @@ export function DesignsList() {
       </View>
       {!list.length && example && (
         <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/concept/[key]', params: { key: TRY.key } })} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-          <Image source={example.image} style={styles.picture} contentFit="cover" />
+          <Picture source={example.image} style={styles.picture} contentFit="cover" />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt type="headline">No code? Try an example</Txt>
             <Txt type="subheadline" dim>{`The ${example.name}, set out the way we’d show you a design of your own`}</Txt>
@@ -48,7 +48,7 @@ export function DesignsList() {
           onPress={() => router.push({ pathname: '/concept/[key]', params: { key: d.key } })}
           onLongPress={() => Alert.alert(`Take ${d.name} off your list?`, 'The design stays where it is. You can open it again with its link.', [{ text: 'Keep', style: 'cancel' }, { text: 'Take Off', style: 'destructive', onPress: () => void forget(d.key) }])}
           style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-          <Image source={d.image} style={styles.picture} contentFit="cover" />
+          <Picture source={d.image} style={styles.picture} contentFit="cover" />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt type="headline">{d.name}</Txt>
             <Txt type="subheadline" dim={!d.news} bold={!!d.news} style={d.news ? { color: C.tint } : undefined}>{d.news || (d.wrote ? `${d.wrote} comment${d.wrote > 1 ? 's' : ''} from you · nothing new` : 'Nothing new since you looked')}</Txt>

@@ -3,5 +3,8 @@
     <provider android:name="uk.co.drakey.stage.Pictures" android:authorities="${applicationId}.pictures" android:exported="false" android:grantUriPermissions="true">
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/drakey_pictures" />
     </provider>
+    <!-- crash reports (Reports.kt): where they go, and what starts them before anything else -->
+    <meta-data android:name="uk.co.drakey.REPORTS" android:value="https://print-showcase.drakey.co.uk/api/app-report" />
+    <provider android:name="uk.co.drakey.stage.ReportsStart" android:authorities="${applicationId}.reports" android:exported="false" android:initOrder="1000" />
   </application>
 </manifest>

@@ -20,7 +20,7 @@ sign in as `play-upload`. In the Play Console that account can see this app and 
 
 ## First time
 
-Done on 24 December 2026, up to number 1: Google wants the first bundle put in by hand.
+Done on 24 December 2026, up to number 1: Google wants the first bundle put in by hand. The next one, with the 3D drawn by the app, went by itself on the 25th.
 
 1. Test and release > Internal testing > new release. Take Google's offer to hold the app signing key (Play App Signing), then upload the `.aab`.
 2. Try it on a real phone from the internal testing link.
@@ -32,11 +32,9 @@ Google's rule about 12 testers for 14 days is for personal accounts. This is an 
 
 ## Pictures
 
-`images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - look" runs), 1080 x 2400, with the test phone's network icons taken off the top bar. `5-lights-off` is from
-the `droid` one. None of them shows the printers' cameras, and none should: what's on the bed is somebody's order.
-
-The 3D in the app is the website's own for now. When Android gets its own 3D, take these again: `1-side-by-side`, `2-model`, `3-my-shelf`, `5-lights-off`, and `featureGraphic.png` if the
-new 3D looks different enough. `4-collection`, `6-how-its-cut`, `7-drawings` and `8-all-models` have no live 3D in them and can stay. The words don't say how the 3D is drawn, so they can stay too.
+`images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - 3D" and "Android - look" runs), 1080 x 2400, on 24 December 2026. The app draws the 3D in them itself.
+Some runs keep the test phone's real clock and icons in the top bar: take the pictures from one that says 10:00. None of them shows the printers' cameras, and none should: what's on the bed is
+somebody's order.
 
 ## Store settings
 

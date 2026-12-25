@@ -16,6 +16,7 @@ const model = has({ file: text, size: list(above, 3), basis: maybe(number), turn
 /** Nothing can be shown of it, or sold, without these. */
 const needed = has({ slug: text, name: text, category: text, url: text, image: text, colours: list(text), sizes: Array.isArray, prices: object, model, paint: v => each(list(text))(v) && object(v) && Array.isArray(v['']) });
 
+const plate = has({ u: text, w: above, h: above, time: text, grams: above }), cut = has({ ratio: maybe(number), cm: above, pieces: number, keys: number, dowels: number, u: text, w: above, h: above });
 const some = (is: Is) => (v: unknown) => (Array.isArray(v) ? v.filter(is) : []);
 const those = (is: Is) => (v: unknown) => Object.fromEntries(object(v) ? Object.entries(v).filter(([, x]) => is(x)) : []);
 const or = (is: Is, other: unknown = null) => (v: unknown) => (is(v) ? v : other);
@@ -26,7 +27,7 @@ const extras: Record<string, (v: unknown) => unknown> = {
   description: or(text, ''), favourites: or(number, 0), created: or(number), from: or(number), realHeight: or(number), start: or(text), sizeWord: or(text),
   place: or(has({ city: maybe(text), country: maybe(text) })), geo: or(has({ lat: number, lng: number, north: maybe(list(number, 2)), ground: maybe(number) })),
   rating: or(has({ count: number, avg: number })), variants: ifAny(some(has({ slug: text, label: text }))),
-  print: ifAny(those(has({ cm: above, time: text }))), cuts: ifAny(some(has({ ratio: maybe(number), cm: above, pieces: number, keys: number, dowels: number, u: text, w: above, h: above }))),
+  print: ifAny(those(has({ cm: above, time: text }))), cuts: ifAny(v => some(cut)(v).map(c => ({ ...c, plates: some(plate)(c.plates) }))),
 };
 const modelExtras: typeof extras = {
   mount: or(text), room: or(text), basisTo: or(text), lampNote: or(text), lamps: ifAny(some(list(number, 3))), pieces: ifAny(some(list(number, 3))),

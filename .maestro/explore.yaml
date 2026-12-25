@@ -16,7 +16,7 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-34-up-the-tower
 - tapOn: { text: "Measure", optional: true }
 - tapOn: { text: "Edges", optional: true }
-- tapOn: { text: "How It.s Cut", optional: true }
+- tapOn: { text: "How It.s Made", optional: true }
 - waitForAnimationToEnd: { timeout: 9000 }
 - takeScreenshot: ${LOOK}-35-how-its-cut
 - tapOn: { text: "Close", optional: true }

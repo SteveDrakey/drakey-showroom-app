@@ -10,8 +10,8 @@ import { savedFeed, tidyFeed } from './tidy';
 export const SITE = 'https://print-showcase.drakey.co.uk';
 
 export type Size = { key: string; ratio: number | null; cm: number; dim: string; days: number[] | null };
-/** How it's cut at a size, with a drawing of it. keys and dowels: how many join the pieces. */
-export type Cut = { ratio: number | null; cm: number; pieces: number; keys: number; dowels: number; u: string; w: number; h: number };
+/** The pieces it's made in at a size, with a drawing of them. keys and dowels: how many join them. plates: each print, as it lies on the printer. */
+export type Cut = { ratio: number | null; cm: number; pieces: number; keys: number; dowels: number; u: string; w: number; h: number; plates?: { u: string; w: number; h: number; time: string; grams: number }[] };
 export type Review = { r: number; t: string; d?: string };
 export type Item = {
   slug: string; name: string; category: string; url: string; card: boolean; image: string;

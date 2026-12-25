@@ -1,0 +1,25 @@
+# A timer that goes wrong, then a page that can't be drawn: the app stays open, and there's a way back.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- tapOn: "Live"
+- waitForAnimationToEnd: { timeout: 8000 }
+- assertVisible: "On Our Printers"
+- takeScreenshot: ${LOOK}-01-after-the-timer
+- tapOn: "Browse"
+- scrollUntilVisible: { element: "Tallest First, see all .*", timeout: 30000, centerElement: true }
+- tapOn: "Tallest First, see all .*"
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { text: "Jeddah Tower.*", index: 0 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 20000 }
+- tapOn: "Jeddah Tower, Jeddah, rated.*"
+- extendedWaitUntil: { visible: "Something Went Wrong", timeout: 30000 }
+- takeScreenshot: ${LOOK}-02-the-page
+- tapOn: "Try Again"
+- extendedWaitUntil: { visible: "Something Went Wrong", timeout: 30000 }
+- tapOn: "Back to Browse"
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-03-browse

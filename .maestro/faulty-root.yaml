@@ -1,0 +1,10 @@
+# The whole app can't be drawn: it says so, and Try Again opens it.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Something Went Wrong", timeout: 120000 }
+- takeScreenshot: ${LOOK}-01-the-app
+- tapOn: "Try Again"
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: ${LOOK}-02-open

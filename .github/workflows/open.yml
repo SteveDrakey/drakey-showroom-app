@@ -43,7 +43,7 @@ jobs:
     needs: build
     runs-on: xcode-27
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { part: "${{ fromJSON(github.ref_name == 'duo' && '[\"duo\", \"old-26.2\"]' || '[\"duo\", \"faults\", \"offline\", \"iphone\", \"ipad\", \"old-18.6\", \"old-26.2\", \"old-27.0\"]') }}" } }
+    strategy: { fail-fast: false, matrix: { part: "${{ fromJSON(github.ref_name == 'duo' && '[\"duo\", \"old-18\", \"old-26.2\"]' || '[\"duo\", \"faults\", \"offline\", \"iphone\", \"ipad\", \"old-18\", \"old-26.2\", \"old-27.0\"]') }}" } }
     steps:
       - uses: actions/checkout@v7
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app
@@ -68,11 +68,16 @@ jobs:
         if: matrix.part == 'faults' || matrix.part == 'offline'
         run: for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done
       - name: Older versions of iOS, which this Mac doesn't come with
-        if: matrix.part == 'old-18.6' || matrix.part == 'old-26.2'
+        if: matrix.part == 'old-18' || matrix.part == 'old-26.2'
         run: |
           v=${PART#old-}; df -h / | tail -1
-          xcodebuild -downloadPlatform iOS -buildVersion $v 2>&1 | tail -2
-          xcrun simctl list runtimes | grep -q "iOS $v" || xcodebuild -downloadPlatform iOS -buildVersion $v -architectureVariant universal 2>&1 | tail -2
+          [ $v = 18 ] && all="18.6 18.5 18.4 18.3.1 18.2 18.1 18.0 18.6" || all="$v $v"   # Apple doesn't always have them all
+          for one in $all; do
+            xcodebuild -downloadPlatform iOS -buildVersion $one 2>&1 | tail -2
+            xcrun simctl list runtimes | grep -q "iOS $v" && break
+            xcodebuild -downloadPlatform iOS -buildVersion $one -architectureVariant universal 2>&1 | tail -2
+            xcrun simctl list runtimes | grep -q "iOS $v" && break
+          done
           xcrun simctl list runtimes
         env: { PART: "${{ matrix.part }}" }
       - name: Open it

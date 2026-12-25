@@ -1,5 +1,5 @@
 # Opens the app on brand new devices and sees whether it's still running: first time, after going away and back, and opened again.
-# open.py duo | ipad | iphone | faults | offline | old-<version>. duo: the folding one, on every iOS here that has it, and the version Apple turned down on it too. ipad, iphone: the newest iOS. old-18.6: that one, which can take half an hour to start the first time. faults: iOS handing the running app a new window scene, and mistakes put in on purpose (faults.py).
+# open.py duo | ipad | iphone | faults | offline | old-<version>. duo: the folding one, on every iOS here that has it, and the version Apple turned down on it too. ipad, iphone: the newest iOS. old-18: one of those, which can take half an hour to start the first time. faults: iOS handing the running app a new window scene, and mistakes put in on purpose (faults.py).
 # offline: no internet, and a connection that never answers.
 # Prints a table, keeps pictures, logs and crash reports in shots/.
 import glob, json, os, re, shutil, subprocess, sys, time

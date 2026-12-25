@@ -1,0 +1,35 @@
+name: Phone apps - open
+# Does the app open and stay open, the first time, on a new iPad or iPhone? Every device here is made new, with nothing on it.
+# Push to the branch open to run it. No keys, nothing is uploaded.
+on: { push: { branches: [open] } }
+permissions: { contents: read }
+concurrency: { group: open, cancel-in-progress: true }
+jobs:
+  open:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app && xcodebuild -version
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - uses: actions/cache/restore@v5
+        id: built
+        with:
+          path: DrakeyShowroom.app
+          key: open-27.2-${{ hashFiles('app.json', 'package-lock.json', 'plugins/**', 'src/**', 'assets/**', 'modules/drakey-3d/**') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform ios
+          xcodebuild build -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=C9WUS469R7 > build.log || { grep -E "(error|fatal error):" build.log | sort -u | awk 'NR<40'; tail -15 build.log; exit 1; }
+          mv dd/Build/Products/Release-iphonesimulator/DrakeyShowroom.app .
+      - uses: actions/cache/save@v5
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { path: DrakeyShowroom.app, key: "${{ steps.built.outputs.cache-primary-key }}" }
+      - name: Open it
+        run: python3 .maestro/open.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: open, path: shots, retention-days: 7 }

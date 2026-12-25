@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import bundled from '@/assets/catalog.json';
 
-import { FEED_KEY } from './keys';
+import { FEED_KEY, packed } from './keys';
 import { savedFeed, tidyFeed } from './tidy';
 
 export const SITE = 'https://print-showcase.drakey.co.uk';
@@ -37,9 +37,9 @@ export type Feed = { version: number; made?: number; shop: string; palette: Reco
 
 const start = bundled as unknown as Feed;
 /** Something from the site: null if there's no connection (or a hotel's sign-in page answers instead), undefined if the site hasn't got it. */
-async function get(path: string): Promise<unknown> {
+async function get(path: string, seconds: number): Promise<unknown> {
   try {
-    const res = await fetch(SITE + path, { signal: AbortSignal.timeout(30_000) });
+    const res = await fetch(SITE + path, { signal: AbortSignal.timeout(seconds * 1000) });
     return res.ok ? await res.json() : undefined;
   } catch { return null; }
 }
@@ -57,7 +57,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   // The app ships with a list, then keeps the last one it fetched. A site without /app.json leaves things as they are.
   const ask = useCallback(async () => {
-    const [live, list] = await Promise.all([get('/live.json') as Promise<Live | null | undefined>, get('/app.json')]);
+    const [live, list] = await Promise.all([get('/live.json', 30) as Promise<Live | null | undefined>, packed.only ? undefined : get('/app.json', 60)]);
     setOffline(live === null && list === null);
     const now = Object.entries(live?.models ?? {}).flatMap(([slug, m]) => (typeof m?.file === 'string' ? [[slug, m.file]] : []));
     if (now.length) setFiles(Object.fromEntries(now));

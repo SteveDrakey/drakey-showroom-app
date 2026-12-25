@@ -1,0 +1,39 @@
+# What look.yaml doesn't reach on an iPad ([rest] on the branch look): sharing opens a box there that only a tap outside puts away.
+# The cameras are opened but never pictured: whatever's on the bed is somebody's.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- runFlow: { file: own.yaml }
+- launchApp
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- tapOn: "About the shop"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-51-about
+- tapOn: "Close"
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://concept/example", SEE: "Comment on a Spot" } }
+- waitForAnimationToEnd: { timeout: 15000 }
+- takeScreenshot: ${LOOK}-52-design
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: ${LOOK}-53-design-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 15000 }
+- takeScreenshot: ${LOOK}-54-model-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://list?by=all&of=All%20Models", SEE: "Group and sort" } }
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: ${LOOK}-55-list-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
+# the cameras, opened and left again: it's still going afterwards
+- tapOn: "Live"
+- extendedWaitUntil: { visible: "a pause", timeout: 15000, optional: true }
+- tapOn: "Collection"
+- extendedWaitUntil: { visible: "Wish List", timeout: 30000 }
+- takeScreenshot: ${LOOK}-56-after-live

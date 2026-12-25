@@ -33,7 +33,7 @@ export type Design = {
 };
 /** The 3D files the site has now. A model that's been updated gets a new file name, and the old one goes. */
 type Live = { models?: Record<string, { file?: string }> };
-export type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; items: Item[] };
+export type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; /** the most looked at on Etsy lately, best first: the site works it out */ trending?: string[]; items: Item[] };
 
 const start = bundled as unknown as Feed;
 /** Something from the site: null if there's no connection (or a hotel's sign-in page answers instead), undefined if the site hasn't got it. */
@@ -123,6 +123,8 @@ export function priceAt(i: Item, ratio: number, bySlug: Map<string, Item>) {
 
 export const money = (v: number) => '£' + (Number.isInteger(v) ? v : v.toFixed(2));
 export const newInShop = (i: Item) => i.isNew || (!!i.created && Date.now() / 1000 - i.created < 30 * 86400);
+/** What's trending, in order. Nothing if the site hasn't said. */
+export const trendingOf = (slugs: string[] | undefined, bySlug: Map<string, Item>) => (slugs ?? []).flatMap(s => { const i = bySlug.get(s); return i?.card ? [i] : []; });
 /** Etsy prices are kept as "size|colour"; a listing without one of the choices leaves that side empty. */
 export const priceOf = (i: Item, size?: string, colour?: string) =>
   [`${size ?? ''}|${colour ?? ''}`, `${size ?? ''}|`, `|${colour ?? ''}`, '|'].map(k => i.prices[k]).find(v => v !== undefined) ?? null;

@@ -49,7 +49,7 @@ export function tidyFeed(v: unknown): Feed | null {
   return {
     version: 3, made: number(v.made) ? v.made as number : undefined, shop: text(v.shop) ? v.shop as string : '',
     palette: Object.fromEntries(Object.entries(v.palette).filter(([, c]) => colour(c))) as Feed['palette'],
-    joint: picture(v.joint) ? v.joint as Feed['joint'] : undefined, items: [...new Map(items.map(i => [i.slug, i])).values()],
+    joint: picture(v.joint) ? v.joint as Feed['joint'] : undefined, trending: Array.isArray(v.trending) ? [...new Set(v.trending.filter(text) as string[])] : undefined, items: [...new Map(items.map(i => [i.slug, i])).values()],
   };
 }
 

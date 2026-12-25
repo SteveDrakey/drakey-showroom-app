@@ -6,6 +6,13 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-01-browse
+- scrollUntilVisible: { element: "Trending, see all .*", timeout: 20000, centerElement: true, optional: true }
+- takeScreenshot: ${LOOK}-01-trending
+- tapOn: { text: "Trending, see all .*", optional: true }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-01-trending-all
+- tapOn: { text: "Back|Browse", optional: true, index: 0 }
+- waitForAnimationToEnd: { timeout: 3000 }
 - scrollUntilVisible: { element: "Tallest First, see all .*", timeout: 20000, centerElement: true, optional: true }
 - takeScreenshot: ${LOOK}-02-browse-down
 - tapOn: { text: "Tallest First, see all .*", optional: true }

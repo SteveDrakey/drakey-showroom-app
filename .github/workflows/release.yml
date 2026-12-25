@@ -52,7 +52,7 @@ jobs:
           set -o pipefail
           xcodebuild archive -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/build.log" | grep -E "error:|ARCHIVE" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+            CODE_SIGNING_ALLOWED=NO SOURCEMAP_FILE="$RUNNER_TEMP/main.jsbundle.map" | tee "$RUNNER_TEMP/build.log" | grep -E "error:|ARCHIVE" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
           # not signed, so what the app's allowed to do (open our links) isn't in it yet, and the export would leave it out
           codesign --force --sign - --entitlements ios/DrakeyShowroom/DrakeyShowroom.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/DrakeyShowroom.app"
       - name: Export and upload
@@ -80,6 +80,12 @@ jobs:
             cd "$RUNNER_TEMP/out" && unzip -q ./*.ipa && codesign -d --entitlements - --xml Payload/*.app 2>/dev/null | plutil -convert xml1 -o - - | tee ent.txt | grep -A3 associated-domains
             grep -q "applinks:print-showcase.drakey.co.uk" ent.txt
           fi
+      - name: What turns a crash report's numbers back into lines of code
+        run: cd "$RUNNER_TEMP" && tar czf symbols.tgz main.jsbundle.map -C App.xcarchive dSYMs && ls -l symbols.tgz
+        continue-on-error: true
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with: { name: "symbols-${{ github.run_number }}", path: "${{ runner.temp }}/symbols.tgz", retention-days: 90 }
       - name: Remove keys
         if: always()
         run: |

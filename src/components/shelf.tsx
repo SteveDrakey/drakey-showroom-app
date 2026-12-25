@@ -10,7 +10,9 @@ import { LINKS, Txt } from './ui';
 
 /** A heading that opens the whole list, over a row to swipe through - the way the App Store does it. small: it's in a panel, not right across the page. */
 export function Shelf({ title, note, items, big, small, onAll }: { title: string; note?: string; items: Item[]; big?: boolean; small?: boolean; onAll?: () => void }) {
-  const wide = big ? 280 : small ? 136 : 164, { left, right } = useEdges();
+  const { left, right, room } = useEdges(), usual = big ? 280 : small ? 136 : 164;
+  // a column down one side (iPhone Duo): as many whole cards as fit beside it, so it's only the next one that's underneath
+  const n = Math.max(2, Math.round((room - 18) / (usual + 14))), wide = small || left === right ? usual : Math.floor((room - 32 - 14 * (n - 1)) / n);
   const clear = small ? undefined : { paddingLeft: 16 + left, paddingRight: 16 + right };
   return (
     <View style={{ gap: 4 }}>

@@ -1,5 +1,5 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ReactNode, type Ref } from 'react';
+import { use, useCallback, useState, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { usePlace } from '@/lib/places';
 import { C } from '@/lib/theme';
 import { Drakey3DView, type Pin, type Spot, type StageRef, type ViewState } from '@/modules/drakey-3d';
 
+import { TitleOnPanel } from './split';
 import { Empty, Offline } from './ui';
 
 const DARK_WALLS = ['mantel', 'christmas'];
@@ -33,7 +34,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   const [state, setState] = useState<ViewState>('loading');
   const [again, setAgain] = useState(0);
   const { top } = useSafeAreaInsets();   // the words sit in the middle of what shows under the bar at the top, so the button isn't behind the panel
-  const { left, right, side } = useEdges(), clear = { left, right: side ? 0 : right };   // to the right of it there's the panel
+  const { left, right, side, column } = useEdges(), clear = { left, right: column || (side ? 0 : right) }, named = use(TitleOnPanel);   // beside it there's the panel, unless that's on the left
   const retry = () => { setState('loading'); setAgain(n => n + 1); };
   const stuck = state === 'offline' || state === 'missing' || state === 'failed';
   // the clock and battery sit on the wall behind the model, not on the app's own background
@@ -42,11 +43,12 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   if (!Drakey3DView) return null;
   return (
     <View style={styles.fill}>
-      <Drakey3DView key={again} ref={ref} style={StyleSheet.absoluteFill} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
+      {/* under a Duo's buttons on the right, and as far again out of sight on the left, so the model's in the middle of what's clear */}
+      <Drakey3DView key={again} ref={ref} style={[StyleSheet.absoluteFill, { left: -column }]} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
         pins={show?.prints ? [] : pins} picking={picking} change={change} {...show} rides={rides} onPin={e => onPin?.(e.nativeEvent.id)} onPick={e => onPick?.(e.nativeEvent)}
         onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'ready') onReady?.(); if (s === 'missing') { void refresh(); items.forEach(i => { if (i.design) void openDesign(i.slug).catch(() => {}); }); } }} />
-      {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: clock === 'light' ? '#ffffff' : '#000000' } }} />}
-      {state === 'loading' && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
+      {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: named ? C.text as string : clock === 'light' ? '#ffffff' : '#000000' } }} />}
+      {state === 'loading' && <View pointerEvents="none" style={[styles.middle, { right: column }]}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
       {stuck ? (
         <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} contentContainerStyle={[styles.words, { paddingBottom: top + 54, paddingLeft: clear.left, paddingRight: clear.right }]} contentInsetAdjustmentBehavior="automatic">
           {state === 'offline' ? <Offline small onRetry={retry} />

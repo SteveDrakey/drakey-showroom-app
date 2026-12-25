@@ -829,11 +829,14 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     reach = max(far * 0.25, 0.03)...max(whole().distance * 2, 2)
   }
 
+  /// How much of the width there's nothing over. iPhone Duo stands its clock and buttons over the right, and the page leaves as much again out of sight on the left (stage.tsx).
+  private var openWidth: CGFloat { max(bounds.width - 2 * safeAreaInsets.right, 1) }
+
   /// Far enough back that every corner fits (viewer.js, fitDistance), clear of the bars over the top and bottom.
   private func fit(_ low: SIMD3<Float>, _ high: SIMD3<Float>, _ away: SIMD3<Float>, _ at: SIMD3<Float>) -> Float {
     let view = fitFor ?? bounds.size, h = max(Float(view.height), 1), v = tan(eye.camera.fieldOfViewInDegrees * .pi / 360)
     var up = v * (1 - 2 * min(Float(safeAreaInsets.top) / h, 0.3)) * 0.92, down = v * (1 - 2 * min(covered / h, 0.3)) * 0.96
-    let side = v * Float(view.width) / h * 0.92
+    let side = v * max(Float(view.width - 2 * safeAreaInsets.right), 1) / h * 0.92
     if show != nil { up = v * max(1 - (Float(safeAreaInsets.top) + Self.bar) / h, 0.35) * 0.94; down = up }
     let right = simd_normalize(simd_cross(-away, [0, 1, 0])), over = simd_cross(right, -away)
     var d: Float = 0
@@ -873,7 +876,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   func look(_ name: String) {
     guard !loaded.isEmpty, !camera else { return }
     let s = box.high - box.low, c = (box.low + box.high) / 2, half = eye.camera.fieldOfViewInDegrees * .pi / 360
-    let narrow = min(half, atan(tan(half) * Float(bounds.width / max(bounds.height, 1))))
+    let narrow = min(half, atan(tan(half) * Float(openWidth / max(bounds.height, 1))))
     var away: SIMD3<Float> = [0, 0.08, 1], at = c, d: Float?
     switch name {
       case "side": away = hanging ? [1, 0.08, 0.35] : [1, 0.08, 0.02]
@@ -1181,7 +1184,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   /// Goes to a spot on the model and looks straight at it, near enough.
   func show(_ point: SIMD3<Float>, _ normal: SIMD3<Float>) {
     guard !camera, let file = loaded.first?.parts.first?.entity else { return }
-    let s = box.high - box.low, half = eye.camera.fieldOfViewInDegrees * .pi / 360, narrow = min(half, atan(tan(half) * Float(bounds.width / max(bounds.height, 1))))
+    let s = box.high - box.low, half = eye.camera.fieldOfViewInDegrees * .pi / 360, narrow = min(half, atan(tan(half) * Float(openWidth / max(bounds.height, 1))))
     let away = simd_normalize(simd_normalize(file.convert(direction: normal, to: nil)) * 0.8 + heading)
     let d = max(max(s.x, s.y, s.z) * 0.18, min(s.x, s.z) * 0.6) / sin(narrow)
     fly(Shot(angle: atan2(away.x, away.z), tilt: asin(min(max(away.y, -1), 1)), distance: min(max(d, reach.lowerBound), reach.upperBound), target: file.convert(position: point, to: nil)))
@@ -1213,7 +1216,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private func find(_ way: SIMD3<Float>) {
     let b = changed.visualBounds(relativeTo: nil)
     guard !changed.children.isEmpty, !b.isEmpty else { return }
-    let s = box.high - box.low, half = eye.camera.fieldOfViewInDegrees * .pi / 360, narrow = min(half, atan(tan(half) * Float(bounds.width / max(bounds.height, 1))))
+    let s = box.high - box.low, half = eye.camera.fieldOfViewInDegrees * .pi / 360, narrow = min(half, atan(tan(half) * Float(openWidth / max(bounds.height, 1))))
     let away = way != .zero ? simd_normalize(way + heading * 0.6) : heading
     let near = max(simd_length(b.extents) * 0.8, max(s.x, s.y, s.z) * 0.12) / sin(narrow), all = whole(from: away)
     if near >= all.distance * 0.9 { fly(all); return }
@@ -1348,7 +1351,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       (SIMD3(low.x, low.y, near.z), SIMD3(high.x, low.y, near.z), s.x),
       (SIMD3(near.x, low.y, low.z), SIMD3(near.x, low.y, high.z), s.z),
     ]
-    let path = CGMutablePath(), room = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: 0, bottom: CGFloat(covered) - 60, right: 0))
+    let path = CGMutablePath(), room = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: safeAreaInsets.right, bottom: CGFloat(covered) - 60, right: safeAreaInsets.right))
     for (tag, end) in zip(tags, ends) {
       tag.isHidden = true
       guard let a = seen(end.from), let b = seen(end.to) else { continue }
@@ -1370,7 +1373,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       left.center.x -= over
       right.center.x += over
     }
-    for t in tags where !t.isHidden { t.center.x = min(max(t.center.x, t.bounds.width / 2 + 6), bounds.width - t.bounds.width / 2 - 6) }
+    for t in tags where !t.isHidden { t.center.x = min(max(t.center.x, safeAreaInsets.right + t.bounds.width / 2 + 6), bounds.width - safeAreaInsets.right - t.bounds.width / 2 - 6) }
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     rules.path = path
@@ -1486,7 +1489,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     show.bar.isHidden = !on
     show.slider.isHidden = !on
     guard on else { return }
-    let size = show.bar.sizeThatFits(CGSize(width: bounds.width - 32, height: 60)), foot = bounds.height - 36
+    let size = show.bar.sizeThatFits(CGSize(width: openWidth - 32, height: 60)), foot = bounds.height - 36
     show.bar.frame = CGRect(x: (bounds.width - size.width) / 2, y: foot - size.height, width: size.width, height: size.height)
     let top = safeAreaInsets.top + 16, bottom = foot - size.height - 14, tall = min(max(bottom - top, 100), 260)
     show.slider.frame = CGRect(x: bounds.width - 46 - safeAreaInsets.right, y: (top + bottom - tall) / 2, width: 44, height: tall)
@@ -1497,7 +1500,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     guard let show, framed else { return }
     guard close else { fly(whole(from: heading)); return }
     let l = show.layer, at = show.body.convert(position: l.middle, to: nil), half = eye.camera.fieldOfViewInDegrees * .pi / 360
-    let narrow = min(half, atan(tan(half) * Float(bounds.width / max(bounds.height, 1))))
+    let narrow = min(half, atan(tan(half) * Float(openWidth / max(bounds.height, 1))))
     let to = raised(Shot(angle: flight?.to.angle ?? angle, tilt: 0.8, distance: max(l.reach * (models.first?.scale ?? 0.001) / sin(narrow) * 1.15, reach.lowerBound), target: at))
     if show.slider.isTracking { jump(to) } else { fly(to, 0.9) }
   }

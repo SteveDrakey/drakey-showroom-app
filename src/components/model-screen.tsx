@@ -48,7 +48,7 @@ function Model({ item }: { item: Item }) {
   const { place, things } = usePlace([item]);
   const [dark, setDark] = useState(false), [ready, setReady] = useState('');
   const { show, tiles } = useExplore(item, view), drawing = drawingOf(item);
-  const { fontScale, short } = useEdges(), big = fontScale > 1.5;
+  const { fontScale, short, side, column } = useEdges(), big = fontScale > 1.5;
   const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
   const saved = isSaved(item.slug), owned = shelf.find(o => o.slug === item.slug), price = item.soon ? null : priceOf(item, size?.key, colour);
   // some see-through colours aren't sold in the small sizes
@@ -113,6 +113,7 @@ function Model({ item }: { item: Item }) {
           {note && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Txt></View>}
           <Tip id={item.slug} words={tipFor(item, unit)} when={ready === item.slug && !note && !dark && !show.prints && !show.measure && !show.lines && !show.apart} />
           {!show.prints && <View pointerEvents="box-none" style={[styles.over, short && { left: 10, right: 10, gap: 6 }]}>
+            <View style={[styles.photos, short && { gap: 6 }, side && column > 0 && { flexDirection: 'column', alignItems: 'flex-start' }]}>
             {item.photos.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Photos, ${item.photos.length}`} onPress={go('/photos/[slug]')} style={styles.photo}>
                 <Picture source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -123,6 +124,7 @@ function Model({ item }: { item: Item }) {
                 <Picture source={drawing} style={StyleSheet.absoluteFill} contentFit="cover" />
               </Pressable>
             )}
+            </View>
             <View style={{ flex: 1 }} pointerEvents="none" />
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words={short ? undefined : 'In Your Room'} onPress={room} />}
@@ -160,7 +162,9 @@ function Model({ item }: { item: Item }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }, buy: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  over: { position: 'absolute', left: 16, right: 16, bottom: 36, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  over: { position: 'absolute', left: 16, right: 16, bottom: 36, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  // one above the other on an open Duo, so neither's on the fold
+  photos: { flexDirection: 'row', gap: 10 },
   note: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
   noteText: { color: '#ffffff', textAlign: 'center', backgroundColor: 'rgba(0,0,0,.6)', borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 8 },
   photo: { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1.5, borderColor: '#ffffff' }, drawing: { width: 62 },

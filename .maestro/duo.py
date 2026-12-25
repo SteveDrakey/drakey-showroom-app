@@ -1,5 +1,5 @@
 # Every screen on a pretend iPhone Duo, open and shut, each way up, and half folded: pictures in shots/, for looking at. python3 duo.py [page ...]
-# Nothing's tapped: a page is opened by its link, and the phone's folded and turned with the page still there, as somebody would. duo.m does the folding.
+# A page is opened by its link, and the phone's folded and turned with the page still there, as somebody would. duo.m does the folding, press.m the few buttons that are pressed.
 # Never the printers' cameras: whatever's on the bed is somebody's.
 import json, os, re, shutil, subprocess, sys, time
 
@@ -29,6 +29,7 @@ print(k["name"], r["version"])
 dev = sim("create", "duo", k["identifier"], r["identifier"]).stdout.strip()
 sim("boot", dev, t=900); print(sim("bootstatus", dev, "-b", t=1800).stdout[-200:])
 b = sh("clang", "-fobjc-arc", "-framework", "Foundation", "-o", "duo", ".maestro/duo.m"); print(b.stderr[-1500:])
+b = sh("xcrun", "-sdk", "iphonesimulator", "clang", "-arch", "arm64", "-mios-simulator-version-min=18.0", "-dynamiclib", "-fobjc-arc", "-framework", "UIKit", "-o", "press.dylib", ".maestro/press.m"); print(b.stderr[-1500:])
 def install():
     for _ in range(4):
         got = sim("install", dev, "DrakeyShowroom.app", t=900)
@@ -98,6 +99,12 @@ def opened(link):
 def same(a, b):   # to the byte, near enough: another page is never this close
     return all(map(os.path.exists, (a, b))) and abs(os.path.getsize(a) / os.path.getsize(b) - 1) < .004
 
+def press(p, name):
+    """A button on the page, by its name, from inside (press.m)."""
+    out = ask(p, f'expr -l objc -- (const char *)((const char *(*)(const char *))duoPress)("{name}")')
+    said = re.search(r'PRESS [^"\n]*', out); print("  " + (said[0] if said else "no press: " + out[-600:]), flush=True); time.sleep(5); return bool(said) and " clear " in said[0]
+
+if os.path.exists("press.dylib"): os.environ["SIMCTL_CHILD_DYLD_INSERT_LIBRARIES"] = os.path.abspath("press.dylib")
 only, bad = sys.argv[1:], not all(firsts)
 part, parts = map(int, os.environ.get("DUO_PART", "0/1").split("/"))   # which share of the pages: one Mac takes over an hour for them all
 mine = [p for i, p in enumerate(PAGES) if (p in only if only else i % parts == part)]
@@ -114,6 +121,9 @@ for page in mine:
         pose(fold, way); picture(f"{page}-{name}")
         if link and name == POSES[0][0] and same(f"shots/{page}-{name}.png", "shots/0-as-it-opens.png"): print(page, "DIDN'T OPEN", said[-900:]); bad = 1; break
         if page == "browse": print(name, re.findall(r"UIEdgeInsets[^)\n]*|frame = \([^)]*\)", ask(p, f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows"]', f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows.safeAreaInsets"]'))[:4])
+    if page in ("model", "colours", "together", "my-shelf", "design"):   # open, the choices are put away and brought back
+        pose(180, "portrait")
+        for n, name in enumerate(("Hide the options", "Turn room lights off", "Show the options"), 6): bad |= not press(p, name); picture(f"{page}-{n}-{name.split()[0].lower()}")
     ok = pid() == p; bad |= not ok; print(page, "fine" if ok else "GONE", round(time.time() - begun), "s", flush=True)
     if not ok: why()
 for f in (os.listdir(REPORTS) if os.path.isdir(REPORTS) else []):

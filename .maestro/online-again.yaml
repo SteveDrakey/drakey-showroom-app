@@ -1,0 +1,10 @@
+# The internet's back, and nobody's touched the app: the notice goes and the pictures come.
+appId: uk.co.drakey.showroom
+---
+- extendedWaitUntil: { notVisible: "No connection.*", timeout: 90000 }
+- takeScreenshot: ${LOOK}-10-back-online
+- waitForAnimationToEnd: { timeout: 60000 }
+- takeScreenshot: ${LOOK}-11-pictures
+- tapOn: { text: "Live", optional: true }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-12-live

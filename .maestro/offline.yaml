@@ -1,0 +1,43 @@
+# Round the app with nothing answering. Every screen has to say so, or show what it came with: none may close the app.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- takeScreenshot: ${LOOK}-01-browse
+- extendedWaitUntil: { visible: "No connection.*", timeout: 60000 }
+- takeScreenshot: ${LOOK}-02-says-so
+- scrollUntilVisible: { element: "Tallest First, see all .*", timeout: 30000, centerElement: true }
+- tapOn: "Tallest First, see all .*"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-03-list
+- tapOn: { text: "Jeddah Tower.*", index: 0 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 30000 }
+- extendedWaitUntil: { visible: "No Connection", timeout: 100000 }
+- takeScreenshot: ${LOOK}-04-model
+- tapOn: "Try Again"
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { text: "Jeddah Tower, Jeddah, rated.*", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-05-details
+- tapOn: { text: "Close", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Back|Tallest First", optional: true }
+- tapOn: "Live"
+- extendedWaitUntil: { visible: "No Connection", timeout: 100000 }
+- takeScreenshot: ${LOOK}-06-live
+- tapOn: "Try Again"
+- tapOn: "Collection"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-07-collection
+- tapOn: "My Designs"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "4-digit code or private link|Your code or private link" }
+- inputText: "0000"
+- pressKey: Enter
+- extendedWaitUntil: { visible: "No Connection|.*signal.*|.*connection.*", timeout: 100000 }
+- takeScreenshot: ${LOOK}-08-code
+- tapOn: { text: "Close|Back|Collection", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Browse", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-09-browse

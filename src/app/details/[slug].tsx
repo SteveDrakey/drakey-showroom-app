@@ -1,7 +1,7 @@
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Picture } from '@/components/picture';
 import { LINKS, Row, Section, Txt } from '@/components/ui';
 import { useCatalog, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
@@ -36,7 +36,7 @@ function About({ item }: { item: Item }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.photos}>
           {item.photos.map((p, i) => (
             <Pressable key={p.u} accessibilityRole="imagebutton" accessibilityLabel={`Photo ${i + 1} of ${item.photos.length}`} onPress={() => router.push({ pathname: '/photos/[slug]', params: { slug, at: i } })}>
-              <Image source={p.u} style={styles.photo} contentFit="cover" transition={150} />
+              <Picture source={p.u} style={styles.photo} contentFit="cover" transition={150} />
             </Pressable>
           ))}
         </ScrollView>

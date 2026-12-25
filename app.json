@@ -37,6 +37,7 @@
     "plugins": [
       "expo-router",
       "./plugins/release.js",
+      "./plugins/scene.js",
       "expo-font",
       "expo-localization",
       [

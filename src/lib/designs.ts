@@ -6,6 +6,7 @@ import type { Spot } from '@/modules/drakey-3d';
 
 import { feedItem } from './app-feed.js';
 import { SITE, useCatalog, type Change, type Design } from './catalog';
+import { savedDesigns } from './tidy';
 
 /** A design they've opened. When they last looked: how many changes (seen) and answers from us (said) there were, and the 3D file. */
 export type Opened = { key: string; name: string; image: string; seen: number; said?: number; file?: string };
@@ -74,7 +75,7 @@ const comments = async (key: string) => {
   return res.ok ? (await res.json() as { comments: Comment[] }).comments : null;
 };
 
-export const opened = async (): Promise<Opened[]> => JSON.parse(await AsyncStorage.getItem(LIST) ?? '[]');
+export const opened = async () => savedDesigns<Opened>(await AsyncStorage.getItem(LIST));
 
 const watching = new Set<() => void>();   // the lists of them on show, which change when one's been looked at
 /** Puts it at the top of the list, as seen. Gives back what had been seen before. */

@@ -1,8 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import bundled from '@/assets/catalog.json';
+
+import { FEED_KEY } from './keys';
+import { savedFeed, tidyFeed } from './tidy';
 
 export const SITE = 'https://print-showcase.drakey.co.uk';
 
@@ -30,16 +33,18 @@ export type Design = {
 };
 /** The 3D files the site has now. A model that's been updated gets a new file name, and the old one goes. */
 type Live = { models?: Record<string, { file?: string }> };
-type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; items: Item[] };
+export type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; items: Item[] };
 
-const KEY = 'feed-v3';
 const start = bundled as unknown as Feed;
-const good = (f: unknown): f is Feed => {
-  const x = f as Feed | null;
-  return x?.version === 3 && Array.isArray(x.items) && x.items.length > 0 && !!x.palette;
-};
+/** Something from the site: null if there's no connection (or a hotel's sign-in page answers instead), undefined if the site hasn't got it. */
+async function get(path: string): Promise<unknown> {
+  try {
+    const res = await fetch(SITE + path, { signal: AbortSignal.timeout(30_000) });
+    return res.ok ? await res.json() : undefined;
+  } catch { return null; }
+}
 
-type Value = Feed & { addDesign: (item: Item, palette: Feed['palette']) => void; bySlug: Map<string, Item>; files: Record<string, string>; refresh: () => Promise<void> };
+type Value = Feed & { addDesign: (item: Item, palette: Feed['palette']) => void; bySlug: Map<string, Item>; files: Record<string, string>; /** the last time we asked, nothing answered */ offline: boolean; refresh: () => Promise<void> };
 const Ctx = createContext<Value | null>(null);
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
@@ -48,34 +53,39 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const addDesign = useCallback((item: Item, palette: Feed['palette']) =>
     setDesigns(old => ({ items: [...old.items.filter(i => i.slug !== item.slug), item], palette: { ...old.palette, ...palette } })), []);
   const [files, setFiles] = useState<Record<string, string>>({});
+  const [offline, setOffline] = useState(false);
 
   // The app ships with a list, then keeps the last one it fetched. A site without /app.json leaves things as they are.
-  const refresh = useCallback(async () => {
-    try {
-      const live = await (await fetch(`${SITE}/live.json`)).json() as Live;
-      const now = Object.entries(live.models ?? {}).flatMap(([slug, m]) => (m.file ? [[slug, m.file]] : []));
-      if (now.length) setFiles(Object.fromEntries(now));
-    } catch { /* offline: keep what we have */ }
-    try {
-      const res = await fetch(`${SITE}/app.json`);
-      if (!res.ok) return;
-      const next: unknown = await res.json();
-      if (!good(next)) return;
-      setFeed(next);
-      await AsyncStorage.setItem(KEY, JSON.stringify(next));
-    } catch { /* offline: keep what we have */ }
+  const ask = useCallback(async () => {
+    const [live, list] = await Promise.all([get('/live.json') as Promise<Live | null | undefined>, get('/app.json')]);
+    setOffline(live === null && list === null);
+    const now = Object.entries(live?.models ?? {}).flatMap(([slug, m]) => (typeof m?.file === 'string' ? [[slug, m.file]] : []));
+    if (now.length) setFiles(Object.fromEntries(now));
+    const next = tidyFeed(list);
+    if (!next) return;
+    setFeed(next);
+    await AsyncStorage.setItem(FEED_KEY, JSON.stringify(next)).catch(() => {});
   }, []);
+  // one at a time: on a bad signal each can take half a minute
+  const asking = useRef<Promise<void>>(undefined);
+  const refresh = useCallback(() => (asking.current ??= ask().finally(() => { asking.current = undefined; })), [ask]);
 
   useEffect(() => {
     let last = 0;
     const go = () => { if (Date.now() - last > 15 * 60_000) { last = Date.now(); void refresh(); } };
-    AsyncStorage.getItem(KEY)
-      .then(s => { const old: unknown = s ? JSON.parse(s) : null; if (good(old) && (old.made ?? 0) > (start.made ?? 0)) setFeed(old); })
+    AsyncStorage.getItem(FEED_KEY)
+      .then(s => { const old = savedFeed(s); if (old) setFeed(now => ((old.made ?? 0) > (now.made ?? 0) ? old : now)); })
       .catch(() => {})
       .finally(go);
     const sub = AppState.addEventListener('change', s => { if (s === 'active') go(); });
     return () => sub.remove();
   }, [refresh]);
+  // no connection: look again every so often, so everything comes back by itself
+  useEffect(() => {
+    if (!offline) return;
+    const timer = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, 15_000);
+    return () => clearInterval(timer);
+  }, [offline, refresh]);
 
   const value = useMemo(() => {
     const all = new Map(feed.items.map(i => [i.slug, i]));
@@ -85,11 +95,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       return { ...i, name: i.name.replace(/ in multi colour$/i, ''), from: i.soon || least === Infinity ? i.from : least, category: i.category === 'Design' ? 'Other' : i.category };
     });
     return {
-      ...feed, items, palette: { ...designs.palette, ...feed.palette }, addDesign, files, refresh,
+      ...feed, items, palette: { ...designs.palette, ...feed.palette }, addDesign, files, offline, refresh,
       // designs can be looked up, but never show in the shop's own lists
       bySlug: new Map([...items, ...designs.items].map(i => [i.slug, i])),
     };
-  }, [feed, designs, addDesign, files, refresh]);
+  }, [feed, designs, addDesign, files, offline, refresh]);
   return <Ctx value={value}>{children}</Ctx>;
 }
 

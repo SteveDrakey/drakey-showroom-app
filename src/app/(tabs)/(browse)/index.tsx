@@ -4,7 +4,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
 import { Shelf } from '@/components/shelf';
-import { Button } from '@/components/ui';
+import { Button, Txt } from '@/components/ui';
 import { newInShop, priceAt, useCatalog } from '@/lib/catalog';
 import { anyFive } from '@/lib/choice';
 import { usePrefs } from '@/lib/prefs';
@@ -17,7 +17,7 @@ const festive = () => { const d = new Date(), m = d.getMonth(); return (m === 10
 
 export default function Browse() {
   const router = useRouter();
-  const { items, bySlug, refresh } = useCatalog();
+  const { items, bySlug, offline, refresh } = useCatalog();
   const { scale } = usePrefs();
   const [refreshing, setRefreshing] = useState(false);
   const cards = useMemo(() => items.filter(i => i.card), [items]);
@@ -39,6 +39,7 @@ export default function Browse() {
       </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.bg }} contentContainerStyle={styles.page}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }} />}>
+        {offline && <Txt type="subheadline" dim accessibilityLiveRegion="polite" style={{ paddingHorizontal: 16 }}>No connection. Photos and 3D will load when you’re back online.</Txt>}
         {shelves.map((s, i) => (
           <Fragment key={s.of}>
             <Shelf title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} items={s.items} big={!i} onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />

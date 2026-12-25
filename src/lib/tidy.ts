@@ -69,5 +69,7 @@ export function savedDesigns<T>(s: string | null) { const v = saved(s); return (
 /** What they've written on the example design, and the keys to their comments. */
 export function savedComments<T>(s: string | null) { const v = saved(s); return (Array.isArray(v) ? v.filter(has({ id: text, created: text, text, name: maybe(text), point: Array.isArray, normal: Array.isArray })) : []) as T[]; }
 export function savedKeys(s: string | null) { const v = saved(s); return Object.fromEntries(object(v) ? Object.entries(v).filter(([, k]) => text(k)) : []) as Record<string, string>; }
+/** The comments they don't want to see on a design: some of them, or everything from a name. */
+export function savedHidden(s: string | null) { const v = saved(s), o = object(v) ? v as { ids?: unknown; names?: unknown } : {}, words = (x: unknown) => (Array.isArray(x) ? x.filter(text) as string[] : []); return { ids: words(o.ids), names: words(o.names) }; }
 /** The models on their shelf. */
 export function savedOwned<T>(s: string | null) { const v = saved(s); return (Array.isArray(v) ? v.filter(o => choice(o) && object(o) && text(o.slug)) : []) as T[]; }

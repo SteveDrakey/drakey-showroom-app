@@ -22,8 +22,10 @@ export function Trouble({ error, retry }: ErrorBoundaryProps) {
   const home = () => { if (router.canDismiss()) router.dismissAll(); router.replace('/'); };
   return (
     <ScrollView {...scroll} style={styles.fill} contentContainerStyle={styles.page}>
-      <Empty {...words} text="Sorry, this page stopped working. Everything you’ve saved is still here." action="Try Again" onAction={() => void retry()} />
-      <Button label="Back to Browse" onPress={home} style={styles.home} />
+      <Empty {...words} text="Sorry, this page stopped working. Everything you’ve saved is still here." action="Try Again" onAction={() => void retry()}>
+        {/* right under the other one: on a half-height page, the bottom of the page is off the screen */}
+        <Button label="Back to Browse" onPress={home} />
+      </Empty>
     </ScrollView>
   );
 }
@@ -40,4 +42,4 @@ export function BigTrouble({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1, backgroundColor: C.bg }, page: { flexGrow: 1 }, home: { margin: 32, marginTop: 0 } });
+const styles = StyleSheet.create({ fill: { flex: 1, backgroundColor: C.bg }, page: { flexGrow: 1 } });

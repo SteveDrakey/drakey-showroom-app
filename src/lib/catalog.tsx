@@ -57,7 +57,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   // The app ships with a list, then keeps the last one it fetched. A site without /app.json leaves things as they are.
   const ask = useCallback(async () => {
-    const [live, list] = await Promise.all([get('/live.json', 30) as Promise<Live | null | undefined>, packed.only ? undefined : get('/app.json', 60)]);
+    // live.json is tiny. If that can't get here, we say so without waiting for the list to give up as well
+    const quick = (get('/live.json', 20) as Promise<Live | null | undefined>).then(live => { if (live === null) setOffline(true); return live; });
+    const [live, list] = await Promise.all([quick, packed.only ? null : get('/app.json', 60)]);
     setOffline(live === null && list === null);
     const now = Object.entries(live?.models ?? {}).flatMap(([slug, m]) => (typeof m?.file === 'string' ? [[slug, m.file]] : []));
     if (now.length) setFiles(Object.fromEntries(now));

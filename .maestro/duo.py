@@ -1,0 +1,86 @@
+# Every screen on a pretend iPhone Duo, open and shut, each way up, and half folded: pictures in shots/, for looking at. python3 duo.py [page ...]
+# Nothing's tapped: a page is opened by its link, and the phone's folded and turned with the page still there, as somebody would. duo.m does the folding.
+# Never the printers' cameras: whatever's on the bed is somebody's.
+import json, os, re, subprocess, sys, time
+
+ID = "uk.co.drakey.showroom"
+os.makedirs("shots", exist_ok=True)
+os.environ["DEVELOPER_DIR"] = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True).stdout.strip()
+
+def sh(*a, t=300):
+    try: return subprocess.run(a, capture_output=True, text=True, timeout=t)
+    except subprocess.TimeoutExpired: return subprocess.CompletedProcess(a, 124, "", "took too long")
+def sim(*a, t=300): return sh("xcrun", "simctl", *a, t=t)
+
+five = "jeddah-tower,burj-khalifa,merdeka-118,shanghai-tower,one-wtc"
+PAGES = {
+    "browse": "", "list": "list?by=all&of=All%20Models", "types": "list?by=type&of=Skyscrapers", "search": "search", "collection": "saved",
+    "model": "model/burj-khalifa", "colours": "model/willis-tower-colour", "together": f"together?these={five}", "my-shelf": "together?these=merdeka-118,the-shard,one-wtc,burj-khalifa&mine=1",
+    "design": "concept/example", "about": "about", "details": "details/burj-khalifa", "cut": "cut/burj-khalifa", "photos": "photos/burj-khalifa",
+    "drawings": "drawings/willis-tower-colour", "real": "real/burj-khalifa",
+}
+# name, how far open, which way up (duo.m)
+POSES = [("1-open-sideways", 180, "portrait"), ("2-open-upright", 180, "landscape-left"), ("3-half-sideways", 128, "portrait"), ("4-shut-upright", 0, "portrait"), ("5-shut-sideways", 0, "landscape-left")]
+
+runtimes = [r for r in json.loads(sim("list", "runtimes", "-j").stdout)["runtimes"] if r["isAvailable"] and any("Duo" in k["name"] for k in r.get("supportedDeviceTypes", []))]
+r = max(runtimes, key=lambda r: [int(n) for n in r["version"].split(".")])
+k = next(k for k in r["supportedDeviceTypes"] if "Duo" in k["name"])
+print(k["name"], r["version"])
+dev = sim("create", "duo", k["identifier"], r["identifier"]).stdout.strip()
+sim("boot", dev, t=900); print(sim("bootstatus", dev, "-b", t=1800).stdout[-200:])
+b = sh("clang", "-fobjc-arc", "-framework", "Foundation", "-o", "duo", ".maestro/duo.m"); print(b.stderr[-1500:])
+for _ in range(4):
+    got = sim("install", dev, "DrakeyShowroom.app", t=900)
+    if not sim("get_app_container", dev, ID).returncode: break
+    time.sleep(20)
+else: sys.exit("not installed " + got.stderr)
+
+def pid():
+    m = re.search(r"^(\S+)\s+\S+\s+UIKitApplication:" + re.escape(ID), sim("spawn", dev, "launchctl", "list", t=60).stdout, re.M)
+    return m[1] if m and m[1] != "-" else None
+def ask(p, *lines):
+    out = sh("xcrun", "lldb", "--batch", "-p", p, *[x for l in lines for x in ("-o", l)], "-o", "detach", t=240); return out.stdout + out.stderr
+APP = '(id)[(Class)NSClassFromString(@"UIApplication") sharedApplication]'
+
+now = [None, None]
+def pose(fold, way):
+    if fold != now[0]:
+        if fold and now[0] in (0, None): print(sh("./duo", dev, "180").stderr, end=""); time.sleep(3)   # it only bends from flat
+        print(sh("./duo", dev, str(fold)).stderr, end=""); time.sleep(3)
+    for _ in range(2): print(sh("./duo", dev, way).stderr, end="")   # one sent while it's still folding gets lost
+    now[:] = [fold, way]; time.sleep(4)
+
+screens = None
+def picture(name):
+    """Of whichever screen's lit: the other one comes out black, and small."""
+    global screens
+    got = []
+    for n in screens or [str(i) for i in range(6)]:
+        f = f"shots/{name}@{n}.png"; s = sim("io", dev, "screenshot", f"--display={n}", f, t=60)
+        if screens is None: print(n, s.returncode, s.stderr.strip()[-160:], os.path.getsize(f) if os.path.exists(f) else "")
+        if os.path.exists(f): got.append((os.path.getsize(f), n, f))
+    if screens is None: screens = [n for _, n, _ in got]; print("screens", screens); print(sim("io", dev, "enumerate").stdout[:3000])
+    if not got: print("no picture of", name); return
+    got.sort(); os.rename(got[-1][2], f"shots/{name}.png")
+    for _, _, f in got[:-1]: os.remove(f)
+
+# some models on the shelf and the wish list, a design opened before, and nothing asked about
+home = sim("get_app_container", dev, ID, "data").stdout.strip()
+box = f"{home}/Library/Application Support/{ID}/RCTAsyncLocalStorage_V1"; os.makedirs(box, exist_ok=True)
+json.dump({"owned": json.dumps([{"slug": s} for s in ("merdeka-118", "the-shard", "one-wtc", "burj-khalifa")]), "saved": json.dumps(["willis-tower-colour", "shanghai-tower", "chrysler-building-colour"]), "comment-rules": "yes"}, open(f"{box}/manifest.json", "w"))
+
+only, bad = sys.argv[1:], 0
+sim("launch", dev, ID, t=400); time.sleep(60); print("the first time:", "open" if pid() else "GONE")
+for page, link in PAGES.items():
+    if only and page not in only: continue
+    pose(180, "portrait")
+    sim("terminate", dev, ID); time.sleep(1); sim("launch", dev, ID, t=400); time.sleep(12)
+    p = pid()
+    if not p: print(page, "GONE as it opened"); bad = 1; continue
+    if link: ask(p, f'expr -l objc -- (void)[(Class)NSClassFromString(@"RCTLinkingManager") application:{APP} openURL:(id)[(Class)NSClassFromString(@"NSURL") URLWithString:@"drakeyshowroom://{link}"] options:(id)[(Class)NSClassFromString(@"NSDictionary") dictionary]]'); time.sleep(25)
+    for name, fold, way in POSES:
+        pose(fold, way); picture(f"{page}-{name}")
+        if page == "browse": print(name, re.findall(r"UIEdgeInsets[^)\n]*|frame = \([^)]*\)", ask(p, f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows"]', f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows.safeAreaInsets"]'))[:4])
+    ok = pid() == p; bad |= not ok; print(page, "fine" if ok else "GONE", flush=True)
+sim("shutdown", dev)
+sys.exit(bad)

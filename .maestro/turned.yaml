@@ -1,4 +1,5 @@
 # An ordinary iPhone on its side ([turned] on the branch look): the notch is on one side, and everything keeps clear of it.
+# Each page is opened upright and then turned, as somebody would. (On its side, Maestro's tap misses iOS's own "Open" box.)
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
@@ -6,29 +7,50 @@ appId: uk.co.drakey.showroom
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-1-browse
+- setOrientation: PORTRAIT
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://list?by=all&of=All%20Models", SEE: "Group and sort" } }
+- setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-2-list
+- assertVisible: "Group and sort"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
-- waitForAnimationToEnd: { timeout: 20000 }
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 15000 }
 - takeScreenshot: ${LOOK}-3-model
+- assertVisible: "Buy on Etsy"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ${LOOK}-3-model-upright-again
+- assertVisible: "Buy on Etsy"
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-shard", SEE: "Open one of these" } }
-- waitForAnimationToEnd: { timeout: 20000 }
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 15000 }
 - takeScreenshot: ${LOOK}-4-together
+- assertVisible: "Open one of these"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://concept/example", SEE: "Comment on a Spot" } }
-- waitForAnimationToEnd: { timeout: 20000 }
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 15000 }
 - takeScreenshot: ${LOOK}-5-design
+- assertVisible: "Comment on a Spot"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://photos/burj-khalifa", SEE: "Close" } }
+- setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: ${LOOK}-6-photos
+- assertVisible: "Close"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 5000 }
 - tapOn: "Close"
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/willis-tower-colour", SEE: "Close" } }
+- setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd: { timeout: 20000 }
 - takeScreenshot: ${LOOK}-7-drawings
-- tapOn: "Close"
-# and upright again, with the panel back underneath
-- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- assertVisible: "Close"
 - setOrientation: PORTRAIT
-- waitForAnimationToEnd: { timeout: 8000 }
-- takeScreenshot: ${LOOK}-8-upright
-- assertVisible: "Buy on Etsy"
+- waitForAnimationToEnd: { timeout: 5000 }
+- tapOn: "Close"

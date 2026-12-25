@@ -57,13 +57,14 @@ export function Heart({ slug, name, as, style }: { slug: string; name: string; a
 }
 
 /** Nothing to show here: a symbol, what's going on, and what to do about it. */
-export function Empty({ symbol, title, text, action, onAction }: { symbol: Symbol; title: string; text: string; action?: string; onAction?: () => void }) {
+export function Empty({ symbol, title, text, action, onAction, children }: { symbol: Symbol; title: string; text: string; action?: string; onAction?: () => void; children?: ReactNode }) {
   return (
     <View style={styles.empty}>
       <SymbolView name={symbol} size={52} tintColor={C.dim} />
       <Txt type="title2" bold style={styles.centre} accessibilityRole="header">{title}</Txt>
       <Txt type="subheadline" dim style={styles.centre}>{text}</Txt>
       {action && onAction && <Button label={action} onPress={onAction} style={{ marginTop: 12 }} />}
+      {children}
     </View>
   );
 }

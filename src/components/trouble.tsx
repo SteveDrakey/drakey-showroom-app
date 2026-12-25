@@ -19,7 +19,11 @@ export function Trouble({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => mistake(error), [error]);
   const router = useRouter();
   // some screens have no way out but the button they'd have drawn
-  const home = () => { if (router.canDismiss()) router.dismissAll(); router.replace('/'); };
+  const home = () => {
+    if (!router.canDismiss()) return router.replace('/');
+    router.dismissAll();   // the pages over the tabs, then the ones inside this tab. Going straight to Browse would leave a way back to the broken page
+    setTimeout(() => { if (router.canDismiss()) router.dismissAll(); router.navigate('/'); }, 100);
+  };
   return (
     <ScrollView {...scroll} style={styles.fill} contentContainerStyle={styles.page}>
       <Empty {...words} text="Sorry, this page stopped working. Everything you’ve saved is still here." action="Try Again" onAction={() => void retry()}>

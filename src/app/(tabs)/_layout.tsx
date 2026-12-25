@@ -1,8 +1,10 @@
+import { useSegments } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { useDesigns } from '@/lib/designs';
+import { useEdges } from '@/lib/edges';
 import { C } from '@/lib/theme';
 
 export default function Tabs() {
@@ -13,8 +15,10 @@ export default function Tabs() {
     const sub = AppState.addEventListener('change', s => { if (s === 'active') void reload(); });
     return () => sub.remove();
   }, [reload]);
+  // no height for the tabs under a model's own buttons: they wait until somebody goes back
+  const { short } = useEdges(), here: string[] = useSegments();
   return (
-    <NativeTabs tintColor={C.tint}>
+    <NativeTabs tintColor={C.tint} hidden={short && (here.includes('model') || here.includes('together'))}>
       <NativeTabs.Trigger name="(browse)">
         <NativeTabs.Trigger.Label>Browse</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="building.2.fill" md="apartment" />

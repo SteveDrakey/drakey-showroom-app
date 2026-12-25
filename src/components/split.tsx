@@ -17,9 +17,9 @@ const SNAP = { damping: 32, stiffness: 320, mass: 1, overshootClamping: true };
  *  head: what stays. more: further down, peeking up from the bottom so the 3D keeps its room. fixed: it's needed, so it doesn't slide. */
 export function Split({ stage, head, children, more, fixed }: { stage: ReactNode; head: (open: boolean, show: () => void) => ReactNode; children: ReactNode; more?: ReactNode; fixed?: boolean }) {
   const [rest, setRest] = useState(0);
-  const { width, height, room, right, side } = useEdges(), inset = useSafeAreaInsets(), top = useHeaderHeight(), still = side || !!fixed;
+  const { width, height, room, right, side, short } = useEdges(), inset = useSafeAreaInsets(), top = useHeaderHeight(), still = side || !!fixed;
   // an open iPhone Duo folds down the middle, so that's where the two meet
-  const beside = Math.min(380, room * 0.46) + right, panel = Math.abs(beside - width / 2) < width * 0.02 ? width / 2 : beside;
+  const beside = (short ? room * 0.566 : Math.min(380, room * 0.46)) + right, panel = Math.abs(beside - width / 2) < width * 0.02 ? width / 2 : beside;
   const [want, setWant] = useState(true), open = want || still;
   const [tall, setTall] = useState(0), [kept, setKept] = useState(0), under = Math.max(tall - kept - inset.bottom, 0);
   const down = useSharedValue(0);   // 0 showing, 1 away

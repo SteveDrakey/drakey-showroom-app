@@ -15,7 +15,7 @@ export default function Photos() {
   const [n, setN] = useState(Number(at) || 0);
   return (
     <>
-      <Stack.Screen options={{ title: photos.length > 1 ? `${n + 1} of ${photos.length}` : '', headerTransparent: true, statusBarStyle: 'light', headerTintColor: '#ffffff', headerTitleStyle: { color: '#ffffff' }, contentStyle: { backgroundColor: '#000000' } }} />
+      <Stack.Screen options={{ title: photos.length > 1 ? `${n + 1} of ${photos.length}` : '', headerTransparent: true, scrollEdgeEffects: { top: width > height ? 'hidden' : 'automatic' }, statusBarStyle: 'light', headerTintColor: '#ffffff', headerTitleStyle: { color: '#ffffff' }, contentStyle: { backgroundColor: '#000000' } }} />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button icon={Platform.OS === 'ios' ? 'xmark' : CloseIcon} accessibilityLabel="Close" onPress={() => router.back()} />
       </Stack.Toolbar>

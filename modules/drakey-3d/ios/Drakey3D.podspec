@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   s.source         = { git: '' }
   s.static_framework = true
   s.dependency 'ExpoModulesCore'
-  s.frameworks     = 'ARKit', 'RealityKit', 'AVFoundation', 'MapKit'
+  s.frameworks     = 'ARKit', 'RealityKit', 'AVFoundation', 'MapKit', 'MetricKit'
   s.libraries      = 'c++'
   s.source_files   = '**/*.{h,cpp,swift}'
   s.resource_bundles = { 'Drakey3DPlaces' => ['Places/*.room'] }

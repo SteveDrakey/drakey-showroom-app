@@ -45,8 +45,8 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
       {state === 'loading' && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
       {stuck ? (
         <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} contentContainerStyle={styles.words} contentInsetAdjustmentBehavior="automatic">
-          {state === 'offline' ? <Offline onRetry={retry} />
-            : <Empty symbol={{ ios: 'exclamationmark.triangle', android: 'warning' }} title="Model Didn’t Load" text="Something went wrong with this one. Try again in a moment." action="Try again" onAction={retry} />}
+          {state === 'offline' ? <Offline small onRetry={retry} />
+            : <Empty small symbol={{ ios: 'exclamationmark.triangle', android: 'warning' }} title="Model Didn’t Load" text="Something went wrong with this one. Try again in a moment." action="Try again" onAction={retry} />}
         </ScrollView>
       ) : children}
     </View>
@@ -55,6 +55,6 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: '#1a1b1e', overflow: 'hidden' },
-  words: { flexGrow: 1, paddingBottom: 24 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  words: { flexGrow: 1, paddingBottom: 12 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   spinner: { padding: 14, borderRadius: 32, backgroundColor: 'rgba(0,0,0,.45)' },
 });

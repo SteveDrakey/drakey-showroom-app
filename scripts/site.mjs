@@ -24,7 +24,7 @@ const plain = feedCode.replace(/^\s*\/\/.*\n/gm, '').replace(/^\s*\/\*[\s\S]*?\*
 fs.writeFileSync(here('../src/lib/app-feed.js'), `// Made by scripts/site.mjs from the website's own code: change it there.\n${plain}`);
 const { appFeed } = await import(pathToFileURL(here('../src/lib/app-feed.js')).href);
 const list = p => JSON.parse(fs.readFileSync(from(p), 'utf8'));
-const feed = appFeed(list('src/catalog.json'), 'https://print-showcase.drakey.co.uk', list('src/cuts.json'));
+const feed = appFeed(list('src/catalog.json'), 'https://print-showcase.drakey.co.uk', list('src/cuts.json'), list('src/trending.json'));
 fs.writeFileSync(here('../assets/catalog.json'), JSON.stringify(feed));
 
 // plain ASCII, so the app keeps it at a byte a letter; and nothing in it may end the script early

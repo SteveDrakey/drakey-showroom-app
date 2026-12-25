@@ -54,7 +54,7 @@ function Explore({ item, view, on, flip, kit, stands }: { item: Item; view: RefO
         <Tile many label="Measure" on={on.measure} onPress={() => flip('measure')}><Icon name="ruler" on={on.measure} /></Tile>
         <Tile many label="Edges" on={on.lines} onPress={() => flip('lines')}><Icon name="square.grid.3x3" on={on.lines} /></Tile>
         {kit && <Tile many label="Take Apart" on={on.apart} onPress={() => flip('apart')}><Icon name="square.3.layers.3d.down.right" on={on.apart} /></Tile>}
-        {cuts && <Tile label="How It’s Cut" on={false} onPress={() => router.push({ pathname: '/cut/[slug]', params })}><Icon name="scissors" on={false} /></Tile>}
+        {cuts && <Tile label="How It’s Made" on={false} onPress={() => router.push({ pathname: '/cut/[slug]', params })}><Icon name="puzzlepiece.extension" on={false} /></Tile>}
         {item.geo && <Tile label="The Real One" on={false} onPress={() => void real()}><Icon name="globe.europe.africa.fill" on={false} /></Tile>}
         {item.guide && <Tile label="Instructions" on={false} onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/guide/${item.slug}`).catch(() => {})}><Icon name="book" on={false} /></Tile>}
       </Strip>

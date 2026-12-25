@@ -6,7 +6,9 @@
     "modules": [
       "Drakey3DModule",
       "DrakeySegmentsModule",
-      "DrakeyMapModule"
-    ]
+      "DrakeyMapModule",
+      "DrakeyReportsModule"
+    ],
+    "appDelegateSubscribers": ["DrakeyReportsStart"]
   }
 }

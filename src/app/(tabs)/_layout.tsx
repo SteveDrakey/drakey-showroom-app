@@ -15,10 +15,10 @@ export default function Tabs() {
     const sub = AppState.addEventListener('change', s => { if (s === 'active') void reload(); });
     return () => sub.remove();
   }, [reload]);
-  // no height for the tabs under a model's own buttons: they wait until somebody goes back
-  const { short } = useEdges(), here: string[] = useSegments();
+  // on its side a phone hasn't the height for the tabs as well as a model's own buttons, and they'd sit on top of them: they wait until somebody goes back or turns it
+  const { low } = useEdges(), here: string[] = useSegments();
   return (
-    <NativeTabs tintColor={C.tint} hidden={short && (here.includes('model') || here.includes('together'))}>
+    <NativeTabs tintColor={C.tint} hidden={low && (here.includes('model') || here.includes('together'))}>
       <NativeTabs.Trigger name="(browse)">
         <NativeTabs.Trigger.Label>Browse</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="building.2.fill" md="apartment" />

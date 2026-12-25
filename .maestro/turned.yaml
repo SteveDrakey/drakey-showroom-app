@@ -48,7 +48,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "Close"
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/willis-tower-colour", SEE: "Close" } }
 - setOrientation: LANDSCAPE_LEFT
-- waitForAnimationToEnd: { timeout: 20000 }
+- extendedWaitUntil: { visible: "a pause", timeout: 100000, optional: true }   # drawn as you watch, and slowly on these
 - takeScreenshot: ${LOOK}-7-drawings
 - assertVisible: "Close"
 - setOrientation: PORTRAIT

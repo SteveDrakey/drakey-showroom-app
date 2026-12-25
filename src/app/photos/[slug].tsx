@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, useWindowDimensions } from 'react-native';
 
+import { Picture } from '@/components/picture';
 import { Zoom } from '@/components/zoom';
 import { useCatalog } from '@/lib/catalog';
 import { bar } from '@/lib/icons';
@@ -26,7 +26,7 @@ export default function Photos() {
         onMomentumScrollEnd={e => setN(Math.round(e.nativeEvent.contentOffset.x / width))}
         renderItem={({ item: p, index }) => (
           <Zoom width={width} height={height} onZoom={setClose}>
-            <Image accessible source={p.u.replace('il_570xN', 'il_1588xN')} placeholder={p.u} placeholderContentFit="contain" style={{ width, height }} contentFit="contain" accessibilityLabel={`${item?.name}, photo ${index + 1} of ${photos.length}`} />
+            <Picture accessible source={p.u.replace('il_570xN', 'il_1588xN')} placeholder={p.u} placeholderContentFit="contain" style={{ width, height }} contentFit="contain" accessibilityLabel={`${item?.name}, photo ${index + 1} of ${photos.length}`} />
           </Zoom>
         )}
       />

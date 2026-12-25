@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -17,6 +16,7 @@ import { Drakey3DView, roomSupported, type StageRef, type View as Look } from '@
 import { drawingOf, useExplore } from './explore';
 import { GlassButton } from './glass';
 import { Choices } from './options';
+import { Picture } from './picture';
 import { Shelf } from './shelf';
 import { Split } from './split';
 import { Stage } from './stage';
@@ -118,12 +118,12 @@ function Model({ item }: { item: Item }) {
           {!show.prints && <View pointerEvents="box-none" style={styles.over}>
             {item.photos.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Photos, ${item.photos.length}`} onPress={go('/photos/[slug]')} style={styles.photo}>
-                <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" />
+                <Picture source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" />
               </Pressable>
             )}
             {drawing && (
               <Pressable accessibilityRole="button" accessibilityLabel="Drawings" onPress={go('/drawings/[slug]')} style={[styles.photo, styles.drawing]}>
-                <Image source={drawing} style={StyleSheet.absoluteFill} contentFit="cover" />
+                <Picture source={drawing} style={StyleSheet.absoluteFill} contentFit="cover" />
               </Pressable>
             )}
             <View style={{ flex: 1 }} pointerEvents="none" />

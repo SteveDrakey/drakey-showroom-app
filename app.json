@@ -17,7 +17,24 @@
         "NSCameraUsageDescription": "To show a model in your room at its real size.",
         "NSPhotoLibraryAddUsageDescription": "To save a picture of your models, when you ask it to.",
         "UIViewControllerBasedStatusBarAppearance": true,
-        "RCTAsyncStorageExcludeFromBackup": false
+        "RCTAsyncStorageExcludeFromBackup": false,
+        "DrakeyReports": "https://print-showcase.drakey.co.uk/api/app-report"
+      },
+      "privacyManifests": {
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCrashData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherDiagnosticData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+          }
+        ]
       }
     },
     "android": {
@@ -57,6 +74,7 @@
     "plugins": [
       "expo-router",
       "./plugins/release.js",
+      "./plugins/scene.js",
       "expo-font",
       "expo-localization",
       [

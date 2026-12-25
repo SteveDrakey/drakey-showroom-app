@@ -7,9 +7,9 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 45000, PIC: 14-model } }
 - tapOn: "Explore"
-- tapOn: "How It.s Cut"
-- extendedWaitUntil: { visible: "Where We Cut", timeout: 60000 }
-- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 15-how-its-cut } }
+- tapOn: "How It.s Made"
+- extendedWaitUntil: { visible: "On the Printer|Where the Joins Go", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 15-how-its-made } }
 - pressKey: Back
 - tapOn: "Burj Khalifa, .*out of 5 on Etsy.*"   # not the 3D view, which has its name too
 - extendedWaitUntil: { visible: "About This Model", timeout: 30000 }

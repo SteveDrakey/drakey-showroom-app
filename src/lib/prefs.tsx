@@ -5,6 +5,8 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 
 import { Drakey3DView } from '@/modules/drakey-3d';
 
+import { savedNames, savedOwned, savedPicks } from './tidy';
+
 /** The most models that stand side by side. */
 export const MOST = 5;
 /** And of the ones they own, on their own shelf. The website's 3D, on a phone that can't draw its own, has room for fewer. */
@@ -36,11 +38,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // whatever's been tapped before these arrive stays
-    AsyncStorage.getItem('saved').then(s => { if (s) setSaved(old => [...new Set([...old, ...JSON.parse(s) as string[]])]); }).catch(() => {});
-    AsyncStorage.getItem('wants').then(s => { if (s) setWants(old => ({ ...JSON.parse(s) as Record<string, Pick>, ...old })); }).catch(() => {});
-    AsyncStorage.getItem('owned').then(s => { if (s) setOwned(old => [...old, ...(JSON.parse(s) as Own[]).filter(o => !old.some(x => x.slug === o.slug))]); }).catch(() => {});
-    AsyncStorage.getItem('picks').then(s => { if (s) setPicks(old => ({ ...JSON.parse(s), ...old })); }).catch(() => {});
-    AsyncStorage.getItem('scale').then(s => { if (Number(s)) setScaleState(Number(s)); }).catch(() => {});
+    AsyncStorage.getItem('saved').then(s => { const was = savedNames(s); if (was.length) setSaved(old => [...new Set([...old, ...was])]); }).catch(() => {});
+    AsyncStorage.getItem('wants').then(s => { const was = savedPicks<Pick>(s); setWants(old => ({ ...was, ...old })); }).catch(() => {});
+    AsyncStorage.getItem('owned').then(s => { const was = savedOwned<Own>(s); if (was.length) setOwned(old => [...old, ...was.filter(o => !old.some(x => x.slug === o.slug))]); }).catch(() => {});
+    AsyncStorage.getItem('picks').then(s => { const was = savedPicks<Pick>(s); setPicks(old => ({ ...was, ...old })); }).catch(() => {});
+    AsyncStorage.getItem('scale').then(s => { if (Number(s) > 0) setScaleState(Number(s)); }).catch(() => {});
     AsyncStorage.getItem('place').then(p => { if (p) setPlaceState(p); }).catch(() => {});
     AsyncStorage.getItem('unit').then(u => { if (u === 'cm' || u === 'in') setUnitState(u); }).catch(() => {});
   }, []);

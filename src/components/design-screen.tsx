@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -17,6 +16,7 @@ import { useExplore } from './explore';
 import { GlassButton } from './glass';
 import { VIEWS } from './model-screen';
 import { Choices, Segments } from './options';
+import { Picture } from './picture';
 import { SiteDesign } from './site-design';
 import { Split } from './split';
 import { Stage } from './stage';
@@ -274,7 +274,7 @@ function Changed({ change, numbers, isNew, on, onPress }: { change: Change; numb
 
 function Pic({ src }: { src: string }) {
   const [shape, setShape] = useState(16 / 9);
-  return <Image accessible accessibilityLabel="Before and after" source={SITE + src} style={{ width: '100%', aspectRatio: shape, borderRadius: 12, backgroundColor: C.soft }} contentFit="contain" onLoad={e => setShape(e.source.width / Math.max(e.source.height, 1))} />;
+  return <Picture accessible accessibilityLabel="Before and after" source={SITE + src} style={{ width: '100%', aspectRatio: shape, borderRadius: 12, backgroundColor: C.soft }} contentFit="contain" onLoad={e => setShape(e.source.width / Math.max(e.source.height, 1))} />;
 }
 
 function Write({ writing, name, start, example, onClose, onPost }: { writing: Writing | null; name: string; start: string; example?: boolean; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {

@@ -1,0 +1,63 @@
+name: Android - crash
+# Does the Android app tell us when it can't open? (.maestro/droid-crash.py) Push to the branch droid-crash to run it. No keys, nothing is uploaded.
+# This app tells a pretend site on the machine it's tested on. That, and being allowed to without https, is all that's different.
+on: { push: { branches: [droid-crash] } }
+permissions: { contents: read }
+concurrency: { group: droid-crash, cancel-in-progress: true }
+jobs:
+  crash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('app.json', 'package-lock.json') }}
+          restore-keys: gradle-
+      - name: Build
+        run: |
+          npm ci && npm run typecheck && npx expo prebuild --platform android --no-install
+          sed -i 's|https://print-showcase.drakey.co.uk/api/app-report|http://10.0.2.2:8099/app-report|' modules/drakey-3d/android/src/*/AndroidManifest.xml
+          sed -i 's|<application |<application android:usesCleartextTraffic="true" |' android/app/src/main/AndroidManifest.xml
+          cd android && chmod +x gradlew && ./gradlew --no-daemon --build-cache assembleRelease -PreactNativeArchitectures=x86_64
+          mv app/build/outputs/apk/release/app-release.apk ../app.apk
+      - name: The app twice more, with mistakes put in on purpose
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml app.apk | grep -A2 -E "drakey.REPORTS|usesCleartext"
+          for fault in page start; do
+            python3 .maestro/faults.py $fault && git diff --stat src
+            mkdir -p assets-$fault/assets && npx expo export:embed --platform android --dev false --entry-file node_modules/expo-router/entry.js --bundle-output assets-$fault/assets/index.android.bundle --assets-dest faulty-assets
+            git checkout src
+            cp app.apk f.apk && (cd assets-$fault && zip -q -0 ../f.apk assets/index.android.bundle)
+            "$tools/zipalign" -f -P 16 4 f.apk faulty-$fault.apk && "$tools/apksigner" sign --ks android/app/debug.keystore --ks-pass pass:android faulty-$fault.apk && rm f.apk
+          done
+          ls -la *.apk
+      - name: Get ready
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers > /dev/null
+          Xvfb :7 -screen 0 1280x1024x24 +extension GLX & echo "DISPLAY=:7" >> "$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 6144M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -no-snapshot
+          disable-animations: false
+          script: adb shell settings put global hide_error_dialogs 1 && python3 -u .maestro/droid-crash.py app.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: droid-crash, path: shots, retention-days: 7 }

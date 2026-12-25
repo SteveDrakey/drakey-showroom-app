@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource, type ScrollViewInstance } from 'react-native';
 
@@ -12,6 +11,7 @@ import { C } from '@/lib/theme';
 import { SegmentsView } from '@/modules/drakey-3d';
 
 import { Picker } from './picker';
+import { Picture as Photo } from './picture';
 import { Txt, type Symbol } from './ui';
 import { SymbolView } from './symbol';
 
@@ -55,7 +55,7 @@ export function Tile({ label, on, many, onPress, children }: { label: string; on
 export function Picture({ source, on, many }: { source: ImageRequireSource | string; on: boolean; many?: boolean }) {
   return (
     <View style={[styles.ring, styles.square, { borderColor: on ? C.tint : 'transparent' }]}>
-      <Image source={source} style={styles.picture} contentFit="cover" />
+      <Photo source={source} style={styles.picture} contentFit="cover" />
       {many && on && <View style={styles.check}><SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} size={20} tintColor={C.tint} /></View>}
     </View>
   );

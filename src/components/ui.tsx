@@ -1,6 +1,6 @@
 import type { SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 
 import { usePrefs, type Pick } from '@/lib/prefs';
 import { C } from '@/lib/theme';
@@ -99,6 +99,16 @@ export function Section({ title, note, children }: { title?: string; note?: stri
       {title && <Txt type="headline" style={styles.sectionLabel} accessibilityRole="header">{title}</Txt>}
       <View style={styles.box}>{children}</View>
       {note && <Txt type="footnote" dim style={styles.sectionLabel}>{note}</Txt>}
+    </View>
+  );
+}
+
+/** One that's on or off. */
+export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <View style={styles.row}>
+      <Txt style={{ flex: 1 }}>{label}</Txt>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} />
     </View>
   );
 }

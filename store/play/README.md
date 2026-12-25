@@ -44,7 +44,7 @@ somebody's order.
 | Category | Shopping |
 | Free or paid | Free |
 | Website | https://print-showcase.drakey.co.uk |
-| Privacy policy | https://print-showcase.drakey.co.uk/privacy (its app section only mentions iPhone and iPad so far) |
+| Privacy policy | https://print-showcase.drakey.co.uk/privacy |
 | Email | Google needs one and shows it to everybody. Pick one that's meant for that |
 
 ## App access
@@ -76,15 +76,19 @@ Category: all other app types. No to violence, fear, sex, bad language, drugs, g
 
 ## Data safety
 
-- Does the app collect or share any of the data types? **Yes** (comments).
+- Does the app collect or share any of the data types? **Yes** (comments and crash reports).
 - Is it all encrypted on its way? **Yes.**
-- Can people ask for it to be deleted? **Yes.** They can delete their own comment in the app, or message us on Etsy for anything else.
+- Can people ask for it to be deleted? **Yes.** They can delete their own comment in the app, or message us on Etsy for anything else. Crash reports go after 90 days.
 - Accounts: the app doesn't have them.
 
 | Data | Collected | Shared | Kept | Needed or optional | Why |
 |---|---|---|---|---|---|
 | Personal info > Name | Yes | No | Yes | Optional | App functionality |
 | App activity > Other user-generated content | Yes | No | Yes | Optional | App functionality |
+| App info and performance > Crash logs | Yes | No | Yes | Optional | App functionality |
+| App info and performance > Diagnostics | Yes | No | Yes | Optional | App functionality |
+
+Crash logs and diagnostics: whether a version opened, and what went wrong if it didn't (`Reports.kt`). There's a switch for them in About, and nothing in them says whose phone it is.
 
 Everything else is No:
 

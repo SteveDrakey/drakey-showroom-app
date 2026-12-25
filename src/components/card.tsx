@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { shareModel } from '@/lib/share';
 import { C } from '@/lib/theme';
 import { useTowers } from '@/lib/towers';
 
+import { Picture } from './picture';
 import { Disc, Heart, Txt } from './ui';
 
 /** note: said in place of the price. onEdit: a button to change how they have it, where the heart was. */
@@ -30,7 +30,7 @@ export function Card({ item, note, onEdit }: { item: Item; note?: string; onEdit
         <Link.Trigger>
           <Pressable accessibilityRole="link" accessibilityLabel={[item.name, badge, mine && !onEdit && 'on your shelf', real, range, price].filter(Boolean).join(', ')}
             style={styles.card}>
-            <Image source={item.image} style={styles.image} contentFit="cover" transition={150} recyclingKey={item.slug} />
+            <Picture source={item.image} style={styles.image} contentFit="cover" transition={150} recyclingKey={item.slug} />
             <View style={styles.body}>
               <Txt type="headline" numberOfLines={fontScale > 1.5 ? undefined : 2}>{item.name}</Txt>
               <Txt type="footnote" dim numberOfLines={fontScale > 1.5 ? undefined : 1}>{real || range}</Txt>

@@ -41,8 +41,12 @@ jobs:
           jarsigner -verify out/drakey-showroom.aab | tee verified.txt; grep -q '^jar verified' verified.txt
           echo "signed with $got"; [ -n "$got" ] && [ "$got" = "$want" ] && echo "which is the upload key"
           echo "version code $BUILD_NUMBER"; ls -la out
+          mkdir -p symbols && find android/app/build -name "index.android.bundle.map" -exec cp {} symbols/ \; ; ls -la symbols
       - uses: actions/upload-artifact@v7
         with: { name: play, path: out, retention-days: 30 }
+      # what turns the numbers in a crash report (Reports.kt) back into lines of our code
+      - uses: actions/upload-artifact@v7
+        with: { name: "droid-symbols-${{ github.run_id }}", path: symbols, retention-days: 90 }
   google:
     needs: bundle   # a job of its own: signing in to Google is for this one only, and nothing is installed in it
     runs-on: ubuntu-latest

@@ -69,18 +69,29 @@ home = sim("get_app_container", dev, ID, "data").stdout.strip()
 box = f"{home}/Library/Application Support/{ID}/RCTAsyncLocalStorage_V1"; os.makedirs(box, exist_ok=True)
 json.dump({"owned": json.dumps([{"slug": s} for s in ("merdeka-118", "the-shard", "one-wtc", "burj-khalifa")]), "saved": json.dumps(["willis-tower-colour", "shanghai-tower", "chrysler-building-colour"]), "comment-rules": "yes"}, open(f"{box}/manifest.json", "w"))
 
+def opened(link):
+    """The way expo-linking hears of one: simctl's own openurl stops to ask first."""
+    return (f'expr -l objc -- (void)[(id)[(Class)NSClassFromString(@"NSNotificationCenter") defaultCenter] postNotificationName:(id)@"onURLReceived" object:(id)0 userInfo:'
+            f'(id)[(Class)NSClassFromString(@"NSDictionary") dictionaryWithObject:(id)[(Class)NSClassFromString(@"NSURL") URLWithString:(id)@"drakeyshowroom://{link}"] forKey:(id)@"url"]]')
+def same(a, b):   # to the byte, near enough: another page is never this close
+    return all(map(os.path.exists, (a, b))) and abs(os.path.getsize(a) / os.path.getsize(b) - 1) < .004
+
 only, bad = sys.argv[1:], 0
+part, parts = map(int, os.environ.get("DUO_PART", "0/1").split("/"))   # which share of the pages: one Mac takes over an hour for them all
+mine = [p for i, p in enumerate(PAGES) if (p in only if only else i % parts == part)]
 sim("launch", dev, ID, t=400); time.sleep(60); print("the first time:", "open" if pid() else "GONE")
-for page, link in PAGES.items():
-    if only and page not in only: continue
-    pose(180, "portrait")
+pose(180, "portrait"); time.sleep(5); picture("0-as-it-opens")
+for page in mine:
+    link, begun = PAGES[page], time.time(); pose(180, "portrait")
     sim("terminate", dev, ID); time.sleep(1); sim("launch", dev, ID, t=400); time.sleep(12)
     p = pid()
     if not p: print(page, "GONE as it opened"); bad = 1; continue
-    if link: ask(p, f'expr -l objc -- (void)[(Class)NSClassFromString(@"RCTLinkingManager") application:{APP} openURL:(id)[(Class)NSClassFromString(@"NSURL") URLWithString:@"drakeyshowroom://{link}"] options:(id)[(Class)NSClassFromString(@"NSDictionary") dictionary]]'); time.sleep(25)
+    said = ask(p, opened(link)) if link else ""
+    if link: time.sleep(20)
     for name, fold, way in POSES:
         pose(fold, way); picture(f"{page}-{name}")
+        if link and name == POSES[0][0] and same(f"shots/{page}-{name}.png", "shots/0-as-it-opens.png"): print(page, "DIDN'T OPEN", said[-900:]); bad = 1; break
         if page == "browse": print(name, re.findall(r"UIEdgeInsets[^)\n]*|frame = \([^)]*\)", ask(p, f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows"]', f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows.safeAreaInsets"]'))[:4])
-    ok = pid() == p; bad |= not ok; print(page, "fine" if ok else "GONE", flush=True)
+    ok = pid() == p; bad |= not ok; print(page, "fine" if ok else "GONE", round(time.time() - begun), "s", flush=True)
 sim("shutdown", dev)
 sys.exit(bad)

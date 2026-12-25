@@ -6,6 +6,8 @@ permissions: { contents: read }
 jobs:
   # the camera code isn't in the simulator's build: release.yml compiles that.
   iphone:
+    # the Duo's pages are shared out: one Mac takes over an hour
+    strategy: { fail-fast: false, matrix: { part: "${{ fromJSON(contains(github.event.head_commit.message, '[duo]') && '[0, 1, 2]' || '[0]') }}" } }
     runs-on: xcode-27
     timeout-minutes: 75
     steps:
@@ -36,7 +38,7 @@ jobs:
         if: steps.built.outputs.cache-hit == 'true'
         run: npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js --bundle-output DrakeyShowroom.app/main.jsbundle --assets-dest DrakeyShowroom.app
       - name: Look
-        env: { FLOW: "${{ contains(github.event.head_commit.message, '[explore]') && 'explore-only' || contains(github.event.head_commit.message, '[pages]') && 'pages' || contains(github.event.head_commit.message, '[printing]') && 'prints' || contains(github.event.head_commit.message, '[live]') && 'live' || contains(github.event.head_commit.message, '[design]') && 'design' || contains(github.event.head_commit.message, '[links]') && 'links' || contains(github.event.head_commit.message, '[tips]') && 'tips' || contains(github.event.head_commit.message, '[audit]') && 'audit' || contains(github.event.head_commit.message, '[slide]') && contains(github.event.head_commit.message, '[cut]') && 'slide cut' || contains(github.event.head_commit.message, '[slide]') && 'slide' || contains(github.event.head_commit.message, '[cut]') && 'cut' || 'look' }}", DUO: "${{ contains(github.event.head_commit.message, '[duo]') && '1' || '' }}", DUO_ONLY: "" }
+        env: { FLOW: "${{ contains(github.event.head_commit.message, '[explore]') && 'explore-only' || contains(github.event.head_commit.message, '[pages]') && 'pages' || contains(github.event.head_commit.message, '[printing]') && 'prints' || contains(github.event.head_commit.message, '[live]') && 'live' || contains(github.event.head_commit.message, '[design]') && 'design' || contains(github.event.head_commit.message, '[links]') && 'links' || contains(github.event.head_commit.message, '[tips]') && 'tips' || contains(github.event.head_commit.message, '[audit]') && 'audit' || contains(github.event.head_commit.message, '[slide]') && contains(github.event.head_commit.message, '[cut]') && 'slide cut' || contains(github.event.head_commit.message, '[slide]') && 'slide' || contains(github.event.head_commit.message, '[cut]') && 'cut' || 'look' }}", DUO: "${{ contains(github.event.head_commit.message, '[duo]') && '1' || '' }}", DUO_ONLY: "", DUO_PART: "${{ matrix.part }}/3" }
         run: |
           if [ -n "$DUO" ]; then python3 -u .maestro/duo.py $DUO_ONLY; exit; fi
           ID=$(xcrun simctl list devices available -j | python3 .maestro/pick.py)
@@ -60,7 +62,7 @@ jobs:
           exit ${bad:-0}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: iphone, path: shots, retention-days: 3 }
+        with: { name: "iphone${{ matrix.part || '' }}", path: shots, retention-days: 3 }
   # iPhone only for now: put [android] in the commit message to run this
   android:
     if: ${{ contains(github.event.head_commit.message, '[android]') }}

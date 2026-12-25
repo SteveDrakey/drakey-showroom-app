@@ -47,6 +47,8 @@ type Props = ViewProps & {
   rides?: boolean;
   /** how much of the bottom has something over it, in points: the model keeps clear of it. 92 unless said */
   covered?: number;
+  /** how much of each side is out of sight, or under the phone's own buttons (iPhone Duo) */
+  edge?: number;
   onState: (e: { nativeEvent: { state: ViewState } }) => void;
 };
 

@@ -34,7 +34,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   const [state, setState] = useState<ViewState>('loading');
   const [again, setAgain] = useState(0);
   const { top } = useSafeAreaInsets();   // the words sit in the middle of what shows under the bar at the top, so the button isn't behind the panel
-  const { left, right, side, column } = useEdges(), clear = { left, right: column || (side ? 0 : right) }, named = use(TitleOnPanel);   // beside it there's the panel, unless that's on the left
+  const { left, right, side, column, short } = useEdges(), clear = { left, right: column || (side ? 0 : right) }, named = use(TitleOnPanel);   // beside it there's the panel, unless that's on the left
   const retry = () => { setState('loading'); setAgain(n => n + 1); };
   const stuck = state === 'offline' || state === 'missing' || state === 'failed';
   // the clock and battery sit on the wall behind the model, not on the app's own background
@@ -43,12 +43,12 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   if (!Drakey3DView) return null;
   return (
     <View style={styles.fill}>
-      {/* under a Duo's buttons on the right, and as far again out of sight on the left, so the model's in the middle of what's clear */}
-      <Drakey3DView key={again} ref={ref} style={[StyleSheet.absoluteFill, { left: -column }]} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
+      {/* under a Duo's buttons on one side, and as far again out of sight on the other, so the model's in the middle of what's clear */}
+      <Drakey3DView key={again} ref={ref} style={[StyleSheet.absoluteFill, { left: -column, right: short ? -left : 0 }]} edge={column || (short ? left : 0)} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
         pins={show?.prints ? [] : pins} picking={picking} change={change} {...show} rides={rides} onPin={e => onPin?.(e.nativeEvent.id)} onPick={e => onPick?.(e.nativeEvent)}
         onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'ready') onReady?.(); if (s === 'missing') { void refresh(); items.forEach(i => { if (i.design) void openDesign(i.slug).catch(() => {}); }); } }} />
       {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: named ? C.text as string : clock === 'light' ? '#ffffff' : '#000000' } }} />}
-      {state === 'loading' && <View pointerEvents="none" style={[styles.middle, { right: column }]}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
+      {state === 'loading' && <View pointerEvents="none" style={[styles.middle, { left: short ? left : 0, right: column }]}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
       {stuck ? (
         <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} contentContainerStyle={[styles.words, { paddingBottom: top + 54, paddingLeft: clear.left, paddingRight: clear.right }]} contentInsetAdjustmentBehavior="automatic">
           {state === 'offline' ? <Offline small onRetry={retry} />

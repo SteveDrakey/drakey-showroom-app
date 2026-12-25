@@ -52,7 +52,7 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
         {!mine && <Stack.Toolbar.Button icon="dice" accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />}
         <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />
       </Stack.Toolbar>
-      <Split stage={
+      <Split wraps stage={
         <Stage ref={view} items={items} on={these} dark={dark} ratio={ratio} mine={mine}>
           <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />

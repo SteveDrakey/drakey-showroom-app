@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { use, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource, type ScrollViewInstance } from 'react-native';
 
 import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
@@ -13,14 +13,16 @@ import { SegmentsView } from '@/modules/drakey-3d';
 
 import { Picker } from './picker';
 import { Picture as Photo } from './picture';
+import { Wraps } from './split';
 import { Txt } from './ui';
 
 export function Segments({ names, at, onPick }: { names: string[]; at: number; onPick: (i: number) => void }) {
   return SegmentsView && <SegmentsView names={names} at={at} onPick={e => onPick(e.nativeEvent.at)} style={styles.segments} />;
 }
 
-/** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. */
+/** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. In a panel with the height to spare it's as many rows as it needs. */
 export function Strip({ children, short, ref }: { children: ReactNode; short?: boolean; ref?: Ref<ScrollViewInstance> }) {
+  if (use(Wraps)) return <View style={styles.rows}>{children}</View>;
   return <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView>;
 }
 
@@ -187,7 +189,7 @@ export function Things({ items }: { items: Item[] }) {
 }
 
 const styles = StyleSheet.create({
-  segments: { height: 36 }, bleed: { marginHorizontal: -16, flexGrow: 0 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
+  segments: { height: 36 }, rows: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 14 }, bleed: { marginHorizontal: -16, flexGrow: 0 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
   tile: { alignItems: 'center', gap: 4 }, name: { textAlign: 'center' }, pressed: { opacity: 0.6 },
   ring: { borderWidth: 2.5, padding: 3, borderCurve: 'continuous' }, square: { width: 76, height: 76, borderRadius: 20 }, round: { width: 60, height: 60, borderRadius: 30, marginVertical: 4 },
   picture: { flex: 1, borderRadius: 15, backgroundColor: C.soft }, check: { position: 'absolute', right: 2, bottom: 2, borderRadius: 10, backgroundColor: C.bg },

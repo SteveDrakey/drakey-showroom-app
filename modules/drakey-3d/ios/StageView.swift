@@ -68,6 +68,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   var name = "3D model"
   /// points at the bottom that buttons cover
   var covered: Float = 92
+  /// How much of each side is out of sight or under something: iPhone Duo stands its clock and buttons over one side, and the page hides as much of the other (stage.tsx).
+  var edge: CGFloat = 0 { didSet { if edge != oldValue { setNeedsLayout() } } }
 
   private struct Built { let parts: [(slot: Int, piece: Int?, mesh: MeshResource, raw: LowLevelMesh)]; let low, high: SIMD3<Float> }
   private final class Kept { let built: Built; init(_ b: Built) { built = b } }
@@ -106,7 +108,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   // where you're looking from
   private var angle: Float = -0.46, tilt: Float = 0.3, distance: Float = 1, reach: ClosedRange<Float> = 0.05...4
-  private var target = SIMD3<Float>.zero, framed = false, framedFor = CGSize.zero, fitFor: CGSize?
+  private var target = SIMD3<Float>.zero, framed = false, framedFor = CGSize.zero, framedEdge: CGFloat = 0, fitFor: (size: CGSize, edge: CGFloat)?
   private var drift = SIMD2<Float>.zero, flight: (from: Shot, to: Shot, start: CFTimeInterval, length: CFTimeInterval)?
   private var clock: CADisplayLink?
   private struct Shot { var angle, tilt, distance: Float; var target: SIMD3<Float> }
@@ -802,13 +804,13 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   override func layoutSubviews() {
     super.layoutSubviews()
     if let stage { Self.fill(stage.layer) }
-    guard bounds.size != framedFor, !camera, !loaded.isEmpty, bounds.width > 0, bounds.height > 0 else { return }
+    guard bounds.size != framedFor || edge != framedEdge, !camera, !loaded.isEmpty, bounds.width > 0, bounds.height > 0 else { return }
     guard framed else { frame(); return }
     // showing all of it? still do, from the side they'd turned it to. Closer in, stay on what they're looking at
-    fitFor = framedFor
+    fitFor = (framedFor, framedEdge)
     let all = (flight?.to.distance ?? distance) >= whole(from: heading).distance * 0.97
     fitFor = nil
-    if all { jump(whole(from: heading)) } else { framedFor = bounds.size; limits(); layPins() }
+    if all { jump(whole(from: heading)) } else { (framedFor, framedEdge) = (bounds.size, edge); limits(); layPins() }
   }
 
   /// A view that's growing shows the last picture until the next one's drawn. Left alone that sits in the middle with dark strips over and under it
@@ -829,14 +831,14 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     reach = max(far * 0.25, 0.03)...max(whole().distance * 2, 2)
   }
 
-  /// How much of the width there's nothing over. iPhone Duo stands its clock and buttons over the right, and the page leaves as much again out of sight on the left (stage.tsx).
-  private var openWidth: CGFloat { max(bounds.width - 2 * safeAreaInsets.right, 1) }
+  /// How much of the width there's nothing over.
+  private var openWidth: CGFloat { max(bounds.width - 2 * edge, 1) }
 
   /// Far enough back that every corner fits (viewer.js, fitDistance), clear of the bars over the top and bottom.
   private func fit(_ low: SIMD3<Float>, _ high: SIMD3<Float>, _ away: SIMD3<Float>, _ at: SIMD3<Float>) -> Float {
-    let view = fitFor ?? bounds.size, h = max(Float(view.height), 1), v = tan(eye.camera.fieldOfViewInDegrees * .pi / 360)
+    let view = fitFor?.size ?? bounds.size, h = max(Float(view.height), 1), v = tan(eye.camera.fieldOfViewInDegrees * .pi / 360)
     var up = v * (1 - 2 * min(Float(safeAreaInsets.top) / h, 0.3)) * 0.92, down = v * (1 - 2 * min(covered / h, 0.3)) * 0.96
-    let side = v * max(Float(view.width - 2 * safeAreaInsets.right), 1) / h * 0.92
+    let side = v * max(Float(view.width - 2 * (fitFor?.edge ?? edge)), 1) / h * 0.92
     if show != nil { up = v * max(1 - (Float(safeAreaInsets.top) + Self.bar) / h, 0.35) * 0.94; down = up }
     let right = simd_normalize(simd_cross(-away, [0, 1, 0])), over = simd_cross(right, -away)
     var d: Float = 0
@@ -927,14 +929,14 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   private func jump(_ s: Shot) {
     flight = nil
     (angle, tilt, distance, target) = (s.angle, s.tilt, s.distance, s.target)
-    framedFor = bounds.size
+    (framedFor, framedEdge) = (bounds.size, edge)
     limits()
     aim()
   }
 
   private func fly(_ to: Shot, _ length: CFTimeInterval = 0.6) {
     drift = .zero
-    framedFor = bounds.size
+    (framedFor, framedEdge) = (bounds.size, edge)
     if UIAccessibility.isReduceMotionEnabled || clock == nil { jump(to); return }
     var to = to
     to.angle = angle + remainder(to.angle - angle, 2 * .pi)   // the short way round
@@ -1351,7 +1353,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       (SIMD3(low.x, low.y, near.z), SIMD3(high.x, low.y, near.z), s.x),
       (SIMD3(near.x, low.y, low.z), SIMD3(near.x, low.y, high.z), s.z),
     ]
-    let path = CGMutablePath(), room = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: safeAreaInsets.right, bottom: CGFloat(covered) - 60, right: safeAreaInsets.right))
+    let path = CGMutablePath(), room = bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: edge, bottom: CGFloat(covered) - 60, right: edge))
     for (tag, end) in zip(tags, ends) {
       tag.isHidden = true
       guard let a = seen(end.from), let b = seen(end.to) else { continue }
@@ -1373,7 +1375,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       left.center.x -= over
       right.center.x += over
     }
-    for t in tags where !t.isHidden { t.center.x = min(max(t.center.x, safeAreaInsets.right + t.bounds.width / 2 + 6), bounds.width - safeAreaInsets.right - t.bounds.width / 2 - 6) }
+    for t in tags where !t.isHidden { t.center.x = min(max(t.center.x, edge + t.bounds.width / 2 + 6), bounds.width - edge - t.bounds.width / 2 - 6) }
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     rules.path = path
@@ -1410,7 +1412,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
       addSubview(rider)
     }
     let top = safeAreaInsets.top + 16, bottom = bounds.height - CGFloat(covered) - 8, tall = min(max(bottom - top, 100), 260)
-    rider.frame = CGRect(x: bounds.width - 46 - safeAreaInsets.right, y: (top + bottom - tall) / 2, width: 44, height: tall)
+    rider.frame = CGRect(x: bounds.width - 46 - max(edge, safeAreaInsets.right), y: (top + bottom - tall) / 2, width: 44, height: tall)
     if !rider.isTracking { rider.at = min(max((target.y - ride.low) / max(ride.high - ride.low, 0.001), 0), 1) }
   }
 
@@ -1492,7 +1494,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     let size = show.bar.sizeThatFits(CGSize(width: openWidth - 32, height: 60)), foot = bounds.height - 36
     show.bar.frame = CGRect(x: (bounds.width - size.width) / 2, y: foot - size.height, width: size.width, height: size.height)
     let top = safeAreaInsets.top + 16, bottom = foot - size.height - 14, tall = min(max(bottom - top, 100), 260)
-    show.slider.frame = CGRect(x: bounds.width - 46 - safeAreaInsets.right, y: (top + bottom - tall) / 2, width: 44, height: tall)
+    show.slider.frame = CGRect(x: bounds.width - 46 - max(edge, safeAreaInsets.right), y: (top + bottom - tall) / 2, width: 44, height: tall)
   }
 
   /// Down to the layer it's on, from above, to see each line; or back to all of it.

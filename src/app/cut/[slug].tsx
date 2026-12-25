@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Choice, Offline, Row, Section, Txt } from '@/components/ui';
 import { SITE, useCatalog, type Cut, type Item } from '@/lib/catalog';
@@ -39,7 +40,8 @@ function HowItsCut({ item, from }: { item: Item; from?: Item }) {
     <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
     </Stack.Toolbar>
-    <ScrollView contentInsetAdjustmentBehavior="automatic" onAccessibilityEscape={() => router.back()} style={{ backgroundColor: C.grouped }} contentContainerStyle={styles.page}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" onAccessibilityEscape={() => router.back()} style={{ backgroundColor: C.grouped }}>
+    <SafeAreaView edges={['left', 'right']} style={styles.page}>
       <View style={styles.gap}>
         {own && <Txt type="title2" bold accessibilityRole="header">{item.name}</Txt>}
         {own && <Txt>At {at(cut)} it comes in {comes}.</Txt>}
@@ -66,6 +68,7 @@ function HowItsCut({ item, from }: { item: Item; from?: Item }) {
           <Row label="Instructions" last onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/guide/${item.slug}`).catch(() => {})} />
         </Section>
       )}
+    </SafeAreaView>
     </ScrollView>
     </>
   );
@@ -94,9 +97,13 @@ function OnThePrinter({ cut, plates, name }: { cut: Cut; plates: NonNullable<Cut
 /** A drawing from the website, with nothing behind it so it suits light and dark. */
 function Picture({ of: { u, w, h }, tall, says }: { of: { u: string; w: number; h: number }; tall: number; says: string }) {
   const [failed, setFailed] = useState(false);
-  const width = Math.min(useWindowDimensions().width - 32, tall * w / h, 620);   // 620: an iPad shows this page narrower than its screen
+  const [room, setRoom] = useState(0), width = Math.min(room, tall * w / h);
   if (failed) return <Offline what="These drawings come" onRetry={() => setFailed(false)} />;
-  return <Image source={u} accessible accessibilityLabel={says} contentFit="contain" transition={150} onError={() => setFailed(true)} style={{ width, height: width * h / w, alignSelf: 'center' }} />;
+  return (
+    <View onLayout={e => setRoom(e.nativeEvent.layout.width)}>
+      {room > 0 && <Image source={u} accessible accessibilityLabel={says} contentFit="contain" transition={150} onError={() => setFailed(true)} style={{ width, height: width * h / w, alignSelf: 'center' }} />}
+    </View>
+  );
 }
 
 function Words({ title, children }: { title: string; children: ReactNode }) {

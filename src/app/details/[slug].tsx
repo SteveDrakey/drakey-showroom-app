@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Picture } from '@/components/picture';
 import { LINKS, Row, Section, Txt } from '@/components/ui';
@@ -27,7 +28,8 @@ function About({ item }: { item: Item }) {
     <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
     </Stack.Toolbar>
-    <ScrollView contentInsetAdjustmentBehavior="automatic" onAccessibilityEscape={() => router.back()} style={{ backgroundColor: C.grouped }} contentContainerStyle={styles.page}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" onAccessibilityEscape={() => router.back()} style={{ backgroundColor: C.grouped }}>
+    <SafeAreaView edges={['left', 'right']} style={styles.page}>
       <View>
         <Txt type="title2" bold accessibilityRole="header">{item.name}</Txt>
         {!!where && <Txt dim>{where}</Txt>}
@@ -65,6 +67,7 @@ function About({ item }: { item: Item }) {
       <Section note="You pay on Etsy, never in this app, and the price there is the one that counts. Prices here are in pounds; Etsy can show them in your own currency. Colours vary a little between screens.">
         <Row label="See It on Etsy" symbol={LINKS.out} last onPress={() => void Linking.openURL(item.url)} />
       </Section>
+    </SafeAreaView>
     </ScrollView>
     </>
   );

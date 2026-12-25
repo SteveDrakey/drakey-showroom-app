@@ -3,14 +3,15 @@ import { ActivityIndicator, RefreshControl, ScrollView } from 'react-native';
 
 import { Empty, Offline, Txt } from '@/components/ui';
 import { Timelapse, useLive } from '@/components/workshop';
+import { usePage } from '@/lib/edges';
 import { C } from '@/lib/theme';
 
 /** The cameras on our printers. */
 export default function Live() {
   const { cameras, failed, reload } = useLive();
-  const [pulling, setPulling] = useState(false);
+  const [pulling, setPulling] = useState(false), page = usePage();
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 28, maxWidth: 700, width: '100%', alignSelf: 'center' }}
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.bg }} contentContainerStyle={{ ...page, flexGrow: 1, gap: 28 }}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); void reload(true).finally(() => setPulling(false)); }} />}>
       {cameras?.length ? (
         <>

@@ -7,6 +7,7 @@ import { useCatalog, type Item } from '@/lib/catalog';
 import { useNativeModels } from '@/lib/choice';
 import { setClock } from '@/lib/clock';
 import { useOpenDesign } from '@/lib/designs';
+import { useEdges } from '@/lib/edges';
 import { usePlace } from '@/lib/places';
 import { C } from '@/lib/theme';
 import { Drakey3DView, type Pin, type Spot, type StageRef, type ViewState } from '@/modules/drakey-3d';
@@ -32,6 +33,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   const [state, setState] = useState<ViewState>('loading');
   const [again, setAgain] = useState(0);
   const { top } = useSafeAreaInsets();   // the words sit in the middle of what shows under the bar at the top, so the button isn't behind the panel
+  const { left, right, side } = useEdges(), clear = { left, right: side ? 0 : right };   // to the right of it there's the panel
   const retry = () => { setState('loading'); setAgain(n => n + 1); };
   const stuck = state === 'offline' || state === 'missing' || state === 'failed';
   // the clock and battery sit on the wall behind the model, not on the app's own background
@@ -46,17 +48,17 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
       {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: clock === 'light' ? '#ffffff' : '#000000' } }} />}
       {state === 'loading' && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
       {stuck ? (
-        <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} contentContainerStyle={[styles.words, { paddingBottom: top + 54 }]} contentInsetAdjustmentBehavior="automatic">
+        <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} contentContainerStyle={[styles.words, { paddingBottom: top + 54, paddingLeft: clear.left, paddingRight: clear.right }]} contentInsetAdjustmentBehavior="automatic">
           {state === 'offline' ? <Offline small onRetry={retry} />
             : <Empty small symbol={{ ios: 'exclamationmark.triangle', android: 'warning' }} title="Model Didn’t Load" text="Something went wrong with this one. Try again in a moment." action="Try again" onAction={retry} />}
         </ScrollView>
-      ) : children}
+      ) : <View pointerEvents="box-none" style={[styles.over, clear]}>{children}</View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: '#1a1b1e', overflow: 'hidden' },
-  words: { flexGrow: 1 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  over: { position: 'absolute', top: 0, bottom: 0 }, words: { flexGrow: 1 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   spinner: { padding: 14, borderRadius: 32, backgroundColor: 'rgba(0,0,0,.45)' },
 });

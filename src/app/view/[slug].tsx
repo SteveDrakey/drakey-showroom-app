@@ -96,7 +96,7 @@ function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; min
         </ScrollView>
       )}
       {!!hint && (
-        <SafeAreaView edges={['top']} pointerEvents="none" style={styles.hintBox}>
+        <SafeAreaView edges={['top', 'left', 'right']} pointerEvents="none" style={styles.hintBox}>
           <Txt type="subheadline" bold accessibilityLiveRegion="polite" style={[styles.hint, styles.labelText]}>{hint}</Txt>
         </SafeAreaView>
       )}
@@ -112,6 +112,6 @@ function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; min
 const styles = StyleSheet.create({
   fill: { flex: 1 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' }, cover: { flexGrow: 1, justifyContent: 'center', paddingBottom: 24 },
   label: { position: 'absolute', bottom: 104, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,.6)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 },
-  hintBox: { position: 'absolute', top: 56, left: 24, right: 24, alignItems: 'center' }, hint: { textAlign: 'center', backgroundColor: 'rgba(0,0,0,.6)', borderRadius: 18, borderCurve: 'continuous', overflow: 'hidden', paddingHorizontal: 16, paddingVertical: 10 },
+  hintBox: { position: 'absolute', top: 56, left: 0, right: 0, paddingHorizontal: 24, alignItems: 'center' }, hint: { textAlign: 'center', backgroundColor: 'rgba(0,0,0,.6)', borderRadius: 18, borderCurve: 'continuous', overflow: 'hidden', paddingHorizontal: 16, paddingVertical: 10 },
   labelText: { color: '#ffffff' },
 });

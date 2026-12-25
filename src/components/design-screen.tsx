@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ActivityIndicator, Alert, AppState, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SITE, useCatalog, type Change, type Item } from '@/lib/catalog';
 import { ratioOf, useChoice } from '@/lib/choice';
-import { answers, designAt, inShop, isCode, remember, TRY, useComments, useOpenDesign, type Comment } from '@/lib/designs';
+import { agree, agreed, answers, designAt, inShop, isCode, remember, TRY, useComments, useOpenDesign, type Comment } from '@/lib/designs';
 import { bar } from '@/lib/icons';
 import { usePrefs } from '@/lib/prefs';
 import { keepPhoto, shareCode, shareDesign, sharePicture } from '@/lib/share';
@@ -86,7 +87,7 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
   const { picks } = usePrefs();
   const { size, colour, sizeLabel } = useChoice(item);
   const open = useOpenDesign();
-  const { all: wrote, failed, mine, name, post, edit, remove, reload } = useComments(example ? TRY.key : item.slug);
+  const { all: wrote, failed, mine, name, post, edit, remove, reload, theirs, isHidden, report, hideFrom, showHidden } = useComments(example ? TRY.key : item.slug);
   const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
   const view = useRef<StageRef>(null);
   const [tab, setTab] = useState(fresh && design.history.length ? 1 : 0);
@@ -121,9 +122,10 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
 
   // numbered in the order they came, as on the website; closed ones step aside unless someone's answered since
   const list = (all ?? []).filter(c => !c.parent).map((c, i) => {
-    const thread = (all ?? []).filter(r => r.parent === c.id), done = design.done.includes(c.id), no = !!design.replies[c.id]?.no;
+    const thread = (all ?? []).filter(r => r.parent === c.id && !isHidden(r)), done = design.done.includes(c.id), no = !!design.replies[c.id]?.no;
     return { c, n: i + 1, thread, done, no, closed: (done || no) && !(thread.length && !thread.at(-1)!.shop) };
-  });
+  }).filter(x => !isHidden(x.c));
+  const away = (all ?? []).filter(isHidden).length;
   const closed = list.filter(x => x.closed).length, shown = list.filter(x => closedToo || !x.closed);
   const pins = tab !== 0 ? [] : [
     ...shown.map(x => ({ id: x.c.id, label: x.done ? '✓' : String(x.n), closed: x.closed, point: x.c.point, normal: x.c.normal })),
@@ -139,6 +141,11 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
   const ask = (id: string) => Alert.alert('Delete this comment?', example ? 'It’s only on this phone.' : 'It goes for everyone with the link.', [
     { text: 'Keep', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: () => void remove(id).catch((e: Error) => Alert.alert('Not Deleted', e.message)) },
+  ]);
+  const wrong = (c: Comment) => Alert.alert('Report or Hide', `Something wrong with this comment? Report it and we’ll look at it. It’s hidden here straight away.\n\nOr hide everything from ${c.name || 'anyone with no name'} here.`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Hide Their Comments', onPress: () => { setReading(null); hideFrom(c.name ?? ''); } },
+    { text: 'Report It', style: 'destructive', onPress: () => void report(c).then(() => { setReading(null); Alert.alert('Thanks', example ? 'This is an example, so nothing was sent.' : 'We’ll look at it.'); }).catch((e: Error) => Alert.alert('Not Reported', e.message)) },
   ]);
   const lit = showing === null ? undefined : design.history[showing]?.mesh;
 
@@ -190,7 +197,7 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
                 <Word label="Comment on All of It" onPress={say('all')} />
                 <Word label="I’m Happy With It" onPress={say('happy')} />
               </View>
-              {all === null ? failed ? <Word label="The comments didn’t load. Try Again" onPress={() => void reload()} /> : <ActivityIndicator {...BUSY} /> : !shown.length ? <Txt dim style={{ textAlign: 'center' }}>{closed ? 'Every comment has been dealt with.' : 'No comments yet. Something not right? Tap Comment on a Spot, then tap the model.'}</Txt> : null}
+              {all === null ? failed ? <Word label="The comments didn’t load. Try Again" onPress={() => void reload()} /> : <ActivityIndicator {...BUSY} /> : !shown.length ? <Txt dim style={{ textAlign: 'center' }}>{closed ? 'Every comment has been dealt with.' : away ? 'The comments here are hidden.' : 'No comments yet. Something not right? Tap Comment on a Spot, then tap the model.'}</Txt> : null}
               {shown.map(({ c, n, thread, done, no }) => {
                 const on = reading === c.id, ours = design.replies[c.id];
                 return (
@@ -198,18 +205,20 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
                     <Txt type="footnote" dim>{[`${n}`, c.name, day(c.created), c.edited && 'edited', done ? 'Done ✓' : no ? 'Not changing' : null].filter(Boolean).join(' · ')}</Txt>
                     <Txt numberOfLines={on ? undefined : 3}>{c.text}</Txt>
                     {ours && <Said who="Drakey 3D Prints" text={ours.text} />}
-                    {(on ? thread : thread.slice(-1)).map(r => <Said key={r.id} who={r.shop ? 'Drakey 3D Prints' : r.name || 'Someone'} text={r.text} onDelete={on && mine[r.id] ? () => ask(r.id) : undefined} />)}
+                    {(on ? thread : thread.slice(-1)).map(r => <Said key={r.id} who={r.shop ? 'Drakey 3D Prints' : r.name || 'Someone'} text={r.text} onDelete={on && mine[r.id] ? () => ask(r.id) : undefined} onWrong={on && theirs(r) ? () => wrong(r) : undefined} />)}
                     {on && (
-                      <View style={{ flexDirection: 'row', gap: 20 }}>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
                         <Word label="Reply" onPress={() => setWriting({ answer: c })} />
                         {mine[c.id] && <Word label="Edit" onPress={() => setWriting({ edit: c })} />}
                         {mine[c.id] && <Word label="Delete" bad onPress={() => ask(c.id)} />}
+                        {theirs(c) && <Word label="Report or Hide" onPress={() => wrong(c)} />}
                       </View>
                     )}
                   </Pressable>
                 );
               })}
               {closed > 0 && <Word label={closedToo ? 'Hide the Ones Dealt With' : `Show ${closed} Dealt With`} onPress={() => setClosedToo(!closedToo)} />}
+              {away > 0 && <Word label={`Show ${away} Hidden`} onPress={showHidden} />}
             </>
           )}
 
@@ -250,12 +259,13 @@ function Word({ label, bad, onPress }: { label: string; bad?: boolean; onPress: 
   return <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress} style={({ pressed }) => [{ minHeight: 36, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Txt type="subheadline" bold style={{ color: bad ? '#e5484d' : C.tint }}>{label}</Txt></Pressable>;
 }
 
-function Said({ who, text, onDelete }: { who: string; text: string; onDelete?: () => void }) {
+function Said({ who, text, onDelete, onWrong }: { who: string; text: string; onDelete?: () => void; onWrong?: () => void }) {
   return (
     <View style={styles.said}>
       <Txt type="footnote" bold>{who}</Txt>
       <Txt type="subheadline">{text}</Txt>
       {onDelete && <Word label="Delete" bad onPress={onDelete} />}
+      {onWrong && <Word label="Report or Hide" onPress={onWrong} />}
     </View>
   );
 }
@@ -286,6 +296,13 @@ function Write({ writing, name, start, example, onClose, onPost }: { writing: Wr
   );
 }
 
+/** Said once, before their first comment. Reading the terms first leaves what they've written where it is. */
+const rules = () => new Promise<boolean>(done => Alert.alert('Before You Post', 'Keep it about the design. Nothing rude, threatening, sexual or against the law: we take those down.\n\nPosting means you agree to our terms.', [
+  { text: 'Read the Terms', onPress: () => { done(false); setTimeout(() => void WebBrowser.openBrowserAsync(`${SITE}/terms`).catch(() => {}), 400); } },
+  { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+  { text: 'I Agree', onPress: () => { void agree(); done(true); } },
+], { cancelable: false }));
+
 function Form({ closing, writing, name, start, example, onClose, onPost }: { closing: RefObject<() => void>; writing: Writing; name: string; start: string; example?: boolean; onClose: () => void; onPost: (text: string, by: string) => Promise<void> }) {
   const [text, setText] = useState(start);
   const [by, setBy] = useState(name);
@@ -294,7 +311,8 @@ function Form({ closing, writing, name, start, example, onClose, onPost }: { clo
   const about = 'spot' in writing ? writing.about : undefined;
   const close = () => (text.trim() && text !== start ? Alert.alert('Throw this away?', undefined, [{ text: 'Keep Writing', style: 'cancel' }, { text: 'Throw Away', style: 'destructive', onPress: onClose }]) : onClose());
   useEffect(() => { closing.current = busy ? () => {} : close; });
-  const post = () => {
+  const post = async () => {
+    if (!(await agreed()) && !(await rules())) return;
     setBusy(true);
     setError('');
     onPost(text, by).then(onClose).catch((e: Error) => { setError(e.message); setBusy(false); });

@@ -32,7 +32,7 @@ export default function About() {
             <Toggle label="Send crash reports" value={reports} onChange={on => { setReporting(on); setReports(on); }} />
           </Section>
         )}
-        <Section note={`Building names describe what each model shows. We aren’t affiliated with or endorsed by any building’s owners or architects.\n\nThe term “Etsy” is a trademark of Etsy, Inc. This application uses the Etsy API but is not endorsed or certified by Etsy, Inc.\n\nVersion ${Constants.expoConfig?.version ?? ''}`}>
+        <Section note={`Building names describe what each model shows. We aren’t affiliated with or endorsed by any building’s owners or architects.\n\nThe term “Etsy” is a trademark of Etsy, Inc. This Application uses Etsy’s API, but is not endorsed or certified by Etsy.\n\nVersion ${Constants.expoConfig?.version ?? ''}`}>
           <Row label="Privacy" onPress={page('privacy')} />
           <Row label="Terms" onPress={page('terms')} last />
         </Section>

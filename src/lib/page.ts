@@ -150,6 +150,7 @@ export const exampleScript = (design: { slug: string }, first: object[]) => `(()
     const all = read(), b = how && how.body ? JSON.parse(how.body) : {}, keep = x => localStorage.setItem(KEY, JSON.stringify(x));
     if (way === 'GET') return say({ comments: ${JSON.stringify(first)}.concat(all) });
     if (way === 'DELETE') { keep(all.filter(c => c.id !== b.id && c.parent !== b.id)); return say({ ok: true }); }
+    if (b.report) return say({ reported: b.report }, 201);
     const text = String(b.text || '').trim();
     if (!text) return say({ error: 'Write something first.' }, 400);
     if (way === 'PATCH') { const c = all.find(x => x.id === b.id); if (!c) return say({ error: 'That comment has gone.' }, 404); c.text = text; c.edited = new Date().toISOString(); keep(all); return say({ comment: c }); }

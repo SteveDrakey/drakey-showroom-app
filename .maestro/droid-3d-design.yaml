@@ -17,6 +17,10 @@ appId: uk.co.drakey.showroom
 - inputText: "Only a test"
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 04-writing } }
 - tapOn: "Post"
+# the rules, once
+- extendedWaitUntil: { visible: "Before You Post", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 04b-rules } }
+- tapOn: "I Agree"
 - extendedWaitUntil: { visible: ".*Only a test.*", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 05-posted } }
 # its disc on the model opens it, and turns to it
@@ -56,3 +60,26 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "Your comment", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 13-all-of-it } }
 - tapOn: "Cancel"
+# somebody else's comment: reported, which hides it, still hidden when it's opened again, and brought back
+- extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 20000 }
+- tapOn: "Comment 1"
+- swipe: { start: "50%, 92%", end: "50%, 72%", duration: 700 }
+- extendedWaitUntil: { visible: "Report or Hide", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 14-somebody-elses } }
+- tapOn: "Report or Hide"
+- extendedWaitUntil: { visible: "Report It", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 15-report } }
+- tapOn: "Report It"
+- extendedWaitUntil: { visible: ".*nothing was sent.*", timeout: 20000 }
+- tapOn: "OK"
+- extendedWaitUntil: { notVisible: ".*yours go wherever you tap.*", timeout: 20000 }
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- openLink: "drakeyshowroom://concept/example"
+- extendedWaitUntil: { visible: ".*Only a test.*", timeout: 60000 }
+- assertNotVisible: ".*yours go wherever you tap.*"
+- scrollUntilVisible: { element: "Show 1 Hidden", timeout: 30000 }
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 16-hidden } }
+- tapOn: "Show 1 Hidden"
+- extendedWaitUntil: { visible: "Comment 1", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 17-back } }

@@ -2,7 +2,7 @@ import CloseIcon from '@expo/material-symbols/close.xml';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Share, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
 import { Lost } from '@/components/lost';
@@ -20,7 +20,8 @@ const page = () => (require('@/assets/drawings.json') as { html: string }).html;
 export default function Drawings() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const item = useCatalog().bySlug.get(slug);
-  return item ? <Sheets item={item} /> : <Lost />;
+  // it covers the whole screen, and iOS stops telling the app underneath when a turned phone's edges move: so it asks for itself
+  return item ? <SafeAreaProvider style={styles.fill}><Sheets item={item} /></SafeAreaProvider> : <Lost />;
 }
 
 function Sheets({ item }: { item: Item }) {

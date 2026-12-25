@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { newInShop, priceAt, useCatalog, type Item } from '@/lib/catalog';
+import { newInShop, priceAt, trendingOf, useCatalog, type Item } from '@/lib/catalog';
 import { tally } from '@/lib/search';
 import { tallest, useTowers } from '@/lib/towers';
 
@@ -37,13 +37,13 @@ function groupBy(what: (typeof GROUPS)[number], items: Item[], metres: (m: numbe
 export default function ListScreen() {
   const { by, of } = useLocalSearchParams<{ by: string; of: string }>();
   const router = useRouter();
-  const { items, bySlug } = useCatalog();
+  const { items, bySlug, trending } = useCatalog();
   const [sort, setSort] = useState(by === 'tall' || by === 'ten' ? 'Tallest building' : 'Standard'), [group, setGroup] = useState<(typeof GROUPS)[number] | null>(null), { metres } = useTowers();
   const shown = useMemo(() => {
-    const some = by === 'ten' ? tallest(items.filter(i => i.card), 10) : items.filter(i => i.card && (by === 'all' || (by === 'new' ? newInShop(i) : by === 'tall' ? i.realHeight && !i.model.mount : by === 'scale' ? priceAt(i, Number(of.slice(2)), bySlug) !== undefined : by === 'set' ? i.place?.city === of && i.category !== 'Christmas' : (by === 'type' ? i.category : by === 'city' ? i.place?.city : i.place?.country) === of)));
+    const some = by === 'trending' ? trendingOf(trending, bySlug) : by === 'ten' ? tallest(items.filter(i => i.card), 10) : items.filter(i => i.card && (by === 'all' || (by === 'new' ? newInShop(i) : by === 'tall' ? i.realHeight && !i.model.mount : by === 'scale' ? priceAt(i, Number(of.slice(2)), bySlug) !== undefined : by === 'set' ? i.place?.city === of && i.category !== 'Christmas' : (by === 'type' ? i.category : by === 'city' ? i.place?.city : i.place?.country) === of)));
     const s = SORTS[sort];
     return s ? some.sort(s) : some;
-  }, [items, bySlug, by, of, sort]);
+  }, [items, bySlug, trending, by, of, sort]);
   // only the ways that split this list up
   const ways = useMemo(() => GROUPS.map(g => [g, groupBy(g, shown, metres)] as const).filter(([, l]) => l.length > 1), [shown, metres]);
   const groups = ways.find(([g]) => g === group)?.[1];

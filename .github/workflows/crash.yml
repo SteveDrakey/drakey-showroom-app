@@ -37,6 +37,10 @@ jobs:
           done
       - name: What it says it sends
         run: plutil -convert xml1 -o - DrakeyShowroom.app/PrivacyInfo.xcprivacy | grep -A14 CollectedDataTypes
+      - uses: actions/setup-java@v6
+        with: { distribution: microsoft, java-version: 21 }
+      - name: Maestro, which taps Open for it
+        run: for i in 1 2 3; do curl -fsSL https://get.maestro.mobile.dev | bash; [ -x ~/.maestro/bin/maestro ] && break; sleep 5; done
       - run: python3 -u .maestro/crash.py
       - uses: actions/upload-artifact@v7
         if: always()

@@ -10,8 +10,8 @@ import { savedFeed, tidyFeed } from './tidy';
 export const SITE = 'https://print-showcase.drakey.co.uk';
 
 export type Size = { key: string; ratio: number | null; cm: number; dim: string; days: number[] | null };
-/** How it's cut at a size, with a drawing of it. keys and dowels: how many join the pieces. */
-export type Cut = { ratio: number | null; cm: number; pieces: number; keys: number; dowels: number; u: string; w: number; h: number };
+/** The pieces it's made in at a size, with a drawing of them. keys and dowels: how many join them. plates: each print, as it lies on the printer. */
+export type Cut = { ratio: number | null; cm: number; pieces: number; keys: number; dowels: number; u: string; w: number; h: number; plates?: { u: string; w: number; h: number; time: string; grams: number }[] };
 export type Review = { r: number; t: string; d?: string };
 export type Item = {
   slug: string; name: string; category: string; url: string; card: boolean; image: string;
@@ -33,7 +33,7 @@ export type Design = {
 };
 /** The 3D files the site has now. A model that's been updated gets a new file name, and the old one goes. */
 type Live = { models?: Record<string, { file?: string }> };
-export type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; items: Item[] };
+export type Feed = { version: number; made?: number; shop: string; palette: Record<string, { hex: string; finish: string }>; joint?: { u: string; w: number; h: number }; /** the most looked at on Etsy lately, best first: the site works it out */ trending?: string[]; items: Item[] };
 
 const start = bundled as unknown as Feed;
 /** Something from the site: null if there's no connection (or a hotel's sign-in page answers instead), undefined if the site hasn't got it. */
@@ -57,7 +57,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   // The app ships with a list, then keeps the last one it fetched. A site without /app.json leaves things as they are.
   const ask = useCallback(async () => {
-    const [live, list] = await Promise.all([get('/live.json', 30) as Promise<Live | null | undefined>, packed.only ? undefined : get('/app.json', 60)]);
+    // live.json is tiny. If that can't get here, we say so without waiting for the list to give up as well
+    const quick = (get('/live.json', 20) as Promise<Live | null | undefined>).then(live => { if (live === null) setOffline(true); return live; });
+    const [live, list] = await Promise.all([quick, packed.only ? null : get('/app.json', 60)]);
     setOffline(live === null && list === null);
     const now = Object.entries(live?.models ?? {}).flatMap(([slug, m]) => (typeof m?.file === 'string' ? [[slug, m.file]] : []));
     if (now.length) setFiles(Object.fromEntries(now));
@@ -121,6 +123,8 @@ export function priceAt(i: Item, ratio: number, bySlug: Map<string, Item>) {
 
 export const money = (v: number) => '£' + (Number.isInteger(v) ? v : v.toFixed(2));
 export const newInShop = (i: Item) => i.isNew || (!!i.created && Date.now() / 1000 - i.created < 30 * 86400);
+/** What's trending, in order. Nothing if the site hasn't said. */
+export const trendingOf = (slugs: string[] | undefined, bySlug: Map<string, Item>) => (slugs ?? []).flatMap(s => { const i = bySlug.get(s); return i?.card ? [i] : []; });
 /** Etsy prices are kept as "size|colour"; a listing without one of the choices leaves that side empty. */
 export const priceOf = (i: Item, size?: string, colour?: string) =>
   [`${size ?? ''}|${colour ?? ''}`, `${size ?? ''}|`, `|${colour ?? ''}`, '|'].map(k => i.prices[k]).find(v => v !== undefined) ?? null;

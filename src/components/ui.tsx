@@ -57,13 +57,15 @@ export function Heart({ slug, name, as, style }: { slug: string; name: string; a
 }
 
 /** Nothing to show here: a symbol, what's going on, and what to do about it. */
-export function Empty({ symbol, title, text, action, onAction }: { symbol: Symbol; title: string; text: string; action?: string; onAction?: () => void }) {
+/** small: it's in part of a page, like the top half of a model's. */
+export function Empty({ symbol, title, text, action, onAction, small, children }: { symbol: Symbol; title: string; text: string; action?: string; onAction?: () => void; small?: boolean; children?: ReactNode }) {
   return (
-    <View style={styles.empty}>
+    <View style={[styles.empty, small && { minHeight: 0, paddingVertical: 4 }]}>
       <SymbolView name={symbol} size={52} tintColor={C.dim} />
       <Txt type="title2" bold style={styles.centre} accessibilityRole="header">{title}</Txt>
       <Txt type="subheadline" dim style={styles.centre}>{text}</Txt>
       {action && onAction && <Button label={action} onPress={onAction} style={{ marginTop: 12 }} />}
+      {children}
     </View>
   );
 }
@@ -82,8 +84,8 @@ const styles = StyleSheet.create({
 });
 
 /** what: the thing that comes from the internet. */
-export function Offline({ onRetry, what = 'The 3D models load' }: { onRetry: () => void; what?: string }) {
-  return <Empty symbol={{ ios: 'wifi.slash', android: 'wifi_off' }} title="No Connection"
+export function Offline({ onRetry, what = 'The 3D models load', small }: { onRetry: () => void; what?: string; small?: boolean }) {
+  return <Empty small={small} symbol={{ ios: 'wifi.slash', android: 'wifi_off' }} title="No Connection"
     text={`${what} from the internet. Check your signal or Wi-Fi, then try again.`} action="Try Again" onAction={onRetry} />;
 }
 

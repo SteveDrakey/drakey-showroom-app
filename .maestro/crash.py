@@ -28,6 +28,11 @@ def wait(yes, t):
 kinds = lambda since=0: [b["kind"] for _, _, b in got[since:]]
 def new(app):
     sim("terminate", dev, ID); sim("uninstall", dev, ID); r = sim("install", dev, app, t=900); assert not r.returncode, r.stderr
+def go(link):
+    """Follows a link into the app. iOS asks first, so somebody has to tap Open."""
+    open("go.yaml", "w").write(f'appId: {ID}\n---\n- openLink: "{link}"\n- tapOn: {{ text: "Open", optional: true }}\n- waitForAnimationToEnd: {{ timeout: 5000 }}\n')
+    r = sh(os.path.expanduser("~/.maestro/bin/maestro"), "--device", dev, "test", "go.yaml", t=300)
+    if r.returncode: print("the link didn't open:", (r.stdout + r.stderr)[-600:])
 def picture(name): sim("io", dev, "screenshot", f"shots/{name}.png")
 rows = []
 def say(name, ok, **more): rows.append({"on": name, "fine": bool(ok), **more}); print(json.dumps(rows[-1]), flush=True)
@@ -50,7 +55,7 @@ FULL = ["code", "open", "settled", "start"]
 # somebody who's never had it
 new(real); sim("launch", dev, ID); wait(lambda: "settled" in kinds(), 150); time.sleep(3)
 say("the first time", sorted(set(kinds())) == FULL and len({b["id"] for *_, b in got}) == 1 and pid(), kinds=kinds(), notes=[b for *_, b in got])
-sim("openurl", dev, "drakeyshowroom://about"); time.sleep(8); picture("about"); sim("ui", dev, "appearance", "dark"); time.sleep(3); picture("about-dark"); sim("ui", dev, "appearance", "light")
+go("drakeyshowroom://about"); time.sleep(4); picture("about"); sim("ui", dev, "appearance", "dark"); time.sleep(3); picture("about-dark"); sim("ui", dev, "appearance", "light")
 sim("terminate", dev, ID); n = len(got); sim("launch", dev, ID); time.sleep(40)
 say("the second time: nothing to say", kinds(n) == [] and pid(), kinds=kinds(n))
 
@@ -78,7 +83,7 @@ say("the site was in trouble", told == set(FULL) and set(kinds(n)) == set(FULL),
 sim("terminate", dev, ID); n = len(got); sim("launch", dev, ID); time.sleep(25); say("and only once", kinds(n) == [], kinds=kinds(n))
 
 # a page that can't be drawn: the app stays, and says
-new(f"page/{APP}"); sim("launch", dev, ID); time.sleep(40); n = len(got); sim("openurl", dev, "drakeyshowroom://details/willis-tower"); wait(lambda: "error" in kinds(n), 40)
+new(f"page/{APP}"); sim("launch", dev, ID); time.sleep(40); n = len(got); go("drakeyshowroom://details/willis-tower"); wait(lambda: "error" in kinds(n), 40)
 oops = [b for *_, b in got[n:] if b["kind"] == "error"]; picture("page")
 say("a page that can't be drawn", oops and "Put in on purpose" in oops[0]["text"] and pid(), kinds=kinds(n), text=oops[0]["text"][:600] if oops else None)
 

@@ -62,7 +62,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "Cancel"
 # somebody else's comment: reported, which hides it, still hidden when it's opened again, and brought back
 - extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 20000 }
-- tapOn: "Comment 1"
+- tapOn: ".*yours go wherever you tap.*"   # in the list: the model may be turned so its disc is out of sight
 - swipe: { start: "50%, 92%", end: "50%, 72%", duration: 700 }
 - extendedWaitUntil: { visible: "Report or Hide", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 14-somebody-elses } }
@@ -78,8 +78,12 @@ appId: uk.co.drakey.showroom
 - openLink: "drakeyshowroom://concept/example"
 - extendedWaitUntil: { visible: ".*Only a test.*", timeout: 60000 }
 - assertNotVisible: ".*yours go wherever you tap.*"
-- scrollUntilVisible: { element: "Show 1 Hidden", timeout: 30000 }
+- swipe: { start: "50%, 92%", end: "50%, 62%", duration: 700 }
+- swipe: { start: "50%, 92%", end: "50%, 62%", duration: 700 }
+- extendedWaitUntil: { visible: "Show 1 Hidden", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 16-hidden } }
 - tapOn: "Show 1 Hidden"
-- extendedWaitUntil: { visible: "Comment 1", timeout: 20000 }
+- swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }
+- swipe: { start: "50%, 62%", end: "50%, 95%", duration: 700 }
+- extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 17-back } }

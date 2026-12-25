@@ -1,5 +1,5 @@
 # Opens the app on brand new devices and sees whether it's still running: first time, after going away and back, and opened again.
-# open.py ipad | iphone | faults | offline | old-<version>. ipad, iphone: the newest iOS. old-18.6: that one, which can take half an hour to start the first time. faults: iOS handing the running app a new window scene, and mistakes put in on purpose (faults.py).
+# open.py duo | ipad | iphone | faults | offline | old-<version>. duo: the folding one, on every iOS here that has it, and the version Apple turned down on it too. ipad, iphone: the newest iOS. old-18.6: that one, which can take half an hour to start the first time. faults: iOS handing the running app a new window scene, and mistakes put in on purpose (faults.py).
 # offline: no internet, and a connection that never answers.
 # Prints a table, keeps pictures, logs and crash reports in shots/.
 import glob, json, os, re, shutil, subprocess, sys, time
@@ -42,10 +42,10 @@ def try_on(runtime, k, name="", steps=None, app=APP):
         if up.returncode: row["start"] = "STOPPED the device didn't start: " + (up.stdout + up.stderr)[-150:]
         sim("spawn", dev, "defaults", "write", "-g", "AppleLocale", "-string", "en_US")
         sim("spawn", dev, "defaults", "write", "-g", "AppleLanguages", "-array", "en-US")
-        for _ in range(3):
+        for _ in range(4):
             got = sim("install", dev, app, t=900)
             if not sim("get_app_container", dev, ID).returncode: break
-            time.sleep(20)
+            time.sleep(20); sim("boot", dev, t=900); sim("bootstatus", dev, "-b", t=1500)   # the simulator itself falls over now and then
         else: row["install"] = "NOT INSTALLED " + got.stderr[-300:]
         log = open(f"shots/{name}.txt", "w")
         said = subprocess.Popen(["xcrun", "simctl", "spawn", dev, "log", "stream", "--level", "error", "--style", "compact", "--predicate", 'process == "DrakeyShowroom" OR (process == "SpringBoard" AND eventMessage CONTAINS "drakey")'], stdout=log, stderr=log)
@@ -71,6 +71,18 @@ def usual(dev, row, name):
         now = pid(dev)
         row[step] = "open" if now and (step != "back" or now == was) else f"GONE {out.stderr[-120:]}".strip()
         picture(dev, name, step)
+
+def folds(dev, row, name):
+    """The usual, then turned on its side and back, and opened and closed if this Xcode can do that from here."""
+    usual(dev, row, name); was = pid(dev)
+    for hub in ("pose", "posture", "fold", "hinge"):
+        for tool in (("simctl",), ("devicectl", "device")):
+            said = sh("xcrun", *tool, "help", hub, t=60) if tool[0] == "simctl" else sh("xcrun", *tool, hub, "--help", t=60)
+            if not said.returncode and "nrecognized" not in said.stdout + said.stderr: print(tool, hub, said.stdout[:1500], said.stderr[:300])
+    for look in ("dark", "light"):
+        sim("ui", dev, "appearance", look); time.sleep(4)
+    sim("ui", dev, "content_size", "accessibility-extra-large"); time.sleep(5); picture(dev, name, "big-words"); sim("ui", dev, "content_size", "large"); time.sleep(3)
+    row["changed about"] = "open" if pid(dev) == was else "GONE"
 
 def ask(p, *lines):
     """Says these to the running app through the debugger. Gives back what it answered."""
@@ -124,6 +136,11 @@ if part in WANT:
         found = [(r, k) for r in latest if (k := kind(r, w))]
         if found: try_on(*found[0])
         else: print("none here:", w)
+if part == "duo":
+    print(sim("help").stdout); print(sh("xcrun", "devicectl", "device", "--help", t=60).stdout)
+    for r in runtimes:
+        k = kind(r, r"iPhone Duo.*")
+        if k and len(r.get("supportedDeviceTypes", [])) < 5: try_on(r, k, "", folds); os.path.isdir(OLD) and try_on(r, k, "the last version", folds, OLD)
 phone, pad = kind(newest, r"iPhone \d+"), kind(newest, r"iPad Pro 11.*")
 if part == "faults":
     try_on(newest, phone, "new scene", new_scene)
@@ -143,4 +160,4 @@ if part == "offline":
 bad = [r for r in rows if "last-version" not in r["on"] and (r["crash reports"] or any(isinstance(v, str) and re.match("GONE|STOPPED", v) for v in r.values()) or r.get("install"))]
 print("\n".join(json.dumps(r) for r in rows)); print(f"{len(rows) - len(bad)} of {len(rows)} fine")
 json.dump(rows, open(f"shots/table-{part}.json", "w"), indent=1)
-sys.exit(1 if bad else 0)
+sys.exit(1 if bad or not rows else 0)

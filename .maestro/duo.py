@@ -1,7 +1,7 @@
 # Every screen on a pretend iPhone Duo, open and shut, each way up, and half folded: pictures in shots/, for looking at. python3 duo.py [page ...]
 # Nothing's tapped: a page is opened by its link, and the phone's folded and turned with the page still there, as somebody would. duo.m does the folding.
 # Never the printers' cameras: whatever's on the bed is somebody's.
-import json, os, re, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 
 ID = "uk.co.drakey.showroom"
 os.makedirs("shots", exist_ok=True)
@@ -29,15 +29,37 @@ print(k["name"], r["version"])
 dev = sim("create", "duo", k["identifier"], r["identifier"]).stdout.strip()
 sim("boot", dev, t=900); print(sim("bootstatus", dev, "-b", t=1800).stdout[-200:])
 b = sh("clang", "-fobjc-arc", "-framework", "Foundation", "-o", "duo", ".maestro/duo.m"); print(b.stderr[-1500:])
-for _ in range(4):
-    got = sim("install", dev, "DrakeyShowroom.app", t=900)
-    if not sim("get_app_container", dev, ID).returncode: break
-    time.sleep(20)
-else: sys.exit("not installed " + got.stderr)
+def install():
+    for _ in range(4):
+        got = sim("install", dev, "DrakeyShowroom.app", t=900)
+        if not sim("get_app_container", dev, ID).returncode: return
+        time.sleep(20)
+    sys.exit("not installed " + got.stderr)
 
 def pid():
-    m = re.search(r"^(\S+)\s+\S+\s+UIKitApplication:" + re.escape(ID), sim("spawn", dev, "launchctl", "list", t=60).stdout, re.M)
+    """What's running, or None. A slow Mac that didn't say isn't an app that's stopped, so it's asked again."""
+    for _ in range(4):
+        got = sim("spawn", dev, "launchctl", "list", t=90)
+        if got.returncode == 0 and got.stdout: break
+        print("  (no answer yet:", got.returncode, got.stderr.strip()[:80] + ")")
+    m = re.search(r"^(\S+)\s+\S+\s+UIKitApplication:" + re.escape(ID), got.stdout, re.M)
     return m[1] if m and m[1] != "-" else None
+
+REPORTS = os.path.expanduser("~/Library/Logs/DiagnosticReports")
+def why():
+    """What iOS wrote down about it, when it isn't running."""
+    print("  reports:", [f for f in (os.listdir(REPORTS) if os.path.isdir(REPORTS) else []) if "Drakey" in f])
+    asks = f'process == "DrakeyShowroom" OR (process IN {{"SpringBoard", "runningboardd", "launchd_sim"}} AND eventMessage CONTAINS "{ID}")'
+    print("\n".join("  " + l[:300] for l in sim("spawn", dev, "log", "show", "--last", "4m", "--style", "compact", "--predicate", asks, t=280).stdout.splitlines()[-70:]))
+
+# the very first start, on a phone that's never had it: four times over
+firsts = []
+for n in range(4):
+    install(); said = sim("launch", dev, ID, t=400); time.sleep(40); ok = bool(pid()); firsts.append(ok)
+    print("first start", n + 1, "open" if ok else "GONE", "| launch said", said.returncode, (said.stdout + said.stderr).strip()[:200], flush=True)
+    if not ok: why()
+    sim("terminate", dev, ID); sim("uninstall", dev, ID)
+install()
 def ask(p, *lines):
     out = sh("xcrun", "lldb", "--batch", "-p", p, *[x for l in lines for x in ("-o", l)], "-o", "detach", t=240); return out.stdout + out.stderr
 APP = '(id)[(Class)NSClassFromString(@"UIApplication") sharedApplication]'
@@ -70,22 +92,22 @@ box = f"{home}/Library/Application Support/{ID}/RCTAsyncLocalStorage_V1"; os.mak
 json.dump({"owned": json.dumps([{"slug": s} for s in ("merdeka-118", "the-shard", "one-wtc", "burj-khalifa")]), "saved": json.dumps(["willis-tower-colour", "shanghai-tower", "chrysler-building-colour"]), "comment-rules": "yes"}, open(f"{box}/manifest.json", "w"))
 
 def opened(link):
-    """The way expo-linking hears of one: simctl's own openurl stops to ask first."""
-    return (f'expr -l objc -- (void)[(id)[(Class)NSClassFromString(@"NSNotificationCenter") defaultCenter] postNotificationName:(id)@"onURLReceived" object:(id)0 userInfo:'
-            f'(id)[(Class)NSClassFromString(@"NSDictionary") dictionaryWithObject:(id)[(Class)NSClassFromString(@"NSURL") URLWithString:(id)@"drakeyshowroom://{link}"] forKey:(id)@"url"]]')
+    """What React Native's told when a link comes in to the scene: simctl's own openurl stops to ask first."""
+    return (f'expr -l objc -- (void)[(id)[(Class)NSClassFromString(@"NSNotificationCenter") defaultCenter] postNotificationName:(id)@"RCTOpenURLNotification" object:(id)0 userInfo:'
+            f'(id)[(Class)NSClassFromString(@"NSDictionary") dictionaryWithObject:(id)@"drakeyshowroom://{link}" forKey:(id)@"url"]]')
 def same(a, b):   # to the byte, near enough: another page is never this close
     return all(map(os.path.exists, (a, b))) and abs(os.path.getsize(a) / os.path.getsize(b) - 1) < .004
 
-only, bad = sys.argv[1:], 0
+only, bad = sys.argv[1:], not all(firsts)
 part, parts = map(int, os.environ.get("DUO_PART", "0/1").split("/"))   # which share of the pages: one Mac takes over an hour for them all
 mine = [p for i, p in enumerate(PAGES) if (p in only if only else i % parts == part)]
-sim("launch", dev, ID, t=400); time.sleep(60); print("the first time:", "open" if pid() else "GONE")
+sim("launch", dev, ID, t=400); time.sleep(30)
 pose(180, "portrait"); time.sleep(5); picture("0-as-it-opens")
 for page in mine:
     link, begun = PAGES[page], time.time(); pose(180, "portrait")
     sim("terminate", dev, ID); time.sleep(1); sim("launch", dev, ID, t=400); time.sleep(12)
     p = pid()
-    if not p: print(page, "GONE as it opened"); bad = 1; continue
+    if not p: print(page, "GONE as it opened"); why(); bad = 1; continue
     said = ask(p, opened(link)) if link else ""
     if link: time.sleep(20)
     for name, fold, way in POSES:
@@ -93,5 +115,8 @@ for page in mine:
         if link and name == POSES[0][0] and same(f"shots/{page}-{name}.png", "shots/0-as-it-opens.png"): print(page, "DIDN'T OPEN", said[-900:]); bad = 1; break
         if page == "browse": print(name, re.findall(r"UIEdgeInsets[^)\n]*|frame = \([^)]*\)", ask(p, f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows"]', f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows.safeAreaInsets"]'))[:4])
     ok = pid() == p; bad |= not ok; print(page, "fine" if ok else "GONE", round(time.time() - begun), "s", flush=True)
+    if not ok: why()
+for f in (os.listdir(REPORTS) if os.path.isdir(REPORTS) else []):
+    if "Drakey" in f: shutil.copy(f"{REPORTS}/{f}", "shots")
 sim("shutdown", dev)
-sys.exit(bad)
+sys.exit(bool(bad))

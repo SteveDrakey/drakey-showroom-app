@@ -32,7 +32,7 @@ Google's rule about 12 testers for 14 days is for personal accounts. This is an 
 
 ## Pictures
 
-`images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - 3D" and "Android - look" runs), 1080 x 2400, on 24 December 2026. The app draws the 3D in them itself.
+`images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - 3D" and "Android - look" runs), 1080 x 2400, on 25 December 2026. The app draws the 3D in them itself.
 Some runs keep the test phone's real clock and icons in the top bar: take the pictures from one that says 10:00. None of them shows the printers' cameras, and none should: what's on the bed is
 somebody's order.
 
@@ -106,4 +106,4 @@ News app: no. Government app: no. Financial features: none. Health: none. Photo 
 
 ## Countries
 
-Everywhere Google offers except the 27 EU countries, the same as on the App Store. Google Play isn't in mainland China.
+Everywhere Google offers except the 27 EU countries, the same as on the App Store. China is on its list too: that one is off as well. Set on 25 December 2026.

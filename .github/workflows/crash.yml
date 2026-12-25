@@ -1,0 +1,43 @@
+name: Phone apps - crash
+# Does the app tell us when it can't open? (.maestro/crash.py) Push to the branch crash to run it. No keys, nothing is uploaded.
+on: { push: { branches: [crash] } }
+permissions: { contents: read }
+concurrency: { group: "crash-${{ github.sha }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app && xcodebuild -version
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - uses: actions/cache/restore@v5
+        id: built
+        with:
+          path: DrakeyShowroom.app
+          key: open-27.2-${{ hashFiles('app.json', 'package-lock.json', 'plugins/**', 'src/**', 'assets/**', 'modules/drakey-3d/**') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform ios
+          cat ios/DrakeyShowroom/SceneDelegate.swift
+          xcodebuild build -workspace ios/DrakeyShowroom.xcworkspace -scheme DrakeyShowroom -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=C9WUS469R7 > build.log || { grep -E "(error|fatal error):" build.log | sort -u | awk 'NR<40'; tail -15 build.log; exit 1; }
+          mv dd/Build/Products/Release-iphonesimulator/DrakeyShowroom.app .
+      - uses: actions/cache/save@v5
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { path: DrakeyShowroom.app, key: "${{ steps.built.outputs.cache-primary-key }}" }
+      - name: The code twice more, with mistakes put in on purpose
+        run: |
+          for fault in page start; do
+            python3 .maestro/faults.py $fault && git diff --stat
+            npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js --bundle-output faulty-$fault.jsbundle --assets-dest faulty-assets
+            git checkout src
+          done
+      - name: What it says it sends
+        run: plutil -convert xml1 -o - DrakeyShowroom.app/PrivacyInfo.xcprivacy | grep -A14 CollectedDataTypes
+      - run: python3 -u .maestro/crash.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: crash, path: shots, retention-days: 7 }

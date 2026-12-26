@@ -65,6 +65,12 @@ type MapProps = ViewProps & { ref?: Ref<MapRef>; at: number[]; distance: number;
 /** Apple's 3D map. */
 export const DrakeyMapView: ComponentType<MapProps> | null = native ? requireNativeView<MapProps>('DrakeyMap') : null;
 
+/** Where the fold runs across the page while an iPhone Duo's part open: down it, held like a book, or across it, stood like a laptop. No width when there isn't one. */
+export type Fold = { x: number; y: number; width: number; height: number };
+type FoldProps = ViewProps & { onFold: (e: { nativeEvent: Fold }) => void };
+/** Laid over a page, it says where the fold is. */
+export const DrakeyFoldView: ComponentType<FoldProps> | null = native ? requireNativeView<FoldProps>('DrakeyFold') : null;
+
 type SegmentsProps = ViewProps & { names: string[]; at: number; onPick: (e: { nativeEvent: { at: number } }) => void };
 /** Apple's segmented control. */
 export const SegmentsView: ComponentType<SegmentsProps> | null = native ? requireNativeView<SegmentsProps>('DrakeySegments') : null;

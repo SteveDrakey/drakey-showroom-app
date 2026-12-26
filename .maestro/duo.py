@@ -20,7 +20,7 @@ PAGES = {
     "drawings": "drawings/willis-tower-colour", "real": "real/burj-khalifa",
 }
 # name, how far open, which way up (duo.m)
-POSES = [("1-open-sideways", 180, "portrait"), ("2-open-upright", 180, "landscape-left"), ("3-half-sideways", 128, "portrait"), ("4-shut-upright", 0, "portrait"), ("5-shut-sideways", 0, "landscape-left")]
+POSES = [("1-open-sideways", 180, "portrait"), ("2-open-upright", 180, "landscape-left"), ("3-half-sideways", 128, "portrait"), ("3b-half-upright", 128, "landscape-left"), ("4-shut-upright", 0, "portrait"), ("5-shut-sideways", 0, "landscape-left")]
 
 runtimes = [r for r in json.loads(sim("list", "runtimes", "-j").stdout)["runtimes"] if r["isAvailable"] and any("Duo" in k["name"] for k in r.get("supportedDeviceTypes", []))]
 r = max(runtimes, key=lambda r: [int(n) for n in r["version"].split(".")])
@@ -126,6 +126,10 @@ for page in mine:
         for n, (as_, name, along) in enumerate((("away", "Hide the options", 0), ("dark", "Turn room lights off", 0), ("back", "Show the options", 0), ("slid-away", "divider", -260), ("slid-back", "divider", 260),
                 ("to-the-middle", "divider", 150), ("middle-away", "Hide the options", 0), ("middle-back", "Show the options", 0), ("back-to-a-third", "divider", -110)), 6):
             bad |= not press(p, name, along); picture(f"{page}-{n}-{as_}")
+        # half folded, it moves off the fold by itself, and flat it's back as it was: a third, then put away, then in the middle and turned round
+        pose(128, "portrait"); picture(f"{page}-15-folded"); pose(180, "portrait"); picture(f"{page}-16-flat")
+        bad |= not press(p, "Hide the options"); pose(128, "portrait"); picture(f"{page}-17-away-folded"); pose(180, "portrait"); picture(f"{page}-18-away-flat"); bad |= not press(p, "Show the options")
+        bad |= not press(p, "divider", 150); pose(180, "landscape-left"); picture(f"{page}-19-middle-turned"); pose(180, "portrait"); picture(f"{page}-20-middle-turned-back")
     ok = pid() == p; bad |= not ok; print(page, "fine" if ok else "GONE", round(time.time() - begun), "s", flush=True)
     if not ok: why()
 for f in (os.listdir(REPORTS) if os.path.isdir(REPORTS) else []):

@@ -12,7 +12,7 @@ import { usePlace } from '@/lib/places';
 import { C } from '@/lib/theme';
 import { Drakey3DView, type Pin, type Spot, type StageRef, type ViewState } from '@/modules/drakey-3d';
 
-import { TitleOnPanel } from './split';
+import { Crease, TitleOnPanel } from './split';
 import { Empty, Offline } from './ui';
 
 const DARK_WALLS = ['mantel', 'christmas'];
@@ -34,7 +34,7 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   const [state, setState] = useState<ViewState>('loading');
   const [again, setAgain] = useState(0);
   const { top } = useSafeAreaInsets();   // the words sit in the middle of what shows under the bar at the top, so the button isn't behind the panel
-  const { left, right, side, column, short } = useEdges(), clear = { left, right: column || (side ? 0 : right) }, named = use(TitleOnPanel);   // beside it there's the panel, unless that's on the left
+  const { left, right, side, column, short } = useEdges(), clear = { left: left + use(Crease), right: column || (side ? 0 : right) }, named = use(TitleOnPanel);   // beside it there's the panel, unless that's on the left
   const retry = () => { setState('loading'); setAgain(n => n + 1); };
   const stuck = state === 'offline' || state === 'missing' || state === 'failed';
   // the clock and battery sit on the wall behind the model, not on the app's own background

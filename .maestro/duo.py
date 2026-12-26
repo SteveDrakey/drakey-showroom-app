@@ -123,7 +123,8 @@ for page in mine:
         if page == "browse": print(name, re.findall(r"UIEdgeInsets[^)\n]*|frame = \([^)]*\)", ask(p, f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows"]', f'expr -l objc -O -- (id)[(id)[{APP} connectedScenes] valueForKeyPath:@"windows.safeAreaInsets"]'))[:4])
     if page in ("model", "colours", "together", "my-shelf", "design"):   # open, the choices are put away and brought back
         pose(180, "portrait")
-        for n, (as_, name, along) in enumerate((("away", "Hide the options", 0), ("dark", "Turn room lights off", 0), ("back", "Show the options", 0), ("slid-away", "divider", -260), ("slid-back", "divider", 260)), 6):
+        for n, (as_, name, along) in enumerate((("away", "Hide the options", 0), ("dark", "Turn room lights off", 0), ("back", "Show the options", 0), ("slid-away", "divider", -260), ("slid-back", "divider", 260),
+                ("to-the-middle", "divider", 150), ("middle-away", "Hide the options", 0), ("middle-back", "Show the options", 0), ("back-to-a-third", "divider", -110)), 6):
             bad |= not press(p, name, along); picture(f"{page}-{n}-{as_}")
     ok = pid() == p; bad |= not ok; print(page, "fine" if ok else "GONE", round(time.time() - begun), "s", flush=True)
     if not ok: why()

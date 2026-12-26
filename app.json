@@ -2,7 +2,7 @@
   "expo": {
     "name": "Drakey Showroom",
     "slug": "drakey-showroom",
-    "version": "2.1.1",
+    "version": "2.1.0",
     "scheme": "drakeyshowroom",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",

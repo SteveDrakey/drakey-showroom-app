@@ -11,6 +11,7 @@ import { GlassButton } from './glass';
 
 const PEEK = 74;   // its heading and the top of its pictures
 const PULL = 50;   // how far past the top a pull has to go to put it away
+let size = 0;      // how far past its usual width the choices were last left on an open Duo, for the next page too: 0, or as many times its width again
 const SNAP = { damping: 32, stiffness: 320, mass: 1, overshootClamping: true };
 
 /** Whether the bar's title is over the panel, not the 3D: it's the page's own colour there. */
@@ -22,22 +23,25 @@ export const Wraps = createContext(false);
  *  Below, it slides down until only its head shows, so the 3D gets the screen: drag the head, tap the grabber or pull down past the top, as with
  *  Apple's own sheets. The 3D is laid out again as it goes, and keeps all of the model in view (StageView.swift, layoutSubviews).
  *  iPhone Duo, open: the choices are on the left, as in Apple's own apps, and the 3D goes right to the other edge, under the phone's buttons. A button puts them away, or the edge slides, and either brings them back.
+ *  The edge rests in three places: in the middle, on the fold; with the choices a slimmer panel, which is how it starts; and right over, for all 3D.
  *  head: what stays. more: further down, peeking up from the bottom so the 3D keeps its room. fixed: it's needed, so it doesn't slide. wraps: there's little else in the panel, so beside the 3D its rows wrap. */
 export function Split({ stage, head, children, more, fixed, wraps }: { stage: ReactNode; head: (open: boolean, show: () => void) => ReactNode; children: ReactNode; more?: ReactNode; fixed?: boolean; wraps?: boolean }) {
   const [rest, setRest] = useState(0);
-  const { height, room, right, side, low, short, column } = useEdges(), inset = useSafeAreaInsets(), top = Math.max(useHeaderHeight(), inset.top), still = side || !!fixed;
+  const { width, height, room, right, side, low, short, column } = useEdges(), inset = useSafeAreaInsets(), top = Math.max(useHeaderHeight(), inset.top), still = side || !!fixed;
   const duo = side && column > 0, hides = duo && !fixed;
   const panel = duo ? Math.min(Math.max(room * 0.4, 320), 380) : (short ? room * 0.566 : Math.min(380, room * 0.46)) + right;
-  const [want, setWant] = useState(true), open = want || (still && !hides);
+  const wide = duo ? Math.max(Math.round(width / 2) / panel - 1, 0) : 0;
+  const [want, setWant] = useState(true), [half, setHalf] = useState(size > 0), open = want || (still && !hides);
   const [tall, setTall] = useState(0), [kept, setKept] = useState(0), under = Math.max(tall - kept - inset.bottom, 0);
-  const down = useSharedValue(0);   // 0 showing, 1 away
-  const slide = useAnimatedStyle(() => ({ marginBottom: still ? 0 : -down.value * under, marginLeft: hides ? -down.value * panel : 0, width: side ? panel : '100%' }), [still, under, hides, side, panel]);
-  const fade = useAnimatedStyle(() => ({ opacity: still ? 1 : 1 - Math.min(down.value * 1.4, 1) }), [still]);
-  const grip = useAnimatedStyle(() => ({ transform: [{ translateX: down.value * 20 }] }));   // away, it's clear of the edge of the screen, where a swipe goes back
-  const move = (to: boolean, speed = 0) => { setWant(to); down.value = withSpring(to ? 0 : 1, { ...SNAP, velocity: speed }); };
+  const down = useSharedValue(-size);   // 0 showing, 1 away, under 0 wider
+  const slide = useAnimatedStyle(() => ({ marginBottom: still ? 0 : -Math.max(down.value, 0) * under, marginLeft: hides ? -Math.max(down.value, 0) * panel : 0, width: side ? panel * (duo ? 1 + Math.max(-down.value, 0) : 1) : '100%' }), [still, under, hides, side, duo, panel]);
+  const fade = useAnimatedStyle(() => ({ opacity: still ? 1 : 1 - Math.min(Math.max(down.value, 0) * 1.4, 1) }), [still]);
+  const grip = useAnimatedStyle(() => ({ transform: [{ translateX: Math.max(down.value, 0) * 20 }] }));   // away, it's clear of the edge of the screen, where a swipe goes back
+  const move = (to: boolean, speed = 0) => { setWant(to); down.value = withSpring(!to ? 1 : duo ? -size : 0, { ...SNAP, velocity: speed }); };
+  const widen = (to: boolean, speed = 0) => { size = to ? wide : 0; setHalf(to); move(true, speed); };
 
-  const now = useRef({ under, open, move, panel });
-  now.current = { under, open, move, panel };
+  const now = useRef({ under, open, move, widen, panel, wide });
+  now.current = { under, open, move, widen, panel, wide };
   const [drag] = useState(() => {
     let from = 0;   // caught on its way, it goes on from there
     const at = (dy: number) => Math.min(Math.max(from + dy / Math.max(now.current.under, 1), 0), 1);
@@ -46,7 +50,7 @@ export function Split({ stage, head, children, more, fixed, wraps }: { stage: Re
     return PanResponder.create({
       // a tap still goes to what's under the finger
       onMoveShouldSetPanResponderCapture: (_, g) => now.current.under > 0 && Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
-      onPanResponderGrant: () => { from = down.value; },
+      onPanResponderGrant: () => { from = Math.max(down.value, 0); },
       onPanResponderMove: (_, g) => { down.value = at(g.dy); },
       onPanResponderRelease: (_, g) => end(g.dy, g.vy),
       onPanResponderTerminate: () => now.current.move(now.current.open),
@@ -54,15 +58,22 @@ export function Split({ stage, head, children, more, fixed, wraps }: { stage: Re
     });
   });
 
-  // the edge beside the 3D, the same way: a drag, or a tap
+  // the edge beside the 3D, the same way: a drag, or a tap. from and at are how much of the choices shows, 1 being their usual width
   const [edge] = useState(() => {
-    let from = 0;
-    const at = (dx: number) => Math.min(Math.max(from - dx / now.current.panel, 0), 1);
+    let from = 1;
+    const at = (dx: number) => Math.min(Math.max(from + dx / now.current.panel, 0), 1 + now.current.wide);
+    const end = (dx: number, vx: number) => {
+      const { move, widen, panel, wide } = now.current, finger = at(dx), speed = (-vx * 1000) / panel;
+      if (Math.abs(dx) <= 3) return move(!now.current.open);
+      // where it would drift to decides it, as below, but a flick stops at the usual width on its way past
+      const to = finger < 1 ? Math.min(at(dx + vx * 180), 1) : Math.max(at(dx + vx * 180), 1);
+      if (to < 0.5) move(false, speed); else widen(to > 1 + wide / 2, speed);
+    };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => { from = down.value; },
-      onPanResponderMove: (_, g) => { down.value = at(g.dx); },
-      onPanResponderRelease: (_, g) => now.current.move(Math.abs(g.dx) > 3 ? at(g.dx + g.vx * 180) < 0.5 : !now.current.open, (-g.vx * 1000) / now.current.panel),
+      onPanResponderGrant: () => { from = 1 - down.value; },
+      onPanResponderMove: (_, g) => { down.value = 1 - at(g.dx); },
+      onPanResponderRelease: (_, g) => end(g.dx, g.vx),
       onPanResponderTerminate: () => now.current.move(now.current.open),
       onPanResponderTerminationRequest: () => false,
     });
@@ -73,7 +84,9 @@ export function Split({ stage, head, children, more, fixed, wraps }: { stage: Re
       <View style={{ flex: 1 }}>
         <TitleOnPanel value={duo && open}>{stage}</TitleOnPanel>
         {hides && <View style={[styles.hide, { top: top + 10 }]}><GlassButton symbol={{ ios: 'sidebar.leading', android: 'left_panel_close' }} label={open ? 'Hide the options' : 'Show the options'} onPress={() => move(!open)} /></View>}
-        {hides && <View pointerEvents="box-none" style={styles.edge}><Animated.View {...edge.panHandlers} testID="divider" style={[styles.pull, grip]}><View style={styles.pill} /></Animated.View></View>}
+        {hides && <View pointerEvents="box-none" style={styles.edge}><Animated.View {...edge.panHandlers} testID="divider" style={[styles.pull, grip]}
+          accessible accessibilityRole="adjustable" accessibilityLabel="Room for the options" accessibilityValue={{ text: !open ? 'None, all 3D' : half ? 'Half' : 'A third' }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={e => { if (e.nativeEvent.actionName === 'increment') widen(open); else if (open && half) widen(false); else move(false); }}><View style={styles.pill} /></Animated.View></View>}
       </View>
       <Animated.View onLayout={e => setTall(e.nativeEvent.layout.height)} style={[styles.panel, !side && [styles.sheet, { maxHeight: height * 0.62 }], slide]}
         accessibilityElementsHidden={hides && !open} importantForAccessibility={hides && !open ? 'no-hide-descendants' : 'auto'}>

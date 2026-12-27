@@ -7,7 +7,7 @@ const COUNTRIES: Record<string, string> = {
   'Middle East': 'United Arab Emirates,Saudi Arabia,Qatar,Kuwait,Bahrain,Oman,Yemen,Iran,Iraq,Israel,Palestine,Jordan,Lebanon,Syria,Egypt',
   Africa: 'South Africa,Morocco,Algeria,Tunisia,Libya,Nigeria,Ghana,Senegal,Mali,Ivory Coast,Kenya,Ethiopia,Tanzania,Uganda,Rwanda,Zimbabwe,Zambia,Namibia,Botswana',
   'South America': 'Brazil,Argentina,Chile,Peru,Colombia,Ecuador,Bolivia,Uruguay,Paraguay,Venezuela',
-  'Australia & New Zealand': 'Australia,New Zealand',
+  'Australia & NZ': 'Australia,New Zealand',
 };
 const AREA = new Map(Object.entries(COUNTRIES).flatMap(([area, all]) => all.split(',').map(c => [c, area] as const)));
 

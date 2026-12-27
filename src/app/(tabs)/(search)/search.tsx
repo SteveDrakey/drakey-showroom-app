@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Linking, ScrollView } from 'react-native';
 
 import { Grid } from '@/components/grid';
 import { Empty, Row, Section } from '@/components/ui';
@@ -12,7 +12,7 @@ import { C } from '@/lib/theme';
 
 export default function Search() {
   const router = useRouter(), page = usePage();
-  const { items } = useCatalog();
+  const { items, shop } = useCatalog();
   const [typed, setTyped] = useState('');
   const query = useDeferredValue(typed.trim());
   const cards = useMemo(() => items.filter(i => i.card), [items]);
@@ -38,11 +38,10 @@ export default function Search() {
           <Section title="Private Design" note="It looks like a code or link we send for something being made for you."><Row label="Open the Design" last onPress={() => router.push({ pathname: '/concept/[key]', params: { key: design } })} /></Section>
         </ScrollView>
       ) : query ? (
-        <Grid items={found} ListEmptyComponent={<Empty symbol={{ ios: 'magnifyingglass', android: 'search' }} title={`No Results for “${query}”`} text="Check the spelling, or try a city or country." />} />
+        <Grid items={found} ListEmptyComponent={<Empty symbol={{ ios: 'magnifyingglass', android: 'search' }} title={`No Results for “${query}”`} text="Check the spelling, or try a city or country. If we haven’t made it yet, ask us about it." action="Ask Us on Etsy" onAction={() => void Linking.openURL(shop)} />} />
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="on-drag" style={{ backgroundColor: C.grouped }}
           contentContainerStyle={{ ...page, gap: 28 }}>
-          <Section><Row label="All Models" detail={String(cards.length)} last onPress={() => router.push({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} /></Section>
           {lists.map(l => (
             <Section key={l.by} title={l.title}>
               {l.rows.map(([k, n], i) => <Row key={k} label={k} detail={String(n)} last={i === l.rows.length - 1}

@@ -3,11 +3,11 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- extendedWaitUntil: { visible: "Trending", timeout: 90000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-01-browse
 - takeScreenshot: ${LOOK}-01-trending
-- tapOn: { text: "Trending, see all .*", optional: true }
+- tapOn: { text: "Trending", index: 0, optional: true }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-01-trending-all
 - tapOn: { text: "All", optional: true }

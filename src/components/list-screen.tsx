@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { groupBy, sorted, WAYS, type Way } from '@/lib/arrange';
+import { FEATURED, groupBy, sorted, TALLEST, WAYS, type Way } from '@/lib/arrange';
 import { newInShop, priceAt, trendingOf, useCatalog } from '@/lib/catalog';
 import { tallest, useTowers } from '@/lib/towers';
 
@@ -15,7 +15,7 @@ export default function ListScreen() {
   const { by, of } = useLocalSearchParams<{ by: string; of: string }>();
   const router = useRouter();
   const { items, bySlug, trending } = useCatalog();
-  const [sort, setSort] = useState(by === 'tall' || by === 'ten' ? 'Tallest building' : 'Standard'), [way, setWay] = useState<Way | null>(null), { metres } = useTowers();
+  const [sort, setSort] = useState(by === 'tall' || by === 'ten' ? TALLEST : FEATURED), [way, setWay] = useState<Way | null>(null), { metres } = useTowers();
   const shown = useMemo(() => sorted(by === 'trending' ? trendingOf(trending, bySlug) : by === 'ten' ? tallest(items.filter(i => i.card), 10)
     : items.filter(i => i.card && (by === 'all' || (by === 'new' ? newInShop(i) : by === 'tall' ? i.realHeight && !i.model.mount : by === 'scale' ? priceAt(i, Number(of.slice(2)), bySlug) !== undefined : by === 'set' ? i.place?.city === of && i.category !== 'Christmas' : (by === 'type' ? i.category : by === 'city' ? i.place?.city : i.place?.country) === of))), sort),
   [items, bySlug, trending, by, of, sort]);

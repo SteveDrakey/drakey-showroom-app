@@ -1,47 +1,64 @@
-# The page it opens on, top to bottom, narrowed down and put in other orders ([browse] on the branch look).
+# The page it opens on, top to bottom, narrowed down and put in other orders, and what a search finds ([browse] on the branch look).
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- extendedWaitUntil: { visible: "Trending", timeout: 90000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: ${LOOK}-01-top
 - swipe: { start: "50%, 80%", end: "50%, 25%" }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-02-down
-- swipe: { start: "50%, 80%", end: "50%, 25%" }
-- swipe: { start: "50%, 80%", end: "50%, 25%" }
-- waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: ${LOOK}-03-further
-- scrollUntilVisible: { element: "[0-9]+ Models", timeout: 90000, speed: 80, optional: true }
-- waitForAnimationToEnd: { timeout: 6000 }
+- repeat:
+    times: 11
+    commands:
+      - swipe: { start: "50%, 85%", end: "50%, 15%", duration: 900 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: ${LOOK}-03-all-${output.n = (output.n || 10) + 1}
 - takeScreenshot: ${LOOK}-04-end
-- launchApp
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 60000 }
-- swipe: { start: "90%, 23%", end: "15%, 23%" }   # the row of buttons
-- tapOn: { text: "Asia", index: 0, optional: true }
+# from right down here: the bar's own button
+- tapOn: "Show, group and sort"
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-05-menu
+- tapOn: { text: "Show: .*", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-05-menu-show
+- tapOn: { text: "Asia", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: ${LOOK}-05-asia
-- swipe: { start: "15%, 23%", end: "95%, 23%" }
-- tapOn: { text: "Tallest", optional: true }
+- takeScreenshot: ${LOOK}-06-asia
+- tapOn: "Show, group and sort"
+- tapOn: { text: "Show: .*", optional: true }
+- tapOn: { text: "Tallest", index: 0, optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: ${LOOK}-06-tallest
+- takeScreenshot: ${LOOK}-07-tallest
 - tapOn: { text: "Jeddah Tower.*", index: 0, optional: true }
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 20000, optional: true }
-- tapOn: { text: "Back|Browse", index: 0, optional: true }
+- tapOn: { text: "Back|Browse|Tallest", index: 0, optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: ${LOOK}-07-back
-- tapOn: "Group and sort"
+- tapOn: "Show, group and sort"
+- tapOn: { text: "Show: .*", optional: true }
+- tapOn: { text: "All", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
-- takeScreenshot: ${LOOK}-08-menu
-- tapOn: { text: "Type", optional: true }
+- tapOn: "Show, group and sort"
+- tapOn: { text: "Area", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: ${LOOK}-09-by-type
-- tapOn: "Group and sort"
-- tapOn: { text: "No groups", optional: true }
-- waitForAnimationToEnd: { timeout: 3000 }
-- tapOn: "Group and sort"
-- tapOn: { text: "Lowest price", optional: true }
-- waitForAnimationToEnd: { timeout: 3000 }
-- swipe: { start: "50%, 80%", end: "50%, 25%" }
+- takeScreenshot: ${LOOK}-08-by-area
+- tapOn: "Show, group and sort"
+- tapOn: { text: "Lowest Price", optional: true }
+- tapOn: "Show, group and sort"
+- tapOn: { text: "No Groups", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: ${LOOK}-10-cheapest
+- takeScreenshot: ${LOOK}-09-cheapest
+# a heart on a small card
+- tapOn: { text: "Save .*", index: 0, optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-10-heart
+- tapOn: "Search"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Buildings, cities, countries", optional: true }
+- inputText: "gerkin"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-11-gerkin
+- eraseText
+- inputText: "big ben"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-12-big-ben

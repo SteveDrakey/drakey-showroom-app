@@ -40,20 +40,20 @@ export function Choice({ label, on, onPress, before }: { label: string; on: bool
   );
 }
 
-/** A small round button that sits on a picture. */
-export function Disc({ label, symbol, on, onPress, style }: { label: string; symbol: Symbol; on?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+/** A small round button that sits on a picture. small: on a small one. It looks smaller, but there's as much of it to press. */
+export function Disc({ label, symbol, on, small, onPress, style }: { label: string; symbol: Symbol; on?: boolean; small?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.heart, pressed && styles.pressed, style]}>
-      <View style={styles.heartDisc}><SymbolView name={symbol} size={18} tintColor="#ffffff" /></View>
+      <View style={[styles.heartDisc, small && styles.smallDisc]}><SymbolView name={symbol} size={small ? 14 : 18} tintColor="#ffffff" /></View>
     </Pressable>
   );
 }
 
 /** as: the size and colour they'd want it in. */
-export function Heart({ slug, name, as, style }: { slug: string; name: string; as?: Pick; style?: StyleProp<ViewStyle> }) {
+export function Heart({ slug, name, as, small, style }: { slug: string; name: string; as?: Pick; small?: boolean; style?: StyleProp<ViewStyle> }) {
   const { isSaved, toggle } = usePrefs();
   const on = isSaved(slug);
-  return <Disc label={`${on ? 'Remove' : 'Save'} ${name}`} symbol={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} on={on} onPress={() => toggle(slug, on ? undefined : as)} style={style} />;
+  return <Disc small={small} label={`${on ? 'Remove' : 'Save'} ${name}`} symbol={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} on={on} onPress={() => toggle(slug, on ? undefined : as)} style={style} />;
 }
 
 /** Nothing to show here: a symbol, what's going on, and what to do about it. */
@@ -77,6 +77,7 @@ const styles = StyleSheet.create({
   choice: { minHeight: 44, flexDirection: 'row', gap: 8, borderRadius: 22, borderWidth: 2, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', backgroundColor: C.soft },
   heart: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   heartDisc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,.65)' },
+  smallDisc: { width: 26, height: 26, borderRadius: 13 },
   section: { gap: 8 }, sectionLabel: { paddingHorizontal: 16 }, box: { backgroundColor: C.card, borderRadius: 22, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 12, minHeight: 50, alignItems: 'center' },
   rule: { position: 'absolute', left: 16, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: C.line },

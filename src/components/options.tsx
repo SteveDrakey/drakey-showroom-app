@@ -11,6 +11,7 @@ import { SCALES, useTowers } from '@/lib/towers';
 import { C } from '@/lib/theme';
 import { SegmentsView } from '@/modules/drakey-3d';
 
+import { EdgeGap } from './edge-back';
 import { Picker } from './picker';
 import { Picture as Photo } from './picture';
 import { Wraps } from './split';
@@ -23,7 +24,7 @@ export function Segments({ names, at, onPick }: { names: string[]; at: number; o
 /** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. In a panel with the height to spare it's as many rows as it needs. */
 export function Strip({ children, short, ref }: { children: ReactNode; short?: boolean; ref?: Ref<ScrollViewInstance> }) {
   if (use(Wraps)) return <View style={styles.rows}>{children}</View>;
-  return <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView>;
+  return <View style={styles.bleed}><ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView><EdgeGap /></View>;
 }
 
 const tick = () => void Haptics.selectionAsync().catch(() => {});
@@ -212,7 +213,7 @@ export function Things({ items }: { items: Item[] }) {
 }
 
 const styles = StyleSheet.create({
-  segments: { height: 36 }, rows: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 14 }, bleed: { marginHorizontal: -16, flexGrow: 0 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
+  segments: { height: 36 }, rows: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 14 }, bleed: { marginHorizontal: -16 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
   tile: { alignItems: 'center', gap: 4 }, name: { textAlign: 'center' }, pressed: { opacity: 0.6 },
   ring: { borderWidth: 2.5, padding: 3, borderCurve: 'continuous' }, square: { width: 76, height: 76, borderRadius: 20 }, round: { width: 60, height: 60, borderRadius: 30, marginVertical: 4 },
   picture: { flex: 1, borderRadius: 15, backgroundColor: C.soft }, check: { position: 'absolute', right: 2, bottom: 2, borderRadius: 10, backgroundColor: C.bg },

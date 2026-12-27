@@ -49,6 +49,7 @@ export function Groups({ groups, header, between, footer, small, heights, top, .
     <SectionList
       {...rest}
       ref={list}
+      scrollToOverflowEnabled   // or it stops at nought, with the first row under the bar
       onScrollBeginDrag={e => { if (start.current?.cols !== cols) start.current = { cols, y: e.nativeEvent.contentOffset.y }; }}
       key={cols}
       sections={sections}

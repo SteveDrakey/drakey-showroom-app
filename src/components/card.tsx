@@ -11,6 +11,9 @@ import { useTowers } from '@/lib/towers';
 import { Picture } from './picture';
 import { Disc, Heart, Txt } from './ui';
 
+/** Without the city, which is said underneath: One Vanderbilt (New York), Palais de Justice, Brussels. */
+const short = (name: string, city?: string) => name.replace(/(?: \(([^)]*)\)|, ([^,()]*))$/, (all, a, b) => (city && (b === city || a === city || a?.endsWith(`, ${city}`)) ? '' : all));
+
 /** note: said in place of the price. onEdit: a button to change how they have it, where the heart was. small: one of many. height: the building's, where its city would be. */
 export function Card({ item, note, onEdit, small, height }: { item: Item; note?: string; onEdit?: () => void; small?: boolean; height?: boolean }) {
   const { len, isSaved, toggle, isOwned, own, scale } = usePrefs();
@@ -33,7 +36,7 @@ export function Card({ item, note, onEdit, small, height }: { item: Item; note?:
             style={styles.card}>
             <Picture source={item.image} style={[styles.image, small && styles.tall]} contentFit="cover" contentPosition={small ? 'top' : 'center'} transition={150} recyclingKey={item.slug} />
             <View style={[styles.body, small && { gap: 0, paddingVertical: 6, paddingHorizontal: 2 }]}>
-              <Txt type={small ? 'footnote' : 'headline'} bold numberOfLines={fontScale > 1.15 ? undefined : small ? 3 : 2}>{small ? item.name.replace(` (${where})`, '') : item.name}</Txt>
+              <Txt type={small ? 'footnote' : 'headline'} bold numberOfLines={fontScale > 1.15 ? undefined : small ? 3 : 2}>{small ? short(item.name, where) : item.name}</Txt>
               {(!small || !!under) && <Txt type="footnote" dim numberOfLines={fontScale > 1.5 ? undefined : 1}>{small ? under : real || range}</Txt>}
               <Txt type={small ? 'footnote' : 'subheadline'}>{small ? brief : price}</Txt>
             </View>

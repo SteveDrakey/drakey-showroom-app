@@ -21,10 +21,11 @@ export const sorted = (items: Item[], sort: string) => { const by = SORTS[sort];
 // "the Bronx, New York" is in New York
 const cityOf = (i: Item) => i.place?.city?.replace(/^.+, /, '');
 
-/** One from each city in turn, the cities with the most first, or the top would all be New York. The ones with no price yet come last in theirs. */
-export function mixed(items: Item[]) {
+/** One from each city in turn, the cities with the most first, or the top would all be New York. The ones with no price yet come last in theirs. shown: ones they've just seen, which wait a turn. */
+export function mixed(items: Item[], shown = new Set<Item>()) {
   const size = new Map(tally(items, cityOf)), seen = new Map<string, number>(), turn = new Map<Item, number>();
-  for (const i of [...items].sort((a, b) => Number(!a.from) - Number(!b.from))) { const c = cityOf(i) ?? '', n = seen.get(c) ?? 0; turn.set(i, n); seen.set(c, n + 1); }
+  const late = (i: Item) => Number(!i.from) * 2 + Number(shown.has(i));
+  for (const i of [...items].sort((a, b) => late(a) - late(b))) { const c = cityOf(i) ?? '', n = seen.get(c) ?? 0; turn.set(i, n + Number(shown.has(i))); seen.set(c, n + 1); }
   const most = (i: Item) => size.get(cityOf(i) ?? '') ?? 0;
   return [...items].sort((a, b) => turn.get(a)! - turn.get(b)! || most(b) - most(a));
 }

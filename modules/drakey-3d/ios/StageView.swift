@@ -1078,8 +1078,12 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     a !== turner && a.view === stage && b.view === stage
   }
 
-  /// A swipe across the page goes back, but on the 3D it turns the model: the page's own swipe waits for these, and gives way.
-  /// The one in from the edge of the screen doesn't, so that still goes back from here.
+  /// A finger that comes in from the very edge of the screen is going back, not turning the model. (In the room the page looks after that: edge-back.tsx.)
+  func gestureRecognizer(_ ours: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+    stageIsCamera == true || touch.location(in: nil).x > 24
+  }
+
+  /// A swipe across the page goes back as well, but on the 3D it turns the model: the page's own swipe waits for these, and gives way.
   func gestureRecognizer(_ ours: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
     guard #available(iOS 26.0, *) else { return false }
     var at: UIResponder? = other.view

@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, StyleSheet } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { Lost } from '@/components/lost';
 import { useCatalog } from '@/lib/catalog';
@@ -27,6 +27,8 @@ export default function Real() {
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <DrakeyMapView ref={map} style={StyleSheet.absoluteFill} at={[item.geo.lat, item.geo.lng]} distance={realView(item, null).distance} {...from} onStreet={e => setStreet(e.nativeEvent.there)} />
+      {/* over the map's left edge: a finger that comes in from there is going back, not moving the map */}
+      <View collapsable={false} accessible={false} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 24 }} />
     </>
   );
 }

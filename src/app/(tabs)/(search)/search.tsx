@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Linking, ScrollView } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 
 import { Grid } from '@/components/grid';
 import { Empty, Row, Section } from '@/components/ui';
@@ -37,8 +37,8 @@ export default function Search() {
         <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" style={{ backgroundColor: C.grouped }} contentContainerStyle={page}>
           <Section title="Private Design" note="It looks like a code or link we send for something being made for you."><Row label="Open the Design" last onPress={() => router.push({ pathname: '/concept/[key]', params: { key: design } })} /></Section>
         </ScrollView>
-      ) : query ? (
-        <Grid items={found} ListEmptyComponent={<Empty symbol={{ ios: 'magnifyingglass', android: 'search' }} title={`No Results for “${query}”`} text="Check the spelling, or try a city or country. If we haven’t made it yet, ask us about it." action="Ask Us on Etsy" onAction={() => void Linking.openURL(shop)} />} />
+      ) : query ? (   // with nothing found, that's at the top as well
+        <Grid items={found} ListEmptyComponent={<View style={{ paddingTop: 24 }}><Empty small symbol={{ ios: 'magnifyingglass', android: 'search' }} title={`No Results for “${query}”`} text="Check the spelling, or try a city or country. If we haven’t made it yet, ask us about it." action="Ask Us on Etsy" onAction={() => void Linking.openURL(shop)} /></View>} />
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="on-drag" style={{ backgroundColor: C.grouped }}
           contentContainerStyle={{ ...page, gap: 28 }}>

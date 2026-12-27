@@ -15,7 +15,7 @@ def sim(*a, t=300): return sh("xcrun", "simctl", *a, t=t)
 five = "jeddah-tower,burj-khalifa,merdeka-118,shanghai-tower,one-wtc"
 PAGES = {
     "browse": "", "list": "list?by=all&of=All%20Models", "types": "list?by=type&of=Skyscrapers", "search": "search", "collection": "saved",
-    "model": "model/burj-khalifa", "colours": "model/willis-tower-colour", "together": f"together?these={five}", "my-shelf": "together?these=merdeka-118,the-shard,one-wtc,burj-khalifa&mine=1",
+    "model": "model/burj-khalifa", "colours": "model/chrysler-building-colour", "together": f"together?these={five}", "my-shelf": "together?these=merdeka-118,the-shard,one-wtc,burj-khalifa&mine=1",
     "design": "concept/example", "about": "about", "details": "details/burj-khalifa", "cut": "cut/burj-khalifa", "photos": "photos/burj-khalifa",
     "drawings": "drawings/willis-tower-colour", "real": "real/burj-khalifa",
 }

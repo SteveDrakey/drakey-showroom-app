@@ -3,13 +3,13 @@ appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: "Trending", timeout: 90000 }
-- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/chrysler-building", SEE: "Buy on Etsy" } }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/chrysler-building", SEE: "Options" } }
 - waitForAnimationToEnd: { timeout: 20000 }
 - takeScreenshot: ${LOOK}-01-single
-- tapOn: { text: "1:3000.*", optional: true }
+- tapOn: { text: "1:600.*", optional: true }
 - waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: "Multi-Colour"
-- extendedWaitUntil: { visible: "1:3000 isn.t made in multi-colour.*", timeout: 5000, optional: true }
+- extendedWaitUntil: { visible: "1:600 isn.t made in multi-colour.*", timeout: 5000, optional: true }
 - takeScreenshot: ${LOOK}-02-not-at-that-scale
 - waitForAnimationToEnd: { timeout: 20000 }
 - takeScreenshot: ${LOOK}-03-multi
@@ -18,6 +18,7 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-04-multi-colours
 - tapOn: "Single Colour"
 - waitForAnimationToEnd: { timeout: 20000 }
+- assertVisible: "1:600"   # the size it was before
 - takeScreenshot: ${LOOK}-05-back
 - tapOn: "Options"
 - waitForAnimationToEnd: { timeout: 4000 }
@@ -27,7 +28,7 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-07-away-multi
 - tapOn: "Options"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 8000, optional: true }
-- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/cn-tower-colour", SEE: "CN Tower.*" } }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/cn-tower-colour", SEE: "CN Tower.*, .*" } }
 - waitForAnimationToEnd: { timeout: 20000 }
 - takeScreenshot: ${LOOK}-08-cn-tower
 - setOrientation: LANDSCAPE_LEFT

@@ -1,59 +1,69 @@
 import InfoIcon from '@expo/material-symbols/info.xml';
 import { Stack, useRouter } from 'expo-router';
-import { Fragment, useMemo, useState } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Platform, ScrollView, View } from 'react-native';
 
+import { arrangeMenu } from '@/components/arrange-menu';
+import { Groups, useColumns } from '@/components/grid';
 import { Shelf } from '@/components/shelf';
-import { Button, Txt } from '@/components/ui';
+import { Button, Choice, Txt } from '@/components/ui';
+import { groupBy, sorted, WAYS, type Group, type Way } from '@/lib/arrange';
 import { newInShop, priceAt, trendingOf, useCatalog } from '@/lib/catalog';
 import { anyFive } from '@/lib/choice';
-import { useEdges } from '@/lib/edges';
 import { usePrefs } from '@/lib/prefs';
-import { tally } from '@/lib/search';
-import { C } from '@/lib/theme';
-import { tallest } from '@/lib/towers';
+import { tallest, useTowers } from '@/lib/towers';
 
 /** Christmas comes first from mid November, while there's time to post it, and goes with the decorations. */
 const festive = () => { const d = new Date(), m = d.getMonth(); return (m === 10 && d.getDate() > 14) || m === 11; };
+const early = () => { const d = new Date(); return festive() && (d.getMonth() === 10 || d.getDate() < 15); };
+const ios = Platform.OS === 'ios';
 
+/** Every model, the way Photos does it: the lot is there from the start, under the parts of the world, and a tap at the top narrows it down. */
 export default function Browse() {
   const router = useRouter();
   const { items, bySlug, trending, offline, refresh } = useCatalog();
-  const { scale } = usePrefs(), { left, right } = useEdges(), clear = { marginLeft: 16 + left, marginRight: 16 + right };
+  const { scale } = usePrefs(), { metres } = useTowers(), { page, across } = useColumns(true);
   const [refreshing, setRefreshing] = useState(false);
-  const cards = useMemo(() => items.filter(i => i.card), [items]);
-  const shelves = useMemo(() => {
-    const types = tally(cards, i => i.category).filter(([k, n]) => n > 2 && (k !== 'Christmas' || festive())).map(([k]) => ({ by: 'type', of: k, items: cards.filter(i => i.category === k) }));
-    const fresh = { by: 'new', of: 'New', items: cards.filter(newInShop).sort((a, b) => (b.created ?? 0) - (a.created ?? 0)) };
-    const hot = { by: 'trending', of: 'Trending', items: trendingOf(trending, bySlug) };
-    const mine = { by: 'scale', of: `1:${scale}`, items: scale ? cards.filter(i => priceAt(i, scale, bySlug) !== undefined) : [] };
-    // the two cities with the most, for people who collect a skyline
-    const cities = tally(cards, i => i.place?.city).slice(0, 2).map(([k]) => ({ by: 'city', of: k, items: cards.filter(i => i.place?.city === k) }));
-    const early = new Date().getMonth() === 10 || new Date().getDate() < 15, xmas = types.filter(s => s.of === 'Christmas');
-    return [...(early ? xmas : []), ...(fresh.items.length > 1 ? [fresh] : []), ...(hot.items.length > 3 ? [hot] : []),
-      { by: 'tall', of: 'Tallest First', items: tallest(cards, 99) }, ...(mine.items.length ? [mine] : []), ...cities, ...types.filter(s => s.of !== 'Christmas'), ...(early ? [] : xmas)];
-  }, [cards, bySlug, trending, scale]);
+  const [sort, setSort] = useState('Standard'), [way, setWay] = useState<Way | null>('Area'), [only, setOnly] = useState<string | null>(null);
+  const cards = useMemo(() => sorted(items.filter(i => i.card), sort), [items, sort]);
+  const picks = useMemo((): Group[] => [
+    ...(festive() ? [{ name: 'Christmas', items: cards.filter(i => i.category === 'Christmas') }] : []),
+    { name: 'New', items: cards.filter(newInShop).sort((a, b) => (b.created ?? 0) - (a.created ?? 0)) },
+    { name: 'Trending', items: trendingOf(trending, bySlug) },
+    { name: 'Tallest', items: tallest(cards, 99) },
+    ...(scale ? [{ name: `1:${scale}`, items: cards.filter(i => priceAt(i, scale, bySlug) !== undefined) }] : []),
+  ].filter(p => p.items.length), [cards, bySlug, trending, scale]);
+  const whole = useMemo(() => (way ? groupBy(way, cards, metres, sort) : [{ name: 'All Models', items: cards }]), [way, cards, metres, sort]);
+  const parts = way ? whole.filter(g => !picks.some(p => p.name === g.name)) : [];
+  // a part of the world opens up into its cities, a type into the parts of the world
+  const pick = picks.find(p => p.name === only), part = parts.find(p => p.name === only), inside = part && groupBy('Area', part.items, metres, sort);
+  const groups = pick ? [{ ...pick, items: sorted(pick.items, sort) }] : inside ? (inside.length > 1 ? inside : [part]) : whole;
+  const xmas = early() ? picks.find(p => p.name === 'Christmas') : undefined, hot = picks.find(p => p.name === 'Trending' && p.items.length > 3), top = pick?.name === 'Tallest' ? tallest(pick.items) : [];
 
   return (
     <>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button icon={Platform.OS === 'ios' ? 'info' : InfoIcon} accessibilityLabel="About the shop" onPress={() => router.push('/about')} />
+        {arrangeMenu({ ways: WAYS, way, onWay: w => { setWay(w); setOnly(null); }, sort, onSort: setSort })}
+        <Stack.Toolbar.Button icon={ios ? 'info' : InfoIcon} accessibilityLabel="About the shop" onPress={() => router.push('/about')} />
       </Stack.Toolbar>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.bg }} contentContainerStyle={styles.page}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }} />}>
-        {offline && <Txt type="subheadline" dim accessibilityLiveRegion="polite" style={clear}>No connection. Photos and 3D will load when you’re back online.</Txt>}
-        {shelves.map((s, i) => (
-          <Fragment key={s.of}>
-            <Shelf title={s.by === 'scale' ? `At Your Scale, ${s.of}` : s.of} note={s.by === 'trending' ? 'Most looked at on Etsy lately' : undefined} items={s.items} big={!i} onAll={() => router.push({ pathname: '/list', params: { by: s.by, of: s.of } })} />
-            {s.by === 'tall' && Platform.OS === 'ios' && <Button symbol={{ ios: 'dice', android: 'casino' }} label="Stand Five Side by Side" onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(x => x.slug).join() } })} style={clear} />}
-          </Fragment>
-        ))}
-        <Button label={`See All ${cards.length} Models`} onPress={() => router.push({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} style={clear} />
-      </ScrollView>
+      <Groups small groups={groups} refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }}
+        header={
+          <View style={[across, { gap: 16 }]}>
+            {offline && <Txt type="subheadline" dim accessibilityLiveRegion="polite" style={page}>No connection. Photos and 3D will load when you’re back online.</Txt>}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[page, { gap: 8 }]}>
+              {[null, ...picks.map(p => p.name), ...parts.map(p => p.name)].map(name => <Choice key={name ?? 'All'} label={name ?? 'All'} on={name === (pick ?? part)?.name || (!name && !pick && !part)} onPress={() => setOnly(name)} />)}
+            </ScrollView>
+            {!pick && !part && (
+              <>
+                {xmas && <Shelf tiles title="Christmas" items={xmas.items} onAll={() => setOnly('Christmas')} />}
+                {hot && <Shelf tiles title="Trending" note="Most looked at on Etsy lately" items={hot.items} onAll={() => setOnly('Trending')} />}
+                {ios && <Button symbol={{ ios: 'dice', android: 'casino' }} label="Stand Five Side by Side" onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(x => x.slug).join() } })} style={{ marginLeft: page.paddingLeft, marginRight: page.paddingRight }} />}
+              </>
+            )}
+            {ios && top.length > 1 && <Button symbol={{ ios: 'chart.bar.fill', android: 'bar_chart' }} label={`Stand the ${top.length} Tallest Side by Side`} onPress={() => router.push({ pathname: '/together', params: { these: top.map(i => i.slug).join() } })} style={{ marginLeft: page.paddingLeft, marginRight: page.paddingRight }} />}
+          </View>
+        }
+        footer={pick || part ? undefined : <Txt type="subheadline" dim style={{ textAlign: 'center' }}>{`${cards.length} Models`}</Txt>} />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { paddingVertical: 8, gap: 24 },
-});

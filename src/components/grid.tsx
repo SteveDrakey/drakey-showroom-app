@@ -30,8 +30,8 @@ export function Grid({ items, note, onEdit, ...rest }: { items: Item[]; onEdit?:
   );
 }
 
-/** Small ones: a page of them, or a row to swipe through under each heading, which opens the lot. Every one under every heading was a long way to scroll. between: goes after the first lot. heights: how tall each building is, where its city would be. */
-export function Groups({ groups, onOpen, header, between, footer, heights, ...rest }: { groups: Group[]; onOpen: (name: string) => void; header?: ReactElement; between?: ReactElement; footer?: ReactElement; heights?: boolean } & Pick<FlatListProps<Item>, 'refreshing' | 'onRefresh'>) {
+/** Small ones: a page of them, or a row to swipe through under each heading, which opens the lot. Every one under every heading was a long way to scroll. heights: how tall each building is, where its city would be. */
+export function Groups({ groups, onOpen, header, footer, heights, ...rest }: { groups: Group[]; onOpen: (name: string) => void; header?: ReactElement; footer?: ReactElement; heights?: boolean } & Pick<FlatListProps<Item>, 'refreshing' | 'onRefresh'>) {
   const { cols, gap, wide, page, across } = useColumns(true);
   const sections = groups.map(g => ({ ...g, data: g.name ? [g.items] : g.items.flatMap((_, i) => (i % cols ? [] : [g.items.slice(i, i + cols)])) }));
   return (
@@ -43,7 +43,6 @@ export function Groups({ groups, onOpen, header, between, footer, heights, ...re
       renderItem={({ item, section }) => section.name
         ? <View style={[across, styles.shelf]}><Shelf tiles title={section.name} items={item} heights={heights} onAll={() => onOpen(section.name)} /></View>
         : <View style={[styles.row, { gap }]}>{item.map(i => <View key={i.slug} style={{ width: wide }}><Card item={i} small height={heights} /></View>)}</View>}
-      renderSectionFooter={({ section }) => (between && section.items === groups[0].items ? between : null)}
       ListHeaderComponent={header}
       ListHeaderComponentStyle={header && styles.top}
       ListFooterComponent={footer}

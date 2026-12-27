@@ -30,6 +30,13 @@ export function mixed(items: Item[], shown = new Set<Item>()) {
   return [...items].sort((a, b) => turn.get(a)! - turn.get(b)! || most(b) - most(a));
 }
 
+/** One from each city or place, the ones with the most first. shown: ones they'll see somewhere else, so another from that city if there is one. */
+export function oneEach(items: Item[], shown: Item[]) {
+  const got = new Map<string, Item>();
+  for (const i of mixed(items.filter(i => i.category !== 'Christmas'), new Set(shown))) { const c = cityOf(i); if (c && !got.has(c)) got.set(c, i); }
+  return [...got.values()];
+}
+
 export const WAYS = ['Area', 'Type', 'Building Height'] as const;
 export type Way = (typeof WAYS)[number];
 

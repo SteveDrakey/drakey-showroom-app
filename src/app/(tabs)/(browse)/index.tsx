@@ -7,8 +7,8 @@ import { arrangeMenu } from '@/components/arrange-menu';
 import { Groups } from '@/components/grid';
 import { Shelf } from '@/components/shelf';
 import { Button, Choice, Txt } from '@/components/ui';
-import { FEATURED, groupBy, listOf, mixed, sorted, TALLEST, WAYS, type Group, type Way } from '@/lib/arrange';
-import { newInShop, priceAt, trendingOf, useCatalog, type Item } from '@/lib/catalog';
+import { FEATURED, groupBy, listOf, mixed, oneEach, sorted, TALLEST, WAYS, type Group, type Way } from '@/lib/arrange';
+import { newInShop, priceAt, trendingOf, useCatalog } from '@/lib/catalog';
 import { anyFive } from '@/lib/choice';
 import { useColumns } from '@/lib/edges';
 import { usePrefs } from '@/lib/prefs';
@@ -17,9 +17,9 @@ import { useTowers } from '@/lib/towers';
 /** Christmas comes first from mid November, while there's time to post it, and goes with the decorations. */
 const festive = () => { const d = new Date(), m = d.getMonth(); return (m === 10 && d.getDate() > 14) || m === 11; };
 const early = () => { const d = new Date(); return festive() && (d.getMonth() === 10 || d.getDate() < 15); };
-const ios = Platform.OS === 'ios', ALL = 'All Models';
+const ios = Platform.OS === 'ios', ALL = 'All Models', ROUND = 'Around the World';
 
-/** Every model's here from the start: a few from round the world, then a row to swipe through for each part of it. Every name at the top and every heading opens a page of its own, so there's always the same way back. */
+/** Every model's here from the start, in rows to swipe through: one from each place, what's trending, then each part of the world. Nothing's without a heading, or there'd be no telling why it's there. Every name at the top and every heading opens a page of its own, so there's always the same way back. */
 export default function Browse() {
   const router = useRouter();
   const { items, bySlug, trending, offline, refresh } = useCatalog();
@@ -30,6 +30,7 @@ export default function Browse() {
   const way = chosen !== undefined ? chosen : sort === FEATURED ? 'Area' : null;
   const cards = useMemo(() => items.filter(i => i.card), [items]);
   const hot = useMemo(() => trendingOf(trending, bySlug), [trending, bySlug]), xmas = useMemo(() => (festive() ? cards.filter(i => i.category === 'Christmas') : []), [cards]);
+  const round = useMemo(() => oneEach(cards, hot), [cards, hot]);
   const pages = useMemo(() => new Map([
     [ALL, listOf('all', ALL)] as const,
     ...(xmas.length ? [['Christmas', listOf('type', 'Christmas')] as const] : []),
@@ -46,11 +47,10 @@ export default function Browse() {
     if (!way) return [{ name: '', items: sort === FEATURED ? mixed(cards) : sorted(cards, sort) }];
     const parts = groupBy(way, sorted(cards, sort), metres, sort);
     if (!plain) return parts;
-    // two rows from round the world, then what's trending, then each part of it. The ones they've just seen wait a turn
-    const busy = new Set<Item>(trends ? hot : []), first = mixed(cards, busy).filter(i => !busy.has(i)).slice(0, Math.max(4, cols * 2));
-    const seen = new Set([...first, ...busy]);
-    return [{ name: '', items: first }, ...parts.map(g => ({ ...g, items: mixed(g.items, seen) }))];
-  }, [cards, way, sort, metres, plain, hot, trends, cols]);
+    // the ones they've just seen above wait a turn
+    const seen = new Set([...round.slice(0, cols + 1), ...hot]);
+    return parts.map(g => ({ ...g, items: mixed(g.items, seen) }));
+  }, [cards, way, sort, metres, plain, hot, round, cols]);
 
   return (
     <>
@@ -67,16 +67,15 @@ export default function Browse() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginRight: page.paddingRight - 16 }} contentContainerStyle={{ paddingLeft: page.paddingLeft, paddingRight: 16, gap: 8 }}>
               {[...pages.keys()].map(name => <Choice key={name} label={name} on={false} onPress={() => open(name)} />)}
             </ScrollView>
+            {plain && <>
+              {early() && xmas.length > 0 && <Shelf tiles title="Christmas" items={xmas} onAll={() => open('Christmas')} />}
+              <Shelf tiles title={ROUND} note="One from each place" items={round} onAll={() => router.push(listOf('round', ROUND))} />
+              {trends && <Shelf tiles title="Trending" note="Most looked at on Etsy lately" items={hot} onAll={() => open('Trending')} />}
+              {ios && <Button symbol={{ ios: 'chart.bar.fill', android: 'bar_chart' }} label="Stand Five Side by Side in 3D" style={{ marginLeft: page.paddingLeft, marginRight: page.paddingRight }}
+                onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(i => i.slug).join() } })} />}
+            </>}
           </View>
         }
-        between={plain ? (
-          <View style={[across, { gap: 16, paddingTop: 4, paddingBottom: 12 }]}>
-            {early() && xmas.length > 0 && <Shelf tiles title="Christmas" items={xmas} onAll={() => open('Christmas')} />}
-            {trends && <Shelf tiles title="Trending" note="Most looked at on Etsy lately" items={hot} onAll={() => open('Trending')} />}
-            {ios && <Button symbol={{ ios: 'chart.bar.fill', android: 'bar_chart' }} label="Stand Five Side by Side in 3D" style={{ marginLeft: page.paddingLeft, marginRight: page.paddingRight }}
-              onPress={() => router.push({ pathname: '/together', params: { these: anyFive(cards).map(i => i.slug).join() } })} />}
-          </View>
-        ) : undefined}
         footer={way ? <Button symbol={{ ios: 'square.grid.3x3', android: 'grid_view' }} label={`See All ${cards.length} Models`} onPress={() => open(ALL)} style={{ marginTop: 8 }} />
           : <Txt type="subheadline" dim style={{ textAlign: 'center' }}>{`${cards.length} Models`}</Txt>} />
     </>

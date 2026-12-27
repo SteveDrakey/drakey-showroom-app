@@ -6,13 +6,15 @@ import { useEdges } from '@/lib/edges';
 import { C } from '@/lib/theme';
 
 import { Card } from './card';
+import { useColumns } from './grid';
 import { LINKS, Txt } from './ui';
 
-/** A heading that opens the whole list, over a row to swipe through - the way the App Store does it. small: it's in a panel, not right across the page. */
-export function Shelf({ title, note, items, big, small, onAll }: { title: string; note?: string; items: Item[]; big?: boolean; small?: boolean; onAll?: () => void }) {
-  const { left, right, room } = useEdges(), usual = big && (room < 600 || items.length > Math.round((room - 18) / 294)) ? 280 : small ? 136 : 164;   // big ones only where they fill the row
+/** A heading that opens the whole list, over a row to swipe through - the way the App Store does it. small: it's in a panel, not right across the page. tiles: the small cards, lined up with a page of them. */
+export function Shelf({ title, note, items, small, tiles, onAll }: { title: string; note?: string; items: Item[]; small?: boolean; tiles?: boolean; onAll?: () => void }) {
+  const { left, right, room } = useEdges(), page = useColumns(true), usual = small ? 136 : 164, gap = tiles ? page.gap : 14;
   // a column down one side (iPhone Duo): as many whole cards as fit beside it, so it's only the next one that's underneath
-  const n = Math.max(2, Math.round((room - 18) / (usual + 14))), wide = small || left === right ? usual : Math.floor((room - 32 - 14 * (n - 1)) / n);
+  // tiles are as wide as the page's, or a bit less where the next one has to show that there's more
+  const n = Math.max(2, Math.round((room - 18) / (usual + 14))), even = left === right, wide = tiles ? Math.floor(page.wide * (even ? 0.92 : 1)) : small || even ? usual : Math.floor((room - 32 - 14 * (n - 1)) / n);
   const clear = small ? undefined : { paddingLeft: 16 + left, paddingRight: 16 + right };
   return (
     <View style={{ gap: 4 }}>
@@ -24,13 +26,13 @@ export function Shelf({ title, note, items, big, small, onAll }: { title: string
         </View>
         {note && <Txt type="subheadline" dim>{note}</Txt>}
       </Pressable>
-      <FlatList horizontal data={items.slice(0, 12)} keyExtractor={i => i.slug} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, clear]}
-        snapToInterval={wide + 14} decelerationRate="fast" initialNumToRender={3} windowSize={3}
-        renderItem={({ item }) => <View style={{ width: wide }}><Card item={item} /></View>} />
+      <FlatList horizontal data={items.slice(0, 12)} keyExtractor={i => i.slug} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, { gap }, clear]}
+        snapToInterval={wide + gap} decelerationRate="fast" initialNumToRender={tiles ? page.cols + 1 : 3} windowSize={3}
+        renderItem={({ item }) => <View style={{ width: wide }}><Card item={item} small={tiles} /></View>} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }, title: { flexDirection: 'row', alignItems: 'center', gap: 6 }, row: { gap: 14, paddingHorizontal: 16 },
+  head: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }, title: { flexDirection: 'row', alignItems: 'center', gap: 6 }, row: { paddingHorizontal: 16 },
 });

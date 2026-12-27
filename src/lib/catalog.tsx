@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import bundled from '@/assets/catalog.json';
 
+import { placeOf } from './areas';
 import { FEED_KEY, packed } from './keys';
 import { savedFeed, tidyFeed } from './tidy';
 
@@ -94,7 +95,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     // a card's one version of it; "from" is the least any of them costs
     const items = feed.items.map(i => {
       const least = Math.min(...versionsOf(i, all).flatMap(v => v.from ?? []));
-      return { ...i, name: i.name.replace(/ in multi colour$/i, ''), from: i.soon || least === Infinity ? i.from : least, category: i.category === 'Design' ? 'Other' : i.category };
+      return { ...i, place: placeOf(i), name: i.name.replace(/ in multi colour$/i, ''), from: i.soon || least === Infinity ? i.from : least, category: i.category === 'Design' ? 'Other' : i.category };
     });
     return {
       ...feed, items, palette: { ...designs.palette, ...feed.palette }, addDesign, files, offline, refresh,

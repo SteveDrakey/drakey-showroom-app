@@ -1,4 +1,5 @@
 import { Link } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { money, newInShop, priceAt, useCatalog, versionsOf, type Item } from '@/lib/catalog';
@@ -11,30 +12,31 @@ import { useTowers } from '@/lib/towers';
 import { Picture } from './picture';
 import { Disc, Heart, Txt } from './ui';
 
-/** note: said in place of the price. onEdit: a button to change how they have it, where the heart was. */
-export function Card({ item, note, onEdit }: { item: Item; note?: string; onEdit?: () => void }) {
+/** note: said in place of the price. onEdit: a button to change how they have it, where the heart was. small: one of many, so the heart only shows once it's on (hold the picture down to put it on). */
+export function Card({ item, note, onEdit, small }: { item: Item; note?: string; onEdit?: () => void; small?: boolean }) {
   const { len, isSaved, toggle, isOwned, own, scale } = usePrefs();
   const { metres } = useTowers(), { bySlug } = useCatalog(), asMine = useMine();
   const a = item.sizes[0], b = item.sizes.at(-1);
   const range = !a || !b ? '' : a === b ? len(a.cm) : `${len(a.cm)} – ${len(b.cm)}`;
   const badge = newInShop(item) ? 'New' : item.soon ? 'Coming soon' : item.fullColour && item.category !== 'Christmas' ? 'Multi-colour' : null;
-  const real = [item.place?.city ?? item.place?.country, item.realHeight && metres(item.realHeight)].filter(Boolean).join(' · ');
+  const where = item.place?.city ?? item.place?.country, real = [where, item.realHeight && metres(item.realHeight)].filter(Boolean).join(' · ');
   // the price at the scale they collect, or the smallest size's would mislead. Else the least it costs, and how big that one is
   const there = scale && item.from ? priceAt(item, scale, bySlug) : null;
   const least = versionsOf(item, bySlug).flatMap(v => v.sizes.filter(s => Object.entries(v.prices).some(([k, p]) => p === item.from && k.startsWith(`${s.key}|`)))).sort((x, y) => x.cm - y.cm)[0];
   const price = note ?? (there != null ? `From ${money(there)} at 1:${scale}` : null) ?? (item.from ? `From ${money(item.from)}${least && item.sizes.length > 1 ? ` · ${len(least.cm)}` : ''}` : item.soon ? 'Coming soon' : 'Price on Etsy');
+  const lowest = there ?? item.from, brief = lowest ? `From ${money(lowest)}` : price;
   const saved = isSaved(item.slug), mine = isOwned(item.slug), { fontScale } = useWindowDimensions();
   return (
     <View>
       <Link href={{ pathname: '/model/[slug]', params: { slug: item.slug } }} asChild>
         <Link.Trigger>
-          <Pressable accessibilityRole="link" accessibilityLabel={[item.name, badge, mine && !onEdit && 'on your shelf', real, range, price].filter(Boolean).join(', ')}
+          <Pressable accessibilityRole="link" accessibilityLabel={[item.name, badge, mine && !onEdit && 'on your shelf', small && saved && 'on your wish list', real, range, price].filter(Boolean).join(', ')}
             style={styles.card}>
-            <Picture source={item.image} style={styles.image} contentFit="cover" transition={150} recyclingKey={item.slug} />
-            <View style={styles.body}>
-              <Txt type="headline" numberOfLines={fontScale > 1.5 ? undefined : 2}>{item.name}</Txt>
-              <Txt type="footnote" dim numberOfLines={fontScale > 1.5 ? undefined : 1}>{real || range}</Txt>
-              <Txt type="subheadline">{price}</Txt>
+            <Picture source={item.image} style={[styles.image, small && { borderRadius: 12 }]} contentFit="cover" transition={150} recyclingKey={item.slug} />
+            <View style={[styles.body, small && { gap: 0, paddingVertical: 6, paddingHorizontal: 2 }]}>
+              <Txt type={small ? 'footnote' : 'headline'} bold numberOfLines={fontScale > 1.5 ? undefined : 2}>{item.name}</Txt>
+              {(!small || !!where) && <Txt type="footnote" dim numberOfLines={fontScale > 1.5 ? undefined : 1}>{small ? where : real || range}</Txt>}
+              <Txt type={small ? 'footnote' : 'subheadline'}>{small ? brief : price}</Txt>
             </View>
           </Pressable>
         </Link.Trigger>
@@ -45,8 +47,9 @@ export function Card({ item, note, onEdit }: { item: Item; note?: string; onEdit
           <Link.MenuAction title="Share" icon="square.and.arrow.up" onPress={() => shareModel(item)} />
         </Link.Menu>
       </Link>
-      {badge && <View pointerEvents="none" accessibilityElementsHidden style={styles.badge}><Txt type="caption1" bold style={{ color: '#ffffff' }}>{badge}</Txt></View>}
-      {onEdit ? <Disc label={`Change your ${item.name}`} symbol={{ ios: 'slider.horizontal.3', android: 'tune' }} onPress={onEdit} style={styles.heart} />
+      {badge && !(small && badge === 'Multi-colour') && <View pointerEvents="none" accessibilityElementsHidden style={styles.badge}><Txt type="caption1" bold style={{ color: '#ffffff' }}>{badge}</Txt></View>}
+      {small ? (mine || saved) && <View pointerEvents="none" accessibilityElementsHidden style={styles.mark}><SymbolView name={mine ? { ios: 'cabinet.fill', android: 'shelves' } : { ios: 'heart.fill', android: 'favorite' }} size={14} tintColor="#ffffff" /></View>
+        : onEdit ? <Disc label={`Change your ${item.name}`} symbol={{ ios: 'slider.horizontal.3', android: 'tune' }} onPress={onEdit} style={styles.heart} />
         : mine ? <View pointerEvents="none" accessibilityElementsHidden style={styles.heart}><Disc label="On your shelf" symbol={{ ios: 'cabinet.fill', android: 'shelves' }} /></View>
         : <Heart slug={item.slug} name={item.name} as={asMine(item)} style={styles.heart} />}
     </View>
@@ -58,4 +61,5 @@ const styles = StyleSheet.create({
   image: { width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: C.soft }, body: { paddingVertical: 8, paddingHorizontal: 4, gap: 2 },
   badge: { position: 'absolute', left: 8, top: 8, backgroundColor: 'rgba(0,0,0,.6)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   heart: { position: 'absolute', right: 2, top: 2 },
+  mark: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,.65)' },
 });

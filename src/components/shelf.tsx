@@ -4,6 +4,7 @@ import type { Item } from '@/lib/catalog';
 import { useColumns, useEdges } from '@/lib/edges';
 
 import { Card } from './card';
+import { EdgeGap } from './edge-back';
 import { Heading } from './ui';
 
 /** A heading that opens the whole list, over a row to swipe through - the way the App Store does it. small: it's in a panel, not right across the page. tiles: the small cards, lined up with a page of them. heights: how tall each building is, where its city would be. */
@@ -16,9 +17,9 @@ export function Shelf({ title, note, items, small, tiles, heights, onAll }: { ti
   return (
     <View style={{ gap: 4 }}>
       <Heading small={small} title={title} count={items.length} note={note} onPress={onAll} style={clear} />
-      <FlatList horizontal data={items} keyExtractor={i => i.slug} showsHorizontalScrollIndicator={false} contentContainerStyle={[{ gap }, clear]}
+      <View><FlatList horizontal data={items} keyExtractor={i => i.slug} showsHorizontalScrollIndicator={false} contentContainerStyle={[{ gap }, clear]}
         snapToInterval={wide + gap} decelerationRate="fast" initialNumToRender={tiles ? page.cols + 1 : 3} windowSize={3}
-        renderItem={({ item }) => <View style={{ width: wide }}><Card item={item} small={tiles} height={heights} /></View>} />
+        renderItem={({ item }) => <View style={{ width: wide }}><Card item={item} small={tiles} height={heights} /></View>} /><EdgeGap /></View>
     </View>
   );
 }

@@ -1085,10 +1085,7 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
 
   /// A swipe across the page goes back as well, but on the 3D it turns the model: the page's own swipe waits for these, and gives way.
   func gestureRecognizer(_ ours: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-    guard #available(iOS 26.0, *) else { return false }
-    var at: UIResponder? = other.view
-    while let here = at, !(here is UINavigationController) { at = here.next }
-    return (at as? UINavigationController)?.interactiveContentPopGestureRecognizer === other
+    other.goesBack
   }
 
   // MARK: comments on a design

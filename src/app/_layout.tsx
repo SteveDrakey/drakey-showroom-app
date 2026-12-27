@@ -34,9 +34,9 @@ export default function Root() {
             {/* half height first, so the model still shows behind */}
             <Stack.Screen name="details/[slug]" options={{ title: '', presentation: ios ? 'formSheet' : 'card', sheetAllowedDetents: [0.55, 1], sheetGrabberVisible: true }} />
             <Stack.Screen name="cut/[slug]" options={{ title: '', presentation: ios ? 'modal' : 'card' }} />
-            {/* pages, with a Back button. Dragging moves what's on them, so the swipe back starts at the edge of the screen */}
-            <Stack.Screen name="drawings/[slug]" options={{ title: 'Drawings', fullScreenGestureEnabled: false, statusBarStyle: 'light', headerTintColor: '#ffffff', contentStyle: { backgroundColor: '#1c1a17' }, headerStyle: { backgroundColor: '#1c1a17' }, headerTitleStyle: { color: '#ffffff' } }} />
-            <Stack.Screen name="real/[slug]" options={{ title: '', fullScreenGestureEnabled: false, headerTransparent: true }} />
+            {/* pages, with a Back button */}
+            <Stack.Screen name="drawings/[slug]" options={{ title: 'Drawings', statusBarStyle: 'light', headerTintColor: '#ffffff', contentStyle: { backgroundColor: '#1c1a17' }, headerStyle: { backgroundColor: '#1c1a17' }, headerTitleStyle: { color: '#ffffff' } }} />
+            <Stack.Screen name="real/[slug]" options={{ title: '', headerTransparent: true }} />
             {/* photos and the camera, full screen over everything, as Apple has them: a Close button, and a swipe of our own (edge-back.tsx), as iOS gives these none */}
             <Stack.Screen name="photos/[slug]" options={{ title: '', presentation: 'fullScreenModal' }} />
             <Stack.Screen name="view/[slug]" options={{ title: '', presentation: 'fullScreenModal' }} />

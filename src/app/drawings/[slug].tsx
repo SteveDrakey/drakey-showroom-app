@@ -4,6 +4,7 @@ import { ActivityIndicator, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
+import { EdgeGap } from '@/components/edge-back';
 import { Lost } from '@/components/lost';
 import { Offline } from '@/components/ui';
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
@@ -58,6 +59,8 @@ function Sheets({ item }: { item: Item }) {
           accessibilityLabel={`Drawings of ${item.name}`} allowsLinkPreview={false} dataDetectorTypes="none" bounces={false} setSupportMultipleWindows={false}
           onShouldStartLoadWithRequest={r => r.url === 'about:blank' || r.url === SITE || r.url === `${SITE}/`} onContentProcessDidTerminate={retry} onError={() => setState('failed')} />
       )}
+      {/* for when they've zoomed in, and dragging moves the paper */}
+      <EdgeGap />
       {(state === 'loading' || saving) && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#e9dcc0" /></View>}
       {state === 'failed' && <View style={[styles.fill, styles.words]}><Offline what="Drawings are made from the 3D model, which loads" onRetry={retry} /></View>}
     </View>

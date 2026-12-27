@@ -1,6 +1,6 @@
 name: Phone apps - look
 # Runs the apps on a pretend iPhone and Android phone, taps through them (.maestro/look.yaml) and keeps the pictures.
-# Push to the branch look to run it ([duo]: every screen on an iPhone Duo, folded and turned, .maestro/duo.py, or [only model photos] for some; [turned]: an ordinary iPhone on its side; [ipad]: on an iPad; [rest]: what that misses on one; [dark] in the message: in dark mode too; [explore]: only a model's page and its closer looks; [pages]: only one 3D page over another; [printing]: only the printers and a model being printed; [links]: only links from the web; [tips]: only the fun fact and the lists in groups; [slide]: the panel under the 3D, away and back; [cut]: the page on how it's cut; [live]: the cameras' tab, filmed; [design]: My Designs with no code; [edge]: the swipe in from the left edge, four ways; [browse]: the page it opens on, in large words as well; [colours]: one colour or several, the same). No keys, nothing is uploaded.
+# Push to the branch look to run it ([duo]: every screen on an iPhone Duo, folded and turned, .maestro/duo.py, or [only model photos] for some; [turned]: an ordinary iPhone on its side; [ipad]: on an iPad; [rest]: what that misses on one; [dark] in the message: in dark mode too; [explore]: only a model's page and its closer looks; [pages]: only one 3D page over another; [printing]: only the printers and a model being printed; [links]: only links from the web; [tips]: only the fun fact and the lists in groups; [slide]: the panel under the 3D, away and back; [cut]: the page on how it's cut; [live]: the cameras' tab, filmed; [design]: My Designs with no code; [edge]: the swipe in from the left edge; [browse]: the page it opens on, in large words as well; [colours]: one colour or several, the same). No keys, nothing is uploaded.
 on: { push: { branches: [look] } }
 permissions: { contents: read }
 jobs:
@@ -55,7 +55,6 @@ jobs:
             xcrun simctl ui "$ID" appearance $look
             for flow in $FLOW; do
               FLOW=$flow bash .maestro/run.sh iphone-$look --device "$ID" || { xcrun simctl io "$ID" screenshot shots/iphone-$look-$flow-stopped.png; bad=1; }
-              if [ $flow = edge ]; then python3 .maestro/edge.py > shots/edge.txt 2>&1 || true; fi
             done
           done
           if [ "$FLOW" = browse ] || [ "$FLOW" = colours ]; then xcrun simctl ui "$ID" content_size accessibility-large; bash .maestro/run.sh iphone-big --device "$ID" || bad=1; fi

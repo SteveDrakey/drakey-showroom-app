@@ -119,9 +119,11 @@ export function Colours({ item, onVersion }: { item: Item; onVersion: (slug: str
   const { bySlug } = useCatalog();
   const { colour, pickColour } = useChoice(item);
   const others = bothWays(item, bySlug) ? [] : (item.variants ?? []).filter(v => v.slug !== item.slug && bySlug.has(v.slug));   // Ways has them
+  const plastics = item.colours.length ? [] : [...new Set(item.paint[''] ?? [])];
   return (
     <Strip>
       {item.colours.length === 0 && <Tile label={item.variants?.find(v => v.slug === item.slug)?.label ?? 'As shown'} on onPress={() => {}}><Swatch item={item} colour="" on /></Tile>}
+      {plastics.length > 1 && <Txt type="subheadline" dim style={styles.plastics}>{`Made in ${plastics.slice(0, -1).join(', ')} and ${plastics.at(-1)}.`}</Txt>}
       {item.colours.map(c => <Tile key={c} label={c} on={c === colour} onPress={() => pickColour(c)}><Swatch item={item} colour={c} on={c === colour} /></Tile>)}
       {others.map(v => <Tile key={v.slug} label={v.label} on={false} onPress={() => onVersion(v.slug)}><Swatch item={bySlug.get(v.slug)!} colour="" on={false} /></Tile>)}
     </Strip>
@@ -217,6 +219,7 @@ const styles = StyleSheet.create({
   disc: { flex: 1, borderRadius: 26, overflow: 'hidden', flexDirection: 'row', borderWidth: StyleSheet.hairlineWidth, borderColor: C.dim },
   size: { minWidth: 92, minHeight: 84, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.soft, justifyContent: 'center', gap: 1 },
   more: { alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft, borderCurve: 'continuous' },
+  plastics: { width: 220, paddingTop: 12 },
   ways: { flexDirection: 'row', gap: 10, marginTop: 12 }, way: { minHeight: 44, borderRadius: 22, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.soft }, dot: { width: 22, height: 22 },
   unit: { minHeight: 84, justifyContent: 'center', paddingHorizontal: 8 },
 });

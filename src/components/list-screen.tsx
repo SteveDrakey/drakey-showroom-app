@@ -34,7 +34,7 @@ export default function ListScreen() {
     <>
       <Stack.Screen options={{ title: into.at(-1)?.[1] ?? (others ? (others.bought ? 'Also Bought' : 'Goes Well With It') : of) }} />
       <Stack.Toolbar placement="right">{arrangeMenu({ ways: ways.map(([w]) => w), way: groups ? way : null, onWay: setWay, sort, onSort: setSort })}</Stack.Toolbar>
-      <Groups groups={groups ?? [{ name: '', items: shown }]} heights={by === 'tall' || by === 'ten'} onOpen={name => way && router.push(listOf(by, of, [...into, [way, name]], sort))}
+      <Groups key={`${groups ? way : ''} ${sort}`} groups={groups ?? [{ name: '', items: shown }]} heights={by === 'tall' || by === 'ten'} onOpen={name => way && router.push(listOf(by, of, [...into, [way, name]], sort))}
         header={top.length > 1 ? <Button symbol={{ ios: 'chart.bar.fill', android: 'bar_chart' }} label={`Stand the ${top.length} Tallest Side by Side`}
           onPress={() => router.push({ pathname: '/together', params: { these: top.map(i => i.slug).join() } })} /> : undefined}
         footer={<Txt type="subheadline" dim style={{ textAlign: 'center' }}>{`${shown.length} Model${shown.length === 1 ? '' : 's'}`}</Txt>} />

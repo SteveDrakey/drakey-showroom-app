@@ -52,7 +52,8 @@ export default function Browse() {
         {arrangeMenu({ ways: WAYS, way, onWay: setWay, sort, onSort: setSort, go: { names: [...pages.keys()], onGo: open } })}
         <Stack.Toolbar.Button icon={ios ? 'info' : InfoIcon} accessibilityLabel="About the shop" onPress={() => router.push('/about')} />
       </Stack.Toolbar>
-      <Groups groups={groups} heights={sort === TALLEST} onOpen={name => router.push(listOf('all', ALL, way ? [[way, name]] : [], sort))} refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }}
+      {/* put in another order, it starts from the top again: halfway down, nothing would seem to have happened */}
+      <Groups key={`${way} ${sort}`} groups={groups} heights={sort === TALLEST} onOpen={name => router.push(listOf('all', ALL, way ? [[way, name]] : [], sort))} refreshing={refreshing} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }}
         header={
           <View style={[across, { gap: 16 }]}>
             {offline && <Txt type="subheadline" dim accessibilityLiveRegion="polite" style={page}>No connection. Photos and 3D will load when you’re back online.</Txt>}

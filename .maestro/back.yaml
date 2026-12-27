@@ -29,11 +29,17 @@ appId: uk.co.drakey.showroom
 - swipe: { start: "20%, 70%", end: "95%, 70%", duration: 350 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ${LOOK}-05-asia-again
-- swipe: { start: "20%, 70%", end: "95%, 70%", duration: 350 }
+- swipe: { start: "1%, 70%", end: "90%, 70%", duration: 350 }   # its rows swipe sideways themselves, so from the edge
 - extendedWaitUntil: { visible: "Go to, group and sort", timeout: 15000 }
-- scrollUntilVisible: { element: "All Models, .*", timeout: 30000 }
+- swipe: { start: "50%, 80%", end: "50%, 20%" }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-06-rows
+- swipe: { start: "50%, 80%", end: "50%, 20%" }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-06-rows-down
+- scrollUntilVisible: { element: "See All .* Models", timeout: 30000 }
 - takeScreenshot: ${LOOK}-06-all-models
-- tapOn: "All Models, .*"
+- tapOn: "See All .* Models"
 - extendedWaitUntil: { visible: "Group and sort", timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-07-all-models-page

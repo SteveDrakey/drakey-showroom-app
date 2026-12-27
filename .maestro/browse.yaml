@@ -9,7 +9,7 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-02-down
 - repeat:
-    times: 11
+    times: 4
     commands:
       - swipe: { start: "50%, 85%", end: "50%, 15%", duration: 900 }
       - waitForAnimationToEnd: { timeout: 4000 }

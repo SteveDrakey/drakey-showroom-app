@@ -4,6 +4,7 @@ import { Linking, ScrollView, View } from 'react-native';
 
 import { Grid } from '@/components/grid';
 import { Empty, Row, Section } from '@/components/ui';
+import { cityOf, listOf } from '@/lib/arrange';
 import { useCatalog } from '@/lib/catalog';
 import { designIn } from '@/lib/designs';
 import { usePage } from '@/lib/edges';
@@ -20,8 +21,8 @@ export default function Search() {
   const design = designIn(query);
   const lists = useMemo(() => [
     { title: 'Types', by: 'type', rows: tally(cards, i => i.category) },
-    { title: 'Cities', by: 'city', rows: tally(cards, i => i.place?.city).slice(0, 8) },
     { title: 'Countries', by: 'country', rows: tally(cards, i => i.place?.country) },
+    { title: 'Cities', by: 'city', rows: tally(cards, cityOf) },
   ], [cards]);
 
   return (
@@ -45,7 +46,7 @@ export default function Search() {
           {lists.map(l => (
             <Section key={l.by} title={l.title}>
               {l.rows.map(([k, n], i) => <Row key={k} label={k} detail={String(n)} last={i === l.rows.length - 1}
-                onPress={() => router.push({ pathname: '/list', params: { by: l.by, of: k } })} />)}
+                onPress={() => router.push(listOf(l.by, k))} />)}
             </Section>
           ))}
         </ScrollView>

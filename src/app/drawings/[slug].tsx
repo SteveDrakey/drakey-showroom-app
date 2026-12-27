@@ -1,7 +1,6 @@
-import CloseIcon from '@expo/material-symbols/close.xml';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -21,11 +20,11 @@ export default function Drawings() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const item = useCatalog().bySlug.get(slug);
   // it covers the whole screen, and iOS stops telling the app underneath when a turned phone's edges move: so it asks for itself
-  return item ? <SafeAreaProvider style={styles.fill}><Sheets item={item} /></SafeAreaProvider> : <Lost />;
+  return item ? <SafeAreaProvider style={styles.fill}><Sheets item={item} /></SafeAreaProvider> : <Lost page />;
 }
 
 function Sheets({ item }: { item: Item }) {
-  const router = useRouter(), { bottom, left, right } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const { unit, setUnit } = usePrefs();
   const { size } = useChoice(item);
   const [{ url, scale, turn, crease }] = useNativeModels([item]);
@@ -50,9 +49,6 @@ function Sheets({ item }: { item: Item }) {
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ title: 'Drawings' }} />
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon={Platform.OS === 'ios' ? 'xmark' : CloseIcon} accessibilityLabel="Close" onPress={() => router.back()} />
-      </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Stack.Toolbar.Button>
         <Stack.Toolbar.Button icon="square.and.arrow.up" disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />

@@ -28,16 +28,18 @@ export default function Root() {
           {!ios && <StatusBar style="light" />}
           <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Browse', ...(ios && { statusBarStyle: clock ?? 'auto' }) }} />
-            <Stack.Screen name="concept/[key]" options={{ title: '', ...(ios && { headerTransparent: true, fullScreenGestureEnabled: false }) }} />
+            <Stack.Screen name="concept/[key]" options={{ title: '', ...(ios && { headerTransparent: true }) }} />
+            {/* sheets: a Close button, or a swipe down */}
             <Stack.Screen name="about" options={{ title: 'About', presentation: ios ? 'modal' : 'card' }} />
             {/* half height first, so the model still shows behind */}
             <Stack.Screen name="details/[slug]" options={{ title: '', presentation: ios ? 'formSheet' : 'card', sheetAllowedDetents: [0.55, 1], sheetGrabberVisible: true }} />
             <Stack.Screen name="cut/[slug]" options={{ title: '', presentation: ios ? 'modal' : 'card' }} />
+            {/* pages, with a Back button. Dragging moves what's on them, so the swipe back starts at the edge of the screen */}
+            <Stack.Screen name="drawings/[slug]" options={{ title: 'Drawings', fullScreenGestureEnabled: false, statusBarStyle: 'light', headerTintColor: '#ffffff', headerStyle: { backgroundColor: '#1c1a17' }, headerTitleStyle: { color: '#ffffff' } }} />
+            <Stack.Screen name="real/[slug]" options={{ title: '', fullScreenGestureEnabled: false, headerTransparent: true }} />
+            {/* photos and the camera, full screen over everything, as Apple has them: a Close button, and a swipe of our own (edge-back.tsx), as iOS gives these none */}
             <Stack.Screen name="photos/[slug]" options={{ title: '', presentation: 'fullScreenModal' }} />
-            <Stack.Screen name="drawings/[slug]" options={{ title: 'Drawings', presentation: 'fullScreenModal', gestureEnabled: false, statusBarStyle: 'light', headerTintColor: '#ffffff', headerStyle: { backgroundColor: '#1c1a17' }, headerTitleStyle: { color: '#ffffff' } }} />
-            <Stack.Screen name="real/[slug]" options={{ title: '', presentation: 'fullScreenModal', gestureEnabled: false, headerTransparent: true }} />
-            {/* full screen with a Close button: dragging turns the model, so it can't also swipe the screen away */}
-            <Stack.Screen name="view/[slug]" options={{ title: '', presentation: 'fullScreenModal', gestureEnabled: false }} />
+            <Stack.Screen name="view/[slug]" options={{ title: '', presentation: 'fullScreenModal' }} />
           </Stack>
         </PrefsProvider>
       </CatalogProvider>

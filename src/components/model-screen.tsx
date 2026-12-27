@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { listOf } from '@/lib/arrange';
 import { bothWays, money, priceOf, useCatalog, versionsOf, type Item, type Size } from '@/lib/catalog';
 import { inWords, ratioOf, useChoice } from '@/lib/choice';
 import { useEdges } from '@/lib/edges';
@@ -31,7 +32,7 @@ export default function ModelScreen() {
   const item = useCatalog().bySlug.get(slug);
   if (!item) {
     return <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="Model Not Found" text="It may have been taken out of the shop."
-      action="See All Models" onAction={() => router.replace({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} />;
+      action="See All Models" onAction={() => router.replace(listOf('all', 'All Models'))} />;
   }
   return <Model item={item} />;
 }
@@ -114,7 +115,7 @@ function Model({ item }: { item: Item }) {
         {!owned && <Stack.Toolbar.Button icon={saved ? 'heart.fill' : 'heart'} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug, saved ? undefined : { size: size?.key, colour }); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); }} />}
       </Stack.Toolbar>
       <Split peek={both ? 36 : undefined} more={others.items.length > 0 && !show.prints && (
-        <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />
+        <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} onAll={() => router.push(listOf('also', item.slug))} />
       )} stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides onReady={() => setReady(item.slug)}>
           {note && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Txt></View>}

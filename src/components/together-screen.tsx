@@ -44,7 +44,7 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
   const add = (item: Item) => { if (!these.some(i => i.slug === item.slug)) setThese([item, ...these]); toggle(item.slug); };
   return (
     <>
-      <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: true, fullScreenGestureEnabled: false }} />
+      <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: true }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu icon="info.circle" title="Open One" accessibilityLabel="Open one of these">
           {items.map(i => <Stack.Toolbar.MenuAction key={i.slug} onPress={() => router.push({ pathname: '/model/[slug]', params: { slug: i.slug } })}>{i.name}</Stack.Toolbar.MenuAction>)}

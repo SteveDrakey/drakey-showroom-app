@@ -29,7 +29,7 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-37-street
 - tapOn: { text: "Done|Close|Dismiss", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
-- tapOn: { text: "Close", optional: true }
+- tapOn: { text: "Back", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { text: "Drawings", index: 0, optional: true }
 - waitForAnimationToEnd: { timeout: 25000 }
@@ -44,5 +44,5 @@ appId: uk.co.drakey.showroom
 - swipe: { start: "50%, 62%", end: "50%, 97%", duration: 300 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-41-drawings-after
-- tapOn: { text: "Close", optional: true }
+- tapOn: { text: "Back", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }

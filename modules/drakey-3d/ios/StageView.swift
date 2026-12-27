@@ -562,6 +562,8 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     }
     let turn = UIPanGestureRecognizer(target: self, action: #selector(turned))
     turn.maximumNumberOfTouches = 1
+    turn.delegate = self
+    turner = turn
     let slide = UIPanGestureRecognizer(target: self, action: #selector(slid))
     slide.minimumNumberOfTouches = 2
     slide.delegate = self
@@ -1073,12 +1075,21 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
   }
 
   func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool {
-    a.view === stage && b.view === stage
+    a !== turner && a.view === stage && b.view === stage
+  }
+
+  /// A swipe across the page goes back, but on the 3D it turns the model: the page's own swipe waits for these, and gives way.
+  /// The one in from the edge of the screen doesn't, so that still goes back from here.
+  func gestureRecognizer(_ ours: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+    guard #available(iOS 26.0, *) else { return false }
+    var at: UIResponder? = other.view
+    while let here = at, !(here is UINavigationController) { at = here.next }
+    return (at as? UINavigationController)?.interactiveContentPopGestureRecognizer === other
   }
 
   // MARK: comments on a design
 
-  private var picker: UITapGestureRecognizer?, zoomer: UITapGestureRecognizer?
+  private var picker: UITapGestureRecognizer?, zoomer: UITapGestureRecognizer?, turner: UIPanGestureRecognizer?
   private var buttons: [String: UIButton] = [:]
   private var changeShown: URL?, changeTask: Task<Void, Never>?
   private let changed = Entity(), lit = Entity()

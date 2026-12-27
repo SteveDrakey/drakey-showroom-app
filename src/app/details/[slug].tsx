@@ -49,7 +49,8 @@ function About({ item }: { item: Item }) {
           {now && <Fact label="Today" value={now[0]} />}
           {item.realHeight && item.category === 'Skyscrapers' && <Fact label="In our shop" value={rank(item)!} />}
           {size && times && <Fact label="This model" value={`${sizeLabel(size)}, ${times.toLocaleString('en')} times smaller`} />}
-          {item.geo && <Row label={now?.[1] ?? 'See Where It Stands'} last onPress={() => router.push({ pathname: '/real/[slug]', params: { slug } })} />}
+          {/* the sheet closes first, as Apple asks: the map's a page, and it goes back to the model */}
+          {item.geo && <Row label={now?.[1] ?? 'See Where It Stands'} last onPress={() => router.replace({ pathname: '/real/[slug]', params: { slug } })} />}
         </Section>
       )}
       <Txt selectable>{item.description}</Txt>

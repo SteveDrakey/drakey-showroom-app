@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EdgeBack } from '@/components/edge-back';
 import { Lost } from '@/components/lost';
 import { SiteView } from '@/components/site-view';
 import { Empty, Offline, Txt } from '@/components/ui';
@@ -105,6 +106,7 @@ function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; min
           <Txt type="subheadline" bold style={styles.labelText}>{sizeLabel(size)}{colour ? ` · ${colour}` : ''}</Txt>
         </View>
       )}
+      <EdgeBack />
     </View>
   );
 }

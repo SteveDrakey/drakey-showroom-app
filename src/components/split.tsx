@@ -2,6 +2,7 @@ import { createContext, useEffect, useRef, useState, type ReactNode } from 'reac
 import { PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Stack } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 
 import { useEdges } from '@/lib/edges';
@@ -100,6 +101,8 @@ export function Split({ stage, head, children, more, peek = 74, fixed, wraps }: 
 
   return (
     <View style={{ flex: 1, flexDirection: duo ? 'row-reverse' : side ? 'row' : 'column', backgroundColor: C.bg, overflow: 'hidden' }}>
+      {/* a swipe across the choices goes back, as on any page (on the 3D it turns the model: StageView.swift). With an edge there to drag sideways, it starts at the edge of the screen */}
+      <Stack.Screen options={{ fullScreenGestureEnabled: hides ? false : undefined }} />
       <View style={{ flex: 1 }}>
         <TitleOnPanel value={duo && open}><Crease value={open ? far : 0}>{stage}</Crease></TitleOnPanel>
         {hides && <View style={[styles.hide, { top: top + 10, left: 16 + (open ? far : 0) }]}><GlassButton symbol={{ ios: 'sidebar.leading', android: 'left_panel_close' }} label={open ? 'Hide the options' : 'Show the options'} onPress={() => move(!open)} /></View>}

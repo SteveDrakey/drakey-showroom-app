@@ -16,35 +16,35 @@ appId: uk.co.drakey.showroom
       - takeScreenshot: ${LOOK}-03-all-${output.n = (output.n || 10) + 1}
 - takeScreenshot: ${LOOK}-04-end
 # from right down here: the bar's own button
-- tapOn: "Show, group and sort"
+- tapOn: "Go to, group and sort"
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-05-menu
-- tapOn: { text: "Show: .*", optional: true }
+- tapOn: { text: "Go To", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-05-menu-show
 - tapOn: { text: "Asia", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-06-asia
-- tapOn: "Show, group and sort"
-- tapOn: { text: "Show: .*", optional: true }
+- tapOn: "Back"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: "Go to, group and sort"
+- tapOn: { text: "Go To", optional: true }
 - tapOn: { text: "Tallest", index: 0, optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-07-tallest
 - tapOn: { text: "Jeddah Tower.*", index: 0, optional: true }
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 20000, optional: true }
-- tapOn: { text: "Back|Browse|Tallest", index: 0, optional: true }
+- tapOn: { text: "Back", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: "Show, group and sort"
-- tapOn: { text: "Show: .*", optional: true }
-- tapOn: { text: "All", optional: true }
+- tapOn: { text: "Back", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
-- tapOn: "Show, group and sort"
+- tapOn: "Go to, group and sort"
 - tapOn: { text: "Area", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-08-by-area
-- tapOn: "Show, group and sort"
+- tapOn: "Go to, group and sort"
 - tapOn: { text: "No Groups", optional: true }
-- tapOn: "Show, group and sort"
+- tapOn: "Go to, group and sort"
 # in large words that's further down the menu than can be seen
 - scrollUntilVisible: { element: "Lowest Price", timeout: 8000, optional: true }
 - tapOn: { text: "Lowest Price", optional: true }

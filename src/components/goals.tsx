@@ -2,6 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { listOf } from '@/lib/arrange';
 import { C } from '@/lib/theme';
 import type { Goal } from '@/lib/towers';
 
@@ -15,7 +16,7 @@ export function Goals({ goals }: { goals: Goal[] }) {
       {goals.map((g, i) => {
         const all = g.items.length, done = g.have === all;
         return (
-          <Pressable key={g.name} accessibilityRole="link" accessibilityLabel={`${g.name}, ${done ? 'complete' : `you have ${g.have} of ${all}`}`} onPress={() => router.push({ pathname: '/list', params: { by: g.by, of: g.of } })}
+          <Pressable key={g.name} accessibilityRole="link" accessibilityLabel={`${g.name}, ${done ? 'complete' : `you have ${g.have} of ${all}`}`} onPress={() => router.push(listOf(g.by, g.of))}
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
             <View style={{ flex: 1, gap: 8 }}>
               <View style={styles.words}>

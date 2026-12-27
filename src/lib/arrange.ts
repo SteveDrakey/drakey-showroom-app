@@ -19,7 +19,7 @@ export const SORTS: Record<string, ((a: Item, b: Item) => number) | null> = {
 export const sorted = (items: Item[], sort: string) => { const by = SORTS[sort]; return by ? [...items].sort(by) : items; };
 
 // "the Bronx, New York" is in New York
-const cityOf = (i: Item) => i.place?.city?.replace(/^.+, /, '');
+export const cityOf = (i: Item) => i.place?.city?.replace(/^.+, /, '');
 
 /** One from each city in turn, the cities with the most first, or the top would all be New York. The ones with no price yet come last in theirs. shown: ones they've just seen, which wait a turn. */
 export function mixed(items: Item[], shown = new Set<Item>()) {
@@ -32,6 +32,10 @@ export function mixed(items: Item[], shown = new Set<Item>()) {
 
 export const WAYS = ['Area', 'Type', 'Building Height'] as const;
 export type Way = (typeof WAYS)[number];
+
+/** The page a heading opens. inside: the headings they've gone into since, one in another. sort: the order they had it in. */
+export const listOf = (by: string, of: string, inside: [Way, string][] = [], sort = FEATURED) =>
+  ({ pathname: '/list' as const, params: { by, of, ...(inside.length > 0 && { inside: JSON.stringify(inside) }), ...(sort !== FEATURED && { sort }) } });
 const REST = 'Everything Else', OTHER = 'Other Places', FEW = 2;   // a city needs this many for a heading of its own
 
 /** Under headings, most first. Area is the parts of the world, or the cities if they're all in one part. */

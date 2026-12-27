@@ -11,6 +11,7 @@ import { Segments } from '@/components/options';
 import { Picker } from '@/components/picker';
 import { Shelf } from '@/components/shelf';
 import { Button, Empty, Txt } from '@/components/ui';
+import { listOf } from '@/lib/arrange';
 import { money, priceOf, useCatalog, type Item } from '@/lib/catalog';
 import { inWords, useMine, useNativeModels } from '@/lib/choice';
 import { opened } from '@/lib/designs';
@@ -90,7 +91,7 @@ export default function Collection() {
         ListFooterComponent={ios && !tab ? (
           <View style={{ gap: 28, marginTop: 12 }}>
             {mine.length > 0 && <Goals goals={goals()} />}
-            {next.length > 1 && <View style={{ marginLeft: -16 - left, marginRight: -16 - right }}><Shelf title="Would Fit Right In" note={scale ? `Sold at 1:${scale}, and picked by people with the same models as you, or near yours in height or city` : 'Picked by people with the same models as you, or near yours in height or city'} items={next} /></View>}
+            {next.length > 1 && <View style={{ marginLeft: -16 - left, marginRight: -16 - right }}><Shelf title="Would Fit Right In" note={scale ? `Sold at 1:${scale}, and picked by people with the same models as you, or near yours in height or city` : 'Picked by people with the same models as you, or near yours in height or city'} items={next} onAll={() => router.push(listOf('fits', 'Would Fit Right In'))} /></View>}
           </View>
         ) : undefined}
       />

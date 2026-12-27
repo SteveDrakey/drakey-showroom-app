@@ -144,7 +144,7 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
 
   return (
     <>
-      <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: true, fullScreenGestureEnabled: false }} />
+      <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: true }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu icon="rotate.3d" title="Look at It From" accessibilityLabel="Views">
           {VIEWS.map(([id, label]) => <Stack.Toolbar.MenuAction key={id} onPress={() => void view.current?.look(id)}>{label}</Stack.Toolbar.MenuAction>)}

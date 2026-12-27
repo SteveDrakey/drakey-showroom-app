@@ -34,7 +34,7 @@ export function Card({ item, note, onEdit, small }: { item: Item; note?: string;
             style={styles.card}>
             <Picture source={item.image} style={[styles.image, small && { borderRadius: 12 }]} contentFit="cover" transition={150} recyclingKey={item.slug} />
             <View style={[styles.body, small && { gap: 0, paddingVertical: 6, paddingHorizontal: 2 }]}>
-              <Txt type={small ? 'footnote' : 'headline'} bold numberOfLines={fontScale > 1.5 ? undefined : 2}>{item.name}</Txt>
+              <Txt type={small ? 'footnote' : 'headline'} bold numberOfLines={fontScale > 1.5 ? undefined : 2}>{small ? item.name.replace(` (${where})`, '') : item.name}</Txt>
               {(!small || !!where) && <Txt type="footnote" dim numberOfLines={fontScale > 1.5 ? undefined : 1}>{small ? where : real || range}</Txt>}
               <Txt type={small ? 'footnote' : 'subheadline'}>{small ? brief : price}</Txt>
             </View>

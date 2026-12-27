@@ -50,7 +50,8 @@ export default function Browse() {
         header={
           <View style={[across, { gap: 16 }]}>
             {offline && <Txt type="subheadline" dim accessibilityLiveRegion="polite" style={page}>No connection. Photos and 3D will load when you’re back online.</Txt>}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[page, { gap: 8 }]}>
+            {/* ends where a Duo's column of buttons starts: a button can't be pressed under another */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginRight: page.paddingRight - 16 }} contentContainerStyle={{ paddingLeft: page.paddingLeft, paddingRight: 16, gap: 8 }}>
               {[null, ...picks.map(p => p.name), ...parts.map(p => p.name)].map(name => <Choice key={name ?? 'All'} label={name ?? 'All'} on={name === (pick ?? part)?.name || (!name && !pick && !part)} onPress={() => setOnly(name)} />)}
             </ScrollView>
             {!pick && !part && (

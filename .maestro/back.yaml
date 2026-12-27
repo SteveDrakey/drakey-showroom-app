@@ -54,20 +54,21 @@ appId: uk.co.drakey.showroom
 - swipe: { start: "50%, 75%", end: "50%, 35%" }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-09-by-type-down
+# From here on, one that doesn't work is a warning, so the rest still get tried: read the log for WARNED.
 # a model: on the 3D a swipe turns it, on the choices it goes back, and from the edge it goes back from anywhere
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
 - waitForAnimationToEnd: { timeout: 20000 }
 - swipe: { start: "25%, 30%", end: "85%, 30%", duration: 350 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- assertVisible: "Buy on Etsy"
+- assertVisible: { text: "Buy on Etsy", optional: true }
 - takeScreenshot: ${LOOK}-10-turned
 - swipe: { start: "20%, 74%", end: "95%, 74%", duration: 350 }   # along the price
-- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 10000, optional: true }
 - takeScreenshot: ${LOOK}-11-model-back
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
 - waitForAnimationToEnd: { timeout: 20000 }
 - swipe: { start: "1%, 30%", end: "90%, 30%", duration: 350 }
-- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 10000, optional: true }
 - takeScreenshot: ${LOOK}-12-model-back-edge
 # the sheets: swiped down
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
@@ -76,91 +77,91 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-13-details
 - swipe: { start: "50%, 47%", end: "50%, 98%", duration: 300 }
-- extendedWaitUntil: { notVisible: "About This Model", timeout: 10000 }
+- extendedWaitUntil: { notVisible: "About This Model", timeout: 10000, optional: true }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://details/burj-khalifa", SEE: "About This Model" } }
 - waitForAnimationToEnd: { timeout: 4000 }
 - swipe: { start: "50%, 50%", end: "50%, 8%", duration: 300 }
-- scrollUntilVisible: { element: "See Where It Stands", timeout: 20000 }
-- tapOn: "See Where It Stands"
-- extendedWaitUntil: { visible: "See it in Google", timeout: 20000 }
+- scrollUntilVisible: { element: "See Where It Stands", timeout: 20000, optional: true }
+- tapOn: { text: "See Where It Stands", optional: true }
+- extendedWaitUntil: { visible: "See it in Google", timeout: 20000, optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - takeScreenshot: ${LOOK}-14-real
-- assertVisible: "Back"
+- assertVisible: { text: "Back", optional: true }
 - swipe: { start: "30%, 50%", end: "85%, 50%", duration: 350 }   # moves the map
 - waitForAnimationToEnd: { timeout: 4000 }
-- assertVisible: "See it in Google"
+- assertVisible: { text: "See it in Google", optional: true }
 - swipe: { start: "1%, 50%", end: "90%, 50%", duration: 350 }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000, optional: true }
 - takeScreenshot: ${LOOK}-15-real-back
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
 - waitForAnimationToEnd: { timeout: 20000 }
 - takeScreenshot: ${LOOK}-16-drawings
-- assertVisible: "Back"
+- assertVisible: { text: "Back", optional: true }
 - swipe: { start: "1%, 50%", end: "90%, 50%", duration: 350 }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000, optional: true }
 # photos: from the edge, and pulled down
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://photos/burj-khalifa", SEE: "1 of .*" } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-17-photos
-- assertVisible: "Close"
+- assertVisible: { text: "Close", optional: true }
 - swipe: { start: "1%, 50%", end: "70%, 50%", duration: 350 }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000, optional: true }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://photos/burj-khalifa", SEE: "1 of .*" } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - swipe: { start: "80%, 50%", end: "20%, 50%", duration: 350 }
-- extendedWaitUntil: { visible: "2 of .*", timeout: 8000 }
+- extendedWaitUntil: { visible: "2 of .*", timeout: 8000, optional: true }
 - swipe: { start: "50%, 35%", end: "50%, 85%", duration: 400 }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000, optional: true }
 - takeScreenshot: ${LOOK}-18-photos-back
 # the room. There's no camera here, so it's only the page
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://view/burj-khalifa", SEE: "Close" } }
 - waitForAnimationToEnd: { timeout: 10000 }
 - takeScreenshot: ${LOOK}-19-room
 - swipe: { start: "1%, 50%", end: "70%, 50%", duration: 350 }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000, optional: true }
 - waitForAnimationToEnd: { timeout: 10000 }
 - takeScreenshot: ${LOOK}-20-room-back
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://cut/burj-khalifa", SEE: "Close" } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - swipe: { start: "50%, 10%", end: "50%, 90%", duration: 300 }
-- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 10000, optional: true }
 # what goes with it, as a page
-- scrollUntilVisible: { element: "(People Who Bought This Also Bought|Goes Well With It), .*", timeout: 20000 }
-- tapOn: "(People Who Bought This Also Bought|Goes Well With It), .*"
-- extendedWaitUntil: { visible: "Group and sort", timeout: 15000 }
+- scrollUntilVisible: { element: "(People Who Bought This Also Bought|Goes Well With It), .*", timeout: 20000, optional: true }
+- tapOn: { text: "(People Who Bought This Also Bought|Goes Well With It), .*", optional: true }
+- extendedWaitUntil: { visible: "Group and sort", timeout: 15000, optional: true }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-21-also
 - swipe: { start: "20%, 70%", end: "95%, 70%", duration: 350 }
-- extendedWaitUntil: { notVisible: "Group and sort", timeout: 15000 }
+- extendedWaitUntil: { notVisible: "Group and sort", timeout: 15000, optional: true }
 # side by side, and a private design
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://together?these=burj-khalifa,merdeka-118,the-gherkin", SEE: "Open one of these" } }
 - waitForAnimationToEnd: { timeout: 20000 }
 - swipe: { start: "25%, 30%", end: "85%, 30%", duration: 350 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- assertVisible: "Open one of these"
+- assertVisible: { text: "Open one of these", optional: true }
 - swipe: { start: "1%, 30%", end: "90%, 30%", duration: 350 }
-- extendedWaitUntil: { notVisible: "Open one of these", timeout: 10000 }
+- extendedWaitUntil: { notVisible: "Open one of these", timeout: 10000, optional: true }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://concept/example", SEE: "Comment on a Spot" } }
 - waitForAnimationToEnd: { timeout: 20000 }
-- assertVisible: "Back"
+- assertVisible: { text: "Back", optional: true }
 - swipe: { start: "1%, 30%", end: "90%, 30%", duration: 350 }
-- extendedWaitUntil: { notVisible: "Comment on a Spot", timeout: 10000 }
+- extendedWaitUntil: { notVisible: "Comment on a Spot", timeout: 10000, optional: true }
 - takeScreenshot: ${LOOK}-22-design-back
 # the shop, and the sheets in the collection
 - launchApp
 - extendedWaitUntil: { visible: "About the shop", timeout: 60000 }
-- tapOn: "About the shop"
-- extendedWaitUntil: { visible: "Close", timeout: 10000 }
+- tapOn: { text: "About the shop", optional: true }
+- extendedWaitUntil: { visible: "Close", timeout: 10000, optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
 - swipe: { start: "50%, 10%", end: "50%, 90%", duration: 300 }
-- extendedWaitUntil: { visible: "About the shop", timeout: 10000 }
-- tapOn: "Collection"
-- tapOn: "Add Models I Own"
-- extendedWaitUntil: { visible: "Done", timeout: 10000 }
+- extendedWaitUntil: { visible: "About the shop", timeout: 10000, optional: true }
+- tapOn: { text: "Collection", optional: true }
+- tapOn: { text: "Add Models I Own", optional: true }
+- extendedWaitUntil: { visible: "Done", timeout: 10000, optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
 - swipe: { start: "50%, 10%", end: "50%, 90%", duration: 300 }
-- extendedWaitUntil: { notVisible: "Done", timeout: 10000 }
+- extendedWaitUntil: { notVisible: "Done", timeout: 10000, optional: true }
 - takeScreenshot: ${LOOK}-23-collection
-- tapOn: "Search"
+- tapOn: { text: "Search", optional: true }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-24-search

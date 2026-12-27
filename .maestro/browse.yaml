@@ -43,9 +43,11 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-08-by-area
 - tapOn: "Show, group and sort"
-- tapOn: { text: "Lowest Price", optional: true }
-- tapOn: "Show, group and sort"
 - tapOn: { text: "No Groups", optional: true }
+- tapOn: "Show, group and sort"
+# in large words that's further down the menu than can be seen
+- scrollUntilVisible: { element: "Lowest Price", timeout: 8000, optional: true }
+- tapOn: { text: "Lowest Price", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${LOOK}-09-cheapest
 # a heart on a small card

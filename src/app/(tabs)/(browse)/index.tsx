@@ -49,8 +49,8 @@ export default function Browse() {
     if (way) { const all = groupBy(way, sorted(shown, sort), metres, sort); return all.length > 1 ? all : [{ name: '', items: all[0]?.items ?? [] }]; }
     if (!plain) return [{ name: '', items: sorted(shown, sort) }];
     // two rows from round the world, then what's trending, then the rest. None of them twice in one look
-    const busy = new Set<Item>(hot?.items), first = mixed(cards.filter(i => !busy.has(i))).slice(0, Math.max(4, cols * 2));
-    return [{ name: '', items: first }, { name: 'More Models', items: mixed(cards).filter(i => !first.includes(i)) }];
+    const busy = new Set<Item>(hot?.items), all = mixed(cards, busy), first = all.filter(i => !busy.has(i)).slice(0, Math.max(4, cols * 2));
+    return [{ name: '', items: first }, { name: 'More Models', items: all.filter(i => !first.includes(i)) }];
   }, [part, cards, way, sort, metres, plain, hot, cols]);
 
   const show = (name: string) => { setOnly(name); top.current?.(); };

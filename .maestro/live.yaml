@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- extendedWaitUntil: { visible: "Trending", timeout: 90000 }
 - tapOn: "Live"
 - extendedWaitUntil: { visible: "Bambu .*|Nothing Printing", timeout: 60000 }
 - takeScreenshot: ${LOOK}-1-first

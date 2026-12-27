@@ -3,7 +3,7 @@ appId: uk.co.drakey.showroom
 ---
 - runFlow: tips.yaml
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- extendedWaitUntil: { visible: "Trending", timeout: 90000 }
 - takeScreenshot: ${LOOK}-10-first
 - scrollUntilVisible: { element: "Stand Five Side by Side", timeout: 30000, centerElement: true }
 - waitForAnimationToEnd: { timeout: 3000 }
@@ -77,7 +77,7 @@ appId: uk.co.drakey.showroom
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-27-lost
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 60000 }
+- extendedWaitUntil: { visible: "Trending", timeout: 60000 }
 - tapOn: "Search"
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: ${LOOK}-28-search

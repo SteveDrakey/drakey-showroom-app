@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 90000 }
+- extendedWaitUntil: { visible: "Trending", timeout: 90000 }
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/chrysler-building", SEE: "Buy on Etsy" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 9000, optional: true }
 - takeScreenshot: ${LOOK}-1-open

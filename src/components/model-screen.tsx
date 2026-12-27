@@ -3,7 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
+import { bothWays, money, priceOf, useCatalog, versionsOf, type Item, type Size } from '@/lib/catalog';
 import { inWords, ratioOf, useChoice } from '@/lib/choice';
 import { useEdges } from '@/lib/edges';
 import { usePlace } from '@/lib/places';
@@ -16,7 +16,7 @@ import { roomSupported, type StageRef, type View as Look } from '@/modules/drake
 
 import { drawingOf, useExplore } from './explore';
 import { GlassButton } from './glass';
-import { Choices } from './options';
+import { Choices, Ways } from './options';
 import { Picture } from './picture';
 import { Shelf } from './shelf';
 import { Split } from './split';
@@ -57,10 +57,17 @@ function Model({ item }: { item: Item }) {
   const least = price == null || !size ? undefined : versionsOf(item, bySlug).flatMap(v => v.sizes.flatMap(s => { const p = v.soon ? null : priceOf(v, s.key, v === item ? colour : v.colours[0]); return p != null && p < price ? [{ v, s, p }] : []; })).sort((a, b) => a.p - b.p || a.s.cm - b.s.cm)[0];
   const other = !least || least.v === item ? '' : item.fullColour && !least.v.fullColour ? ' in a single colour' : `, ${item.variants?.find(v => v.slug === least.v.slug)?.label ?? least.v.name}`;
   const cheaper = least && (size && Math.abs(least.s.cm - size.cm) < size.cm / 50 ? `Or ${money(least.p)}${other}` : `Smallest, ${len(least.s.cm)}, is ${money(least.p)}${other}`);
-  // the other version of it, at the same scale and with the same things beside it
+  // the other version of it, at the same scale and with the same things beside it. Not made at that scale, it's the nearest there is, and the way back is to the one they had
+  const both = !!bothWays(item, bySlug), moved = useRef<{ slug: string; size: string } | null>(null), said = useRef<string | null>(null);
+  const called = (s: Size) => (s.ratio ? `1:${s.ratio}` : len(s.cm));
   const version = (to: string, at?: string) => {
-    const same = at ?? bySlug.get(to)?.sizes.find(s => s.ratio && s.ratio === size?.ratio)?.key;
-    pick(to, { beside: picks[item.slug]?.beside, ...(same && { size: same }) });
+    const next = bySlug.get(to), back = !at && moved.current?.slug === item.slug && moved.current.size === size?.key;
+    const same = at ?? next?.sizes.find(s => s.ratio && s.ratio === size?.ratio)?.key;
+    const near = same || back || !next || !size ? undefined : [...next.sizes].sort((a, b) => Math.abs(Math.log(a.cm / size.cm)) - Math.abs(Math.log(b.cm / size.cm)))[0];
+    moved.current = near ? { slug: to, size: near.key } : null;
+    said.current = near && size && next ? `${called(size)} isn’t made in ${next.fullColour ? 'multi-colour' : 'a single colour'}, so this is ${called(near)}` : null;
+    const key = back ? undefined : same ?? near?.key;
+    pick(to, { beside: picks[item.slug]?.beside, ...(key && { size: key }) });
     router.setParams({ slug: to });
   };
   const go = (pathname: '/details/[slug]' | '/photos/[slug]' | '/drawings/[slug]') => () => router.push({ pathname, params: { slug: item.slug } });
@@ -68,7 +75,7 @@ function Model({ item }: { item: Item }) {
   const as = [size && (size.ratio ? `1:${size.ratio}` : sizeLabel(size)), colour].filter(Boolean).join(', ');
   // a word over the picture, for a few seconds. In the dark: the light in a lamp isn't part of what they'd buy
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => { setNote(dark ? item.model.lampNote : null); }, [dark, item]);
+  useEffect(() => { setNote(said.current ?? (dark ? item.model.lampNote : null)); said.current = null; }, [dark, item]);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 6000);
@@ -106,7 +113,7 @@ function Model({ item }: { item: Item }) {
         ) : <Stack.Toolbar.Button icon="cabinet" accessibilityLabel="I own this one" onPress={mine} />}
         {!owned && <Stack.Toolbar.Button icon={saved ? 'heart.fill' : 'heart'} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug, saved ? undefined : { size: size?.key, colour }); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); }} />}
       </Stack.Toolbar>
-      <Split more={others.items.length > 0 && !show.prints && (
+      <Split peek={both ? 36 : undefined} more={others.items.length > 0 && !show.prints && (
         <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />
       )} stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides onReady={() => setReady(item.slug)}>
@@ -130,7 +137,7 @@ function Model({ item }: { item: Item }) {
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words={short ? undefined : 'In Your Room'} onPress={room} />}
           </View>}
         </Stage>
-      } head={(open, show) => (
+      } head={(open, show) => (<>
         <Pressable accessibilityRole="button" accessibilityHint={open ? 'Photos, description and reviews' : 'Brings back the sizes, colours and price'}
           accessibilityLabel={[item.name, item.place?.city ?? item.place?.country, item.rating?.count && `rated ${item.rating.avg.toFixed(1)} out of 5 on Etsy, ${item.rating.count} reviews`].filter(Boolean).join(', ')} onPress={open ? go('/details/[slug]') : show} style={({ pressed }) => [styles.top, pressed && { opacity: 0.6 }]}>
           <View style={{ flex: 1 }}>
@@ -139,7 +146,8 @@ function Model({ item }: { item: Item }) {
           </View>
           <SymbolView name={open ? { ios: 'info.circle', android: 'info' } : { ios: 'chevron.up', android: 'keyboard_arrow_up' }} size={open ? 24 : 20} tintColor={C.tint} />
         </Pressable>
-      )}>
+        {both && <Ways item={item} onVersion={version} />}
+      </>)}>
         <Choices item={item} onVersion={version} explore={tiles} />
         <View style={[styles.buy, big && styles.stacked]}>
           <View style={big ? undefined : { flex: 1 }}>

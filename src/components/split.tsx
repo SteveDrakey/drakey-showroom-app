@@ -10,7 +10,6 @@ import { DrakeyFoldView, type Fold } from '@/modules/drakey-3d';
 
 import { GlassButton } from './glass';
 
-const PEEK = 74;   // its heading and the top of its pictures
 const PULL = 50;   // how far past the top a pull has to go to put it away
 let size = 0;      // how far past its usual width the choices were last left on an open Duo, for the next page too: 0, or as many times its width again
 let last: Fold | null = null;   // where the fold is, for a page that's opened while the phone's part open
@@ -29,8 +28,8 @@ export const Wraps = createContext(false);
  *  iPhone Duo, open: the choices are on the left, as in Apple's own apps, and the 3D goes right to the other edge, under the phone's buttons. A button puts them away, or the edge slides, and either brings them back.
  *  The edge rests in three places: in the middle, on the fold; with the choices a slimmer panel, which is how it starts; and right over, for all 3D.
  *  Part open, nothing lies across the fold, as Apple asks: the 3D's on one side of it and the choices are on the other, like a book's pages or a laptop's screen and keys. Flat again, it goes back to how it was.
- *  head: what stays. more: further down, peeking up from the bottom so the 3D keeps its room. fixed: it's needed, so it doesn't slide. wraps: there's little else in the panel, so beside the 3D its rows wrap. */
-export function Split({ stage, head, children, more, fixed, wraps }: { stage: ReactNode; head: (open: boolean, show: () => void) => ReactNode; children: ReactNode; more?: ReactNode; fixed?: boolean; wraps?: boolean }) {
+ *  head: what stays. more: further down, peeking up from the bottom so the 3D keeps its room: by its heading and the top of its pictures, or by less if the head's a tall one. fixed: it's needed, so it doesn't slide. wraps: there's little else in the panel, so beside the 3D its rows wrap. */
+export function Split({ stage, head, children, more, peek = 74, fixed, wraps }: { stage: ReactNode; head: (open: boolean, show: () => void) => ReactNode; children: ReactNode; more?: ReactNode; peek?: number; fixed?: boolean; wraps?: boolean }) {
   const [rest, setRest] = useState(0);
   const { width, height, room, right, side, low, short, column } = useEdges(), inset = useSafeAreaInsets(), top = Math.max(useHeaderHeight(), inset.top), still = side || !!fixed;
   const duo = side && column > 0, hides = duo && !fixed;
@@ -120,7 +119,7 @@ export function Split({ stage, head, children, more, fixed, wraps }: { stage: Re
             {head(open, () => { if (!open) move(true); })}
           </View>
           <Animated.View style={[{ flexShrink: 1 }, fade]} pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
-            <ScrollView alwaysBounceVertical={!still} onScrollEndDrag={e => { if (!still && e.nativeEvent.contentOffset.y < -PULL) move(false); }} style={more && rest && !side ? { maxHeight: rest + PEEK } : undefined}>
+            <ScrollView alwaysBounceVertical={!still} onScrollEndDrag={e => { if (!still && e.nativeEvent.contentOffset.y < -PULL) move(false); }} style={more && rest && !side ? { maxHeight: rest + peek } : undefined}>
               <View style={styles.body} onLayout={e => setRest(e.nativeEvent.layout.height)}><Wraps value={!!wraps && side && !low}>{children}</Wraps></View>
               {rest > 0 && more && <View style={{ paddingBottom: 20 }}>{more}</View>}
             </ScrollView>

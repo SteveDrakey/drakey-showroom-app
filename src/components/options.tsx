@@ -3,7 +3,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { use, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource, type ScrollViewInstance } from 'react-native';
 
-import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
+import { bothWays, money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
 import { atScale, measures, useChoice } from '@/lib/choice';
 import { usePlace } from '@/lib/places';
 import { MOST, usePrefs } from '@/lib/prefs';
@@ -84,12 +84,33 @@ export function Sizes({ item, onVersion }: { item: Item; onVersion: (slug: strin
 }
 
 /** The colours of the plastic, as bands of the disc when there's more than one. */
-export function Swatch({ item, colour, on }: { item: Item; colour: string; on: boolean }) {
+function Bands({ item, colour }: { item: Item; colour: string }) {
   const { palette } = useCatalog();
   const bands = [...new Set((item.paint[colour] ?? item.paint[''] ?? []).map(n => palette[n]?.hex).filter(Boolean))].slice(0, 4);
+  return <View style={styles.disc}>{bands.map(hex => <View key={hex} style={{ flex: 1, backgroundColor: hex }} />)}</View>;
+}
+
+export function Swatch({ item, colour, on }: { item: Item; colour: string; on: boolean }) {
+  return <View style={[styles.ring, styles.round, { borderColor: on ? C.tint : 'transparent' }]}><Bands item={item} colour={colour} /></View>;
+}
+
+/** In one colour or in several, for a model that's sold both ways: always in sight, whichever choices are open. */
+export function Ways({ item, onVersion }: { item: Item; onVersion: (slug: string) => void }) {
+  const { bySlug } = useCatalog();
+  const { picks } = usePrefs();
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={[styles.ring, styles.round, { borderColor: on ? C.tint : 'transparent' }]}>
-      <View style={styles.disc}>{bands.map(hex => <View key={hex} style={{ flex: 1, backgroundColor: hex }} />)}</View>
+    <View style={[styles.ways, fontScale > 1.5 && { flexDirection: 'column' }]}>
+      {bothWays(item, bySlug)?.map(v => {
+        const on = v.slug === item.slug;
+        return (
+          <Pressable key={v.slug} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { if (!on) { tick(); onVersion(v.slug); } }}
+            style={({ pressed }) => [styles.ring, styles.way, fontScale <= 1.5 && { flex: 1 }, { borderColor: on ? C.tint : 'transparent' }, pressed && styles.pressed]}>
+            <View style={styles.dot}><Bands item={v} colour={picks[v.slug]?.colour ?? v.colours[0] ?? ''} /></View>
+            <Txt type="subheadline" bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1 }}>{v.fullColour ? 'Multi-Colour' : 'Single Colour'}</Txt>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -97,7 +118,7 @@ export function Swatch({ item, colour, on }: { item: Item; colour: string; on: b
 export function Colours({ item, onVersion }: { item: Item; onVersion: (slug: string) => void }) {
   const { bySlug } = useCatalog();
   const { colour, pickColour } = useChoice(item);
-  const others = (item.variants ?? []).filter(v => v.slug !== item.slug && bySlug.has(v.slug));
+  const others = bothWays(item, bySlug) ? [] : (item.variants ?? []).filter(v => v.slug !== item.slug && bySlug.has(v.slug));   // Ways has them
   return (
     <Strip>
       {item.colours.length === 0 && <Tile label={item.variants?.find(v => v.slug === item.slug)?.label ?? 'As shown'} on onPress={() => {}}><Swatch item={item} colour="" on /></Tile>}
@@ -196,5 +217,6 @@ const styles = StyleSheet.create({
   disc: { flex: 1, borderRadius: 26, overflow: 'hidden', flexDirection: 'row', borderWidth: StyleSheet.hairlineWidth, borderColor: C.dim },
   size: { minWidth: 92, minHeight: 84, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.soft, justifyContent: 'center', gap: 1 },
   more: { alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft, borderCurve: 'continuous' },
+  ways: { flexDirection: 'row', gap: 10, marginTop: 12 }, way: { minHeight: 44, borderRadius: 22, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.soft }, dot: { width: 22, height: 22 },
   unit: { minHeight: 84, justifyContent: 'center', paddingHorizontal: 8 },
 });

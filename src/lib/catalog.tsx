@@ -95,7 +95,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     // a card's one version of it; "from" is the least any of them costs
     const items = feed.items.map(i => {
       const least = Math.min(...versionsOf(i, all).flatMap(v => v.from ?? []));
-      return { ...i, place: placeOf(i), name: i.name.replace(/ in multi colour$/i, ''), from: i.soon || least === Infinity ? i.from : least, category: i.category === 'Design' ? 'Other' : i.category };
+      return { ...i, place: placeOf(i), name: i.name.replace(/ in (?:multi )?colour$/i, ''), from: i.soon || least === Infinity ? i.from : least, category: i.category === 'Design' ? 'Other' : i.category };
     });
     return {
       ...feed, items, palette: { ...designs.palette, ...feed.palette }, addDesign, files, offline, refresh,
@@ -114,6 +114,11 @@ export function useCatalog() {
 
 /** It and its other versions: in one colour, in several. Each has its own sizes and prices. */
 export const versionsOf = (i: Item, bySlug: Map<string, Item>) => [i, ...(i.variants ?? []).flatMap(v => (v.slug === i.slug ? [] : bySlug.get(v.slug) ?? []))];
+/** In one colour, then in several, for one that's sold both ways. */
+export function bothWays(i: Item, bySlug: Map<string, Item>) {
+  const [a, b, more] = versionsOf(i, bySlug);
+  return b && !more && !i.design && !a.fullColour !== !b.fullColour ? (a.fullColour ? [b, a] : [a, b]) : null;
+}
 /** The least it costs at a scale, in any version and colour. Undefined if it isn't sold at that one, null if the price isn't known. */
 export function priceAt(i: Item, ratio: number, bySlug: Map<string, Item>) {
   const sold = versionsOf(i, bySlug).flatMap(v => v.sizes.flatMap(s => (s.ratio === ratio ? [{ v, s }] : [])));

@@ -7,6 +7,7 @@ appId: uk.co.drakey.showroom
 - takeScreenshot: ${LOOK}-16-collection
 - tapOn: { text: "Add or Change Models|Add Models I Own", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
+- extendedWaitUntil: { visible: "Burj Khalifa, .*", timeout: 15000 }   # they are all there before anything is typed
 - tapOn: { text: "Burj Khalifa, .*", optional: true }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: ${LOOK}-16-tick

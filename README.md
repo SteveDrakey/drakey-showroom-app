@@ -17,8 +17,8 @@ looking at in the app and on the site, not for printing or passing on.
   model, through the site's own `/api/comments`, and what's changed. Opens from its link pasted into Collection > My Designs,
   or `drakeyshowroom://concept/<key>`. It's read with the site's own code (`src/lib/app-feed.js`).
 - `src/components/model-screen.tsx` - the model page: the 3D (`stage.tsx`) with Size, Colour, Place and Next to under it (`options.tsx`).
-- Android has the same screens. Its 3D (`stage.android.tsx`) is the website's own, in a web page that the app steers with a script
-  (`site-view.tsx`, `src/lib/page.ts`), so the models stay locked there too. A private design is the website's page for it
+- Android has the same screens, and the app draws the 3D itself (`stage.android.tsx`, `modules/drakey-3d/android`). A phone that can't do that gets the website's own,
+  in a web page that the app steers with a script (`site-view.tsx`, `src/lib/page.ts`), so the models stay locked there too. A private design is the website's page for it
   (`site-design.tsx`). It has no camera view, no Watch It Print and no picture sharing. Buttons in the top bar need a picture there
   (`src/lib/icons.android.ts`): one with only an Apple symbol isn't drawn.
 - `modules/drakey-3d` - the 3D and AR on iPhone and iPad, with Apple's RealityKit (Swift). Needs iOS 18.
@@ -62,5 +62,5 @@ The signing keys are GitHub secrets, which logs and other people's copies of the
 
 Local work needs Node 22: `npm ci`, then `npm run typecheck` and `npx expo-doctor`.
 
-Android: `play.yml` (by hand, from Actions) builds a signed bundle for Google Play and sends nothing to Google; see `store/play/README.md`.
+Android: `play.yml` builds a signed bundle for Google Play and sends it to the internal testers, after the tests, with `[bundle]` in a commit message on the branch `droid`; see `store/play/README.md`.
 `droid.yml` runs on the branch `droid`: it builds the app, taps through it on a pretend phone (`.maestro/droid.yaml`, `droid-own.yaml`) and keeps the pictures.

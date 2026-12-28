@@ -45,7 +45,7 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
   const add = (item: Item) => { if (!these.some(i => i.slug === item.slug)) setThese([item, ...these]); toggle(item.slug); };
   return (
     <>
-      <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: Platform.OS === 'ios', fullScreenGestureEnabled: false }} />
+      <Stack.Screen options={{ title: mine ? 'My Shelf' : 'Side by Side', headerTitle: ratio && !odd.length ? `All at 1:${ratio}` : mine ? 'My Shelf' : 'Side by Side', headerTransparent: Platform.OS === 'ios' }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu icon={bar('info.circle')} title="Open One" accessibilityLabel="Open one of these">
           {items.map(i => <Stack.Toolbar.MenuAction key={i.slug} onPress={() => router.push({ pathname: '/model/[slug]', params: { slug: i.slug } })}>{i.name}</Stack.Toolbar.MenuAction>)}
@@ -53,7 +53,7 @@ function Together({ all, mine }: { all: Item[]; mine: boolean }) {
         {!mine && <Stack.Toolbar.Button icon={bar('dice')} accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />}
         {Drakey3DView && <Stack.Toolbar.Button icon={bar('square.and.arrow.up')} accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />}
       </Stack.Toolbar>
-      <Split stage={
+      <Split wraps stage={
         <Stage ref={view} items={items} on={these} dark={dark} ratio={ratio} mine={mine}>
           <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />

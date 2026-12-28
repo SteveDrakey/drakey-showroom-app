@@ -1,0 +1,226 @@
+# The swipe in from the left edge, on everything that moves sideways itself, quick and slow ([edge] on the branch look). WARNED means it didn't go back.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Trending, .*", timeout: 90000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow:
+    when: { notVisible: "Stand the 5 Tallest Side by Side" }
+    commands:
+      - tapOn: "Asia"
+- extendedWaitUntil: { visible: "Stand the 5 Tallest Side by Side", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 70%", end: "90%, 70%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Stand the 5 Tallest Side by Side", timeout: 6000, optional: true, label: "EDGE a row of cards, 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Stand the 5 Tallest Side by Side" }
+    commands:
+      - tapOn: "Asia"
+- extendedWaitUntil: { visible: "Stand the 5 Tallest Side by Side", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 70%", end: "90%, 70%", duration: 150 }
+- extendedWaitUntil: { notVisible: "Stand the 5 Tallest Side by Side", timeout: 6000, optional: true, label: "EDGE a row of cards, 150 ms, went back" }
+- runFlow:
+    when: { notVisible: "Stand the 5 Tallest Side by Side" }
+    commands:
+      - tapOn: "Asia"
+- extendedWaitUntil: { visible: "Stand the 5 Tallest Side by Side", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 70%", end: "70%, 70%", duration: 1000 }
+- extendedWaitUntil: { notVisible: "Stand the 5 Tallest Side by Side", timeout: 6000, optional: true, label: "EDGE a row of cards, 1000 ms, went back" }
+- runFlow:
+    when: { visible: "Stand the 5 Tallest Side by Side" }
+    commands:
+      - tapOn: { text: "Back", optional: true }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 50%", end: "90%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE the drawings, 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 50%", end: "90%, 50%", duration: 150 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE the drawings, 150 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 50%", end: "70%, 50%", duration: 1000 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE the drawings, 1000 ms, went back" }
+- runFlow:
+    when: { visible: "Share, print or save it" }
+    commands:
+      - tapOn: { text: "Back", optional: true }
+- runFlow:
+    when: { notVisible: "See it in Google" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://real/burj-khalifa", SEE: "See it in Google" } }
+- extendedWaitUntil: { visible: "See it in Google", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 50%", end: "90%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "See it in Google", timeout: 6000, optional: true, label: "EDGE the map, 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "See it in Google" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://real/burj-khalifa", SEE: "See it in Google" } }
+- extendedWaitUntil: { visible: "See it in Google", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 50%", end: "90%, 50%", duration: 150 }
+- extendedWaitUntil: { notVisible: "See it in Google", timeout: 6000, optional: true, label: "EDGE the map, 150 ms, went back" }
+- runFlow:
+    when: { notVisible: "See it in Google" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://real/burj-khalifa", SEE: "See it in Google" } }
+- extendedWaitUntil: { visible: "See it in Google", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 50%", end: "70%, 50%", duration: 1000 }
+- extendedWaitUntil: { notVisible: "See it in Google", timeout: 6000, optional: true, label: "EDGE the map, 1000 ms, went back" }
+- runFlow:
+    when: { visible: "See it in Google" }
+    commands:
+      - tapOn: { text: "Back", optional: true }
+- runFlow:
+    when: { notVisible: "Buy on Etsy" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 30%", end: "90%, 30%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 6000, optional: true, label: "EDGE the 3D, 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Buy on Etsy" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 30%", end: "90%, 30%", duration: 150 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 6000, optional: true, label: "EDGE the 3D, 150 ms, went back" }
+- runFlow:
+    when: { notVisible: "Buy on Etsy" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 30%", end: "70%, 30%", duration: 1000 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 6000, optional: true, label: "EDGE the 3D, 1000 ms, went back" }
+- runFlow:
+    when: { visible: "Buy on Etsy" }
+    commands:
+      - tapOn: { text: "Back", optional: true }
+- runFlow:
+    when: { notVisible: "Buy on Etsy" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 61%", end: "90%, 61%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 6000, optional: true, label: "EDGE the row of scales, 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Buy on Etsy" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 61%", end: "90%, 61%", duration: 150 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 6000, optional: true, label: "EDGE the row of scales, 150 ms, went back" }
+- runFlow:
+    when: { notVisible: "Buy on Etsy" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Buy on Etsy" } }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 61%", end: "70%, 61%", duration: 1000 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 6000, optional: true, label: "EDGE the row of scales, 1000 ms, went back" }
+- runFlow:
+    when: { visible: "Buy on Etsy" }
+    commands:
+      - tapOn: { text: "Back", optional: true }
+# the drawings again, more ways: one quick swipe there got lost
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 50%", end: "90%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 1, from 1% in 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 50%", end: "90%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 2, from 1% in 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "0%, 50%", end: "90%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 3, from 0% in 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "2%, 50%", end: "90%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 4, from 2% in 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 50%", end: "90%, 50%", duration: 150 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 5, from 1% in 150 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "1%, 50%", end: "90%, 50%", duration: 600 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 6, from 1% in 600 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "30%, 50%", end: "95%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 7, from 30% in 350 ms, went back" }
+- runFlow:
+    when: { notVisible: "Share, print or save it" }
+    commands:
+      - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://drawings/burj-khalifa", SEE: "Share, print or save it" } }
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 12000 }
+- swipe: { start: "50%, 50%", end: "95%, 50%", duration: 350 }
+- extendedWaitUntil: { notVisible: "Share, print or save it", timeout: 6000, optional: true, label: "EDGE drawings 8, from 50% in 350 ms, went back" }
+- runFlow:
+    when: { visible: "Share, print or save it" }
+    commands:
+      - tapOn: { text: "Back", optional: true }
+# and the rows still move: this one goes along and back without leaving the page
+- tapOn: "Asia"
+- extendedWaitUntil: { visible: "Stand the 5 Tallest Side by Side", timeout: 20000 }
+- swipe: { start: "85%, 38%", end: "20%, 38%", duration: 350 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-edge-row-along
+- swipe: { start: "25%, 38%", end: "90%, 38%", duration: 350 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- swipe: { start: "25%, 38%", end: "90%, 38%", duration: 350 }
+- extendedWaitUntil: { visible: "Stand the 5 Tallest Side by Side", timeout: 6000, optional: true, label: "EDGE a row swiped back to its start, stayed on the page" }
+- takeScreenshot: ${LOOK}-edge-row-back

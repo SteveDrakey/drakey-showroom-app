@@ -47,6 +47,8 @@ type Props = ViewProps & {
   rides?: boolean;
   /** how much of the bottom has something over it, in points: the model keeps clear of it. 92 unless said */
   covered?: number;
+  /** how much of each side is out of sight, or under the phone's own buttons (iPhone Duo) */
+  edge?: number;
   onState: (e: { nativeEvent: { state: ViewState } }) => void;
 };
 
@@ -78,6 +80,12 @@ export type MapRef = { /** Apple's street view, over the screen */ street(): Pro
 type MapProps = ViewProps & { ref?: Ref<MapRef>; at: number[]; distance: number; heading: number; pitch: number; /** whether there's a street view of it */ onStreet: (e: { nativeEvent: { there: boolean } }) => void };
 /** Apple's 3D map. */
 export const DrakeyMapView: ComponentType<MapProps> | null = ios ? requireNativeView<MapProps>('DrakeyMap') : null;
+
+/** Where the fold runs across the page while an iPhone Duo's part open: down it, held like a book, or across it, stood like a laptop. No width when there isn't one. */
+export type Fold = { x: number; y: number; width: number; height: number };
+type FoldProps = ViewProps & { onFold: (e: { nativeEvent: Fold }) => void };
+/** Laid over a page, it says where the fold is. */
+export const DrakeyFoldView: ComponentType<FoldProps> | null = ios ? requireNativeView<FoldProps>('DrakeyFold') : null;
 
 type SegmentsProps = ViewProps & { names: string[]; at: number; onPick: (e: { nativeEvent: { at: number } }) => void };
 /** Apple's segmented control. */

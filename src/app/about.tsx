@@ -3,6 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LINKS, Row, Section, Toggle } from '@/components/ui';
 import { SITE, useCatalog } from '@/lib/catalog';
@@ -21,8 +22,8 @@ export default function About() {
           <Stack.Toolbar.Button icon="xmark" accessibilityLabel="Close" onPress={() => router.back()} />
         </Stack.Toolbar>
       )}
-      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.grouped }}
-        contentContainerStyle={{ padding: 16, gap: 28, maxWidth: 700, width: '100%', alignSelf: 'center' }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: C.grouped }}>
+        <SafeAreaView edges={['left', 'right']} style={{ padding: 16, gap: 28, maxWidth: 800, width: '100%', alignSelf: 'center' }}>
         <Section note="Orders and payments go through our Etsy shop, never this app.">
           <Row label="Drakey 3D Prints on Etsy" symbol={LINKS.out} onPress={() => void Linking.openURL(shop)} />
           <Row label="About us and questions" onPress={page('about')} last />
@@ -36,6 +37,7 @@ export default function About() {
           <Row label="Privacy" onPress={page('privacy')} />
           <Row label="Terms" onPress={page('terms')} last />
         </Section>
+        </SafeAreaView>
       </ScrollView>
     </>
   );

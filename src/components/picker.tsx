@@ -15,7 +15,7 @@ import { SymbolView } from './symbol';
 /** Models to tick, tallest first, the ones already ticked before the rest. all: the ones with no known scale too, which can't stand with the others. more: shown under a ticked one. */
 export function Picker({ open, title, note, on, all, more, onToggle, onClose }: { open: boolean; title: string; note?: string; on: string[]; all?: boolean; more?: (item: Item) => ReactNode; onToggle: (item: Item) => void; onClose: () => void }) {
   return (
-    <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={open} animationType="slide" presentationStyle="pageSheet" allowSwipeDismissal onRequestClose={onClose}>
       {open && <SafeAreaProvider><List title={title} note={note} on={on} all={all} more={more} onToggle={onToggle} onClose={onClose} /></SafeAreaProvider>}
     </Modal>
   );

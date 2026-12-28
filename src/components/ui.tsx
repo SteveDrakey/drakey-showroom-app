@@ -41,20 +41,20 @@ export function Choice({ label, on, onPress, before }: { label: string; on: bool
   );
 }
 
-/** A small round button that sits on a picture. */
-export function Disc({ label, symbol, on, onPress, style }: { label: string; symbol: Symbol; on?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+/** A small round button that sits on a picture. small: on a small one. It looks smaller, but there's as much of it to press. */
+export function Disc({ label, symbol, on, small, onPress, style }: { label: string; symbol: Symbol; on?: boolean; small?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.heart, pressed && styles.pressed, style]}>
-      <View style={styles.heartDisc}><SymbolView name={symbol} size={18} tintColor="#ffffff" /></View>
+      <View style={[styles.heartDisc, small && styles.smallDisc]}><SymbolView name={symbol} size={small ? 14 : 18} tintColor="#ffffff" /></View>
     </Pressable>
   );
 }
 
 /** as: the size and colour they'd want it in. */
-export function Heart({ slug, name, as, style }: { slug: string; name: string; as?: Pick; style?: StyleProp<ViewStyle> }) {
+export function Heart({ slug, name, as, small, style }: { slug: string; name: string; as?: Pick; small?: boolean; style?: StyleProp<ViewStyle> }) {
   const { isSaved, toggle } = usePrefs();
   const on = isSaved(slug);
-  return <Disc label={`${on ? 'Remove' : 'Save'} ${name}`} symbol={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} on={on} onPress={() => toggle(slug, on ? undefined : as)} style={style} />;
+  return <Disc small={small} label={`${on ? 'Remove' : 'Save'} ${name}`} symbol={{ ios: on ? 'heart.fill' : 'heart', android: on ? 'heart_check' : 'favorite' }} on={on} onPress={() => toggle(slug, on ? undefined : as)} style={style} />;
 }
 
 /** Nothing to show here: a symbol, what's going on, and what to do about it. */
@@ -78,6 +78,8 @@ const styles = StyleSheet.create({
   choice: { minHeight: 44, flexDirection: 'row', gap: 8, borderRadius: 22, borderWidth: 2, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', backgroundColor: C.soft },
   heart: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   heartDisc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,.65)' },
+  smallDisc: { width: 26, height: 26, borderRadius: 13 },
+  heading: { minHeight: 44, justifyContent: 'center' }, headingRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   section: { gap: 8 }, sectionLabel: { paddingHorizontal: 16 }, box: { backgroundColor: C.card, borderRadius: 22, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 12, minHeight: 50, alignItems: 'center' },
   rule: { position: 'absolute', left: 16, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: C.line },
@@ -93,6 +95,20 @@ export function Offline({ onRetry, what = 'The 3D models load', small }: { onRet
 export const LINKS: Record<'out' | 'next', Symbol> = {
   out: { ios: 'arrow.up.right', android: 'open_in_new' }, next: { ios: 'chevron.right', android: 'chevron_right' },
 };
+
+/** A heading over some models. It opens them as a page of their own, with a way back: the arrow says so, on every one. small: it's in a panel. */
+export function Heading({ title, count, note, small, onPress, style }: { title: string; count: number; note?: string; small?: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable accessibilityRole="header" accessibilityLabel={`${title}, ${count}`} accessibilityHint="Opens them as a list" onPress={onPress} style={({ pressed }) => [styles.heading, small && { minHeight: 32 }, pressed && styles.pressed, style]}>
+      <View style={styles.headingRow}>
+        <Txt type={small ? 'headline' : 'title2'} bold style={{ flexShrink: 1 }}>{title}</Txt>
+        {!small && <Txt type="subheadline" dim>{count}</Txt>}
+        <SymbolView name={LINKS.next} size={small ? 14 : 16} tintColor={C.dim} />
+      </View>
+      {note && <Txt type="subheadline" dim>{note}</Txt>}
+    </Pressable>
+  );
+}
 
 /** iOS's inset grouped list: a heading, rounded rows, and a note underneath. */
 export function Section({ title, note, children }: { title?: string; note?: string; children: ReactNode }) {

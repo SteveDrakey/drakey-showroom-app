@@ -1,9 +1,10 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
+import { EdgeGap } from '@/components/edge-back';
 import { Lost } from '@/components/lost';
 import { Offline } from '@/components/ui';
 import { SITE, useCatalog, type Item } from '@/lib/catalog';
@@ -21,11 +22,12 @@ const page = () => (require('@/assets/drawings.json') as { html: string }).html;
 export default function Drawings() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const item = useCatalog().bySlug.get(slug);
-  return item ? <Sheets item={item} /> : <Lost />;
+  // it covers the whole screen, and iOS stops telling the app underneath when a turned phone's edges move: so it asks for itself
+  return item ? <SafeAreaProvider style={styles.fill}><Sheets item={item} /></SafeAreaProvider> : <Lost page />;
 }
 
 function Sheets({ item }: { item: Item }) {
-  const router = useRouter(), { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const { unit, setUnit } = usePrefs();
   const { size } = useChoice(item);
   const [{ url, scale, turn, crease }] = useNativeModels([item]);
@@ -50,19 +52,18 @@ function Sheets({ item }: { item: Item }) {
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ title: 'Drawings' }} />
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon={bar('xmark')} accessibilityLabel="Close" onPress={() => router.back()} />
-      </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         {DrakeyMapView ? <Stack.Toolbar.Button onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')}>{unit === 'cm' ? 'Show inches' : 'Show cm'}</Stack.Toolbar.Button>
           : <Stack.Toolbar.Button icon={bar('ruler')} accessibilityLabel={unit === 'cm' ? 'Show inches' : 'Show cm'} onPress={() => setUnit(unit === 'cm' ? 'in' : 'cm')} />}
         <Stack.Toolbar.Button icon={bar('square.and.arrow.up')} disabled={state !== 'ready' || saving} accessibilityLabel="Share, print or save it" onPress={() => { setSaving(true); tell('save()'); }} />
       </Stack.Toolbar>
       {state !== 'failed' && (
-        <WebView<object> key={again} ref={web} source={{ html: page(), baseUrl: SITE }} style={styles.fill} containerStyle={styles.fill} onMessage={e => void heard(e.nativeEvent.data)}
+        <WebView<object> key={again} ref={web} source={{ html: page(), baseUrl: SITE }} style={styles.fill} containerStyle={[styles.fill, { marginLeft: left, marginRight: right }]} onMessage={e => void heard(e.nativeEvent.data)}
           accessibilityLabel={`Drawings of ${item.name}`} allowsLinkPreview={false} {...(DrakeyMapView && { dataDetectorTypes: 'none' as const })} bounces={false} setSupportMultipleWindows={false}
           onShouldStartLoadWithRequest={r => r.url === 'about:blank' || r.url === SITE || r.url === `${SITE}/`} onContentProcessDidTerminate={retry} onError={() => setState('failed')} />
       )}
+      {/* for when they've zoomed in, and dragging moves the paper */}
+      <EdgeGap />
       {(state === 'loading' || saving) && <View pointerEvents="none" style={styles.middle}><ActivityIndicator size="large" color="#e9dcc0" /></View>}
       {state === 'failed' && <View style={[styles.fill, styles.words]}><Offline what="Drawings are made from the 3D model, which loads" onRetry={retry} /></View>}
     </View>

@@ -8,6 +8,7 @@
       "Drakey3DModule",
       "DrakeySegmentsModule",
       "DrakeyMapModule",
+      "DrakeyFoldModule",
       "DrakeyReportsModule"
     ],
     "appDelegateSubscribers": ["DrakeyReportsStart"]

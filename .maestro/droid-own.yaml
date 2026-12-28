@@ -8,6 +8,9 @@ appId: uk.co.drakey.showroom
 - tapOn: "My Designs"
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 02-designs } }
 - tapOn: { text: "Open Design", optional: true }   # with nothing typed: the example
+# a download can drop on the way, and the page says so: its button has to put that right, first time
+- extendedWaitUntil: { visible: "Just looking|Try Again", timeout: 180000 }
+- runFlow: { when: { visible: "Try Again" }, commands: [{ tapOn: "Try Again" }] }
 # the whole of leaving a comment: every step has to be there before the next one's tapped
 - extendedWaitUntil: { visible: "Just looking", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 03-example } }
@@ -37,6 +40,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "I Own"
 - tapOn: { text: "Add .*", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 08-picker } }
+- assertVisible: "Jeddah Tower.*"   # the whole list, tallest first, before anyone types
 - tapOn: { text: "Burj Khalifa.*", index: 0, optional: true }
 - tapOn: { text: "Done", optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 09-owned } }

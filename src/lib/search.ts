@@ -17,10 +17,10 @@ function nearly(a: string, b: string) {
   return a.slice(n + 1) === b.slice(n + 1) || a.slice(n) === b.slice(n + 1) || a.slice(n + 1) === b.slice(n);
 }
 
-/** The ones with every word: words that start that way, then any that have it in them, then ones spelt nearly like it. */
+/** All of them for no words. Else the ones with every word: words that start that way, then any that have it in them, then ones spelt nearly like it. */
 export function search(items: Item[], query: string) {
   const all = split(query), said = all.filter(w => !SMALL.has(w)), q = (said.length ? said : all).map(single);
-  if (!q.length) return [];
+  if (!q.length) return query.trim() ? [] : items;   // nothing asked for yet: all of them, for a list that's there before anyone types
   const has = items.map(i => ({ i, w: words(i) }));
   for (const same of [(w: string, x: string) => w.startsWith(x), (w: string, x: string) => w.includes(x), nearly]) {
     const found = has.filter(({ w }) => q.every(x => w.some(y => y.startsWith(x) || same(y, x))));

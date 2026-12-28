@@ -63,6 +63,7 @@ appId: uk.co.drakey.showroom
 # somebody else's comment: reported, which hides it, still hidden when it's opened again, and brought back
 - extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 20000 }
 - tapOn: ".*yours go wherever you tap.*"   # in the list: the model may be turned so its disc is out of sight
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 13b-flown } }   # a swipe while it's still flying there is taken for another tap, which closes it again
 - swipe: { start: "50%, 92%", end: "50%, 72%", duration: 700 }
 - extendedWaitUntil: { visible: "Report or Hide", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 14-somebody-elses } }

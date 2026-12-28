@@ -34,7 +34,7 @@ export function Split({ stage, head, children, more, peek = 74, fixed, wraps }: 
   const [rest, setRest] = useState(0);
   const { width, height, room, right, side, low, short, column } = useEdges(), inset = useSafeAreaInsets(), bar = useHeaderHeight(), still = side || !!fixed;
   // on Android the bars are above and below all this, not over it
-  const ios = Platform.OS === 'ios', top = ios ? Math.max(bar, inset.top) : 0, [deep, setDeep] = useState(0), most = (ios ? height : deep || height * 0.75) * 0.62;
+  const ios = Platform.OS === 'ios', top = ios ? Math.max(bar, inset.top) : 0, [deep, setDeep] = useState(0);
   const duo = side && column > 0, hides = duo && !fixed;
   const panel = duo ? Math.min(Math.max(room * 0.4, 320), 380) : (short ? room * 0.566 : Math.min(380, room * 0.46)) + right;
   const wide = duo ? Math.max(Math.round(width / 2) / panel - 1, 0) : 0;
@@ -42,6 +42,8 @@ export function Split({ stage, head, children, more, peek = 74, fixed, wraps }: 
   const near = bent && side ? Math.max(Math.round(width / 2) - bent.x, 0) : 0, far = bent && side ? Math.max(bent.x + bent.width - Math.round(width / 2), 0) : 0, gap = bent && !side ? bent.height : 0;
   const [want, setWant] = useState(true), [half, setHalf] = useState(size > 0), open = want || (still && !hides);
   const [tall, setTall] = useState(0), [kept, setKept] = useState(0), under = Math.max(tall - kept - gap - inset.bottom, 0);
+  // on Android, a small phone with big words has a head that would leave no room for the choices under it: they get enough to be seen
+  const area = ios ? height : deep || height * 0.75, most = Math.max(area * 0.62, ios ? 0 : Math.min(kept + 130, area * 0.78));
   const down = useSharedValue(-(bent && duo ? wide : size));   // 0 showing, 1 away, under 0 wider
   const slide = useAnimatedStyle(() => ({ marginBottom: still ? 0 : -Math.max(down.value, 0) * under, marginLeft: hides ? -Math.max(down.value, 0) * panel : 0, width: side ? panel * (duo ? 1 + Math.max(-down.value, 0) : 1) : '100%' }), [still, under, hides, side, duo, panel]);
   const fade = useAnimatedStyle(() => ({ opacity: still ? 1 : 1 - Math.min(Math.max(down.value, 0) * 1.4, 1) }), [still]);

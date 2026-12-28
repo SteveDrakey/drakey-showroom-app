@@ -1,0 +1,33 @@
+# The Android app: one colour or several, on a model that's sold both ways. There and back, with the choices put away, and not there at all on one that's only
+# made in one colour. "Made in ..." is what's said about the several, so that's how it knows which one it's on.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
+- openLink: "drakeyshowroom://model/chrysler-building"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 01-single } }
+- tapOn: "Colour"
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 02-single-colours } }
+- assertNotVisible: "Made in .* and .*"
+- tapOn: "Multi-Colour"
+- extendedWaitUntil: { visible: "Made in .* and .*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 03-multi } }
+- tapOn: "Single Colour"
+- extendedWaitUntil: { notVisible: "Made in .* and .*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 04-single-again } }
+# with the choices put away it's still there
+- tapOn: "Options"
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 05-away } }
+- tapOn: "Multi-Colour"
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 06-away-multi } }
+- tapOn: "Options"
+- extendedWaitUntil: { visible: "Made in .* and .*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 07-options-back } }
+- pressKey: Back
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 20000 }
+- openLink: "drakeyshowroom://model/burj-khalifa"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 08-only-one } }
+- assertNotVisible: "Multi-Colour"

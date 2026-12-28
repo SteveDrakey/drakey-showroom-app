@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - tapOn: "Collection"
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 01-own-empty } }
 - tapOn: "My Designs"
@@ -57,7 +57,7 @@ appId: uk.co.drakey.showroom
 - pressKey: Back
 - runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 16-back } }
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 120000 }
 - tapOn: "Live"
 - runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 17-live } }
 - tapOn: "Search"

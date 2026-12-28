@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - openLink: "drakeyshowroom://concept/example"
 - extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 01-example } }
@@ -46,7 +46,7 @@ appId: uk.co.drakey.showroom
 - pressKey: Back
 # still there when it's opened again, from cold
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 120000 }
 - openLink: "drakeyshowroom://concept/example"
 - extendedWaitUntil: { visible: ".*Only a test.*", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 11-opened-again } }
@@ -74,7 +74,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "OK"
 - extendedWaitUntil: { notVisible: ".*yours go wherever you tap.*", timeout: 20000 }
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 120000 }
 - openLink: "drakeyshowroom://concept/example"
 - extendedWaitUntil: { visible: ".*Only a test.*", timeout: 60000 }
 - assertNotVisible: ".*yours go wherever you tap.*"

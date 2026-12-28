@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - openLink: "drakeyshowroom://model/willis-tower-colour"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 1-model } }
@@ -23,7 +23,7 @@ appId: uk.co.drakey.showroom
 - pressKey: Back
 - runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 4-collection } }
 - launchApp: { stopApp: true }   # the screens underneath have a light button too
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 120000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 120000 }
 - openLink: "drakeyshowroom://model/burj-khalifa"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - extendedWaitUntil: { visible: "a pause", timeout: 30000, optional: true }
@@ -37,7 +37,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 6-list } }
 - openLink: "drakeyshowroom://drawings/willis-tower-colour"
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 7-drawings } }
-- tapOn: "Close"
+- tapOn: "Navigate up"
 - openLink: "drakeyshowroom://cut/burj-khalifa"
 - extendedWaitUntil: { visible: "1:1200", timeout: 30000 }
 - tapOn: "1:1200"

@@ -1,0 +1,85 @@
+# The Android app's front page: a heading's own page and every way back from it (the arrow, the Back key, the phone's swipe from the edge), its menu, the order
+# it's in, and a search for a part of the world. The phone's set to swipes for Back (droid-tests.json), as new ones are: the Back key works with it as well.
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
+- runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 01-top } }
+- assertVisible: "Trending, [0-9]+"
+# a heading's page, and back by the arrow
+- tapOn: "Around the World, [0-9]+"
+- extendedWaitUntil: { visible: "Group and sort", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 02-round } }
+- tapOn: "Navigate up"
+- extendedWaitUntil: { visible: "Go to, group and sort", timeout: 20000 }
+# by the Back key
+- tapOn: "Trending, [0-9]+"
+- extendedWaitUntil: { visible: "Group and sort", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 03-trending } }
+- pressKey: Back
+- extendedWaitUntil: { visible: "Go to, group and sort", timeout: 20000 }
+# and by a swipe from the edge, over a row that moves sideways itself. This time from its name at the top
+- tapOn: { text: "Trending", index: 0 }
+- extendedWaitUntil: { visible: "Group and sort", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 04-trending-by-name } }
+- swipe: { start: "0%, 60%", end: "70%, 60%", duration: 400 }
+- extendedWaitUntil: { visible: "Go to, group and sort", timeout: 20000 }
+# the menu, a part of the world, a city in it, and back one at a time
+- tapOn: "Go to, group and sort"
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 05-menu } }
+- tapOn: "Go To"
+- runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 06-go-to } }
+- tapOn: "Asia"
+- extendedWaitUntil: { visible: "Group and sort", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 07-asia } }
+- tapOn: { text: "(Hong Kong|Shanghai|Kuala Lumpur|Tokyo|Other Places), [0-9]+", index: 0 }
+- runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 08-inside-asia } }
+- assertNotVisible: "(Hong Kong|Shanghai|Kuala Lumpur|Tokyo|Other Places), [0-9]+"
+- swipe: { start: "0%, 60%", end: "70%, 60%", duration: 400 }
+- extendedWaitUntil: { visible: "(Hong Kong|Shanghai|Kuala Lumpur|Tokyo|Other Places), [0-9]+", timeout: 20000 }
+- swipe: { start: "0%, 60%", end: "70%, 60%", duration: 400 }
+- extendedWaitUntil: { visible: "Go to, group and sort", timeout: 20000 }
+# all the way down, and the lot
+- swipe: { start: "50%, 80%", end: "50%, 25%" }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 09-rows } }
+- scrollUntilVisible: { element: "See All [0-9]+ Models", timeout: 90000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 10-end } }
+# put in another order from right down there, it starts from the top
+- tapOn: "Go to, group and sort"
+- tapOn: "Type"
+- extendedWaitUntil: { visible: "Skyscrapers, [0-9]+", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 11-by-type } }
+- tapOn: "Go to, group and sort"
+- tapOn: "Lowest Price"
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 12-cheapest } }
+# the phone's swipe on the pages with something to drag: over the 3D it only goes back from the edge
+- openLink: "drakeyshowroom://model/burj-khalifa"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 13-model } }
+- swipe: { start: "30%, 30%", end: "80%, 30%", duration: 600 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 14-turned } }
+- assertVisible: "Buy on Etsy"
+- tapOn: "Drawings"
+- extendedWaitUntil: { visible: "Share, print or save it", timeout: 30000 }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 15-drawings } }
+- swipe: { start: "0%, 50%", end: "70%, 50%", duration: 400 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 20000 }
+- tapOn: "Photos, .*"
+- extendedWaitUntil: { visible: "1 of .*", timeout: 30000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 16-photos } }
+- swipe: { start: "0%, 50%", end: "70%, 50%", duration: 400 }
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 20000 }
+- swipe: { start: "0%, 30%", end: "70%, 30%", duration: 400 }
+- extendedWaitUntil: { notVisible: "Buy on Etsy", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 17-back } }
+# a part of the world in the search
+- tapOn: "Search"
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 18-search } }
+- tapOn: "Buildings, cities, countries"
+- inputText: "asia"
+- extendedWaitUntil: { visible: ".*(Hong Kong|Shanghai|Kuala Lumpur|Tokyo|Shenzhen|Taipei|Tianjin|Beijing|Singapore).*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 19-asia } }
+- eraseText: 20
+- inputText: "middle east"
+- extendedWaitUntil: { visible: ".*(Dubai|Jeddah|Riyadh|Tehran|Doha|Abu Dhabi).*", timeout: 20000 }
+- runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 20-middle-east } }

@@ -1,18 +1,31 @@
-# A set somebody was sent ([audit] on the branch look): opened from the link at its scale and in its colours, then sent on.
+# The newest models in the list ([audit] on the branch look): three side by side, lights on and off, then each one's page.
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: "Trending", timeout: 90000 }
-- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://together?these=burj-khalifa-revised,goldin-finance-117-revised,ping-an-finance-centre-lit&at=400&c=Light%20Grey,Black,Silver&r=living&x=", SEE: "All at 1:400" } }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://together?these=goldin-finance-117-revised,burj-khalifa-revised,ping-an-finance-centre-lit&at=400&c=Cyan,Light%20Grey,Silver", SEE: "In Your Room|Scale|Turn room lights off" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 20000, optional: true }
-- takeScreenshot: ${LOOK}-01-sent
-- tapOn: "Share"
-- extendedWaitUntil: { visible: "Share a Link to These", timeout: 10000 }
-- takeScreenshot: ${LOOK}-02-share
-- tapOn: "Share a Link to These"
-- extendedWaitUntil: { visible: "a pause", timeout: 6000, optional: true }
-- takeScreenshot: ${LOOK}-03-sheet
-- tapOn: { text: "Close", optional: true }
+- takeScreenshot: ${LOOK}-01-three
+- tapOn: { text: "Turn room lights off", optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-02-three-dark
+- tapOn: { text: "Scale", optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-03-scale
 - runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/goldin-finance-117-revised", SEE: ".*Etsy.*" } }
 - extendedWaitUntil: { visible: "a pause", timeout: 10000, optional: true }
-- takeScreenshot: ${LOOK}-04-same-colour
+- takeScreenshot: ${LOOK}-04-goldin
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa-revised", SEE: ".*Etsy.*" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 12000, optional: true }
+- takeScreenshot: ${LOOK}-05-burj
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/ping-an-finance-centre-lit&at=400&c=Cyan,Light%20Grey,Silver", SEE: ".*Etsy.*" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 10000, optional: true }
+- takeScreenshot: ${LOOK}-06-ping-an
+- tapOn: { text: "Turn room lights off", optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-07-ping-an-dark
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/willis-tower-lit", SEE: ".*Etsy.*" } }
+- extendedWaitUntil: { visible: "a pause", timeout: 10000, optional: true }
+- tapOn: { text: "Turn room lights off", optional: true }
+- extendedWaitUntil: { visible: "a pause", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-08-willis-dark

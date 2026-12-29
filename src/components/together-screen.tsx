@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { GlassButton } from '@/components/glass';
@@ -7,40 +7,36 @@ import { Models, Places, Scales, Segments, swap, Things } from '@/components/opt
 import { Split } from '@/components/split';
 import { Stage } from '@/components/stage';
 import { useCatalog, type Item } from '@/lib/catalog';
-import { anyFive, atScale, tallAt, useColours, useGroupScale } from '@/lib/choice';
+import { anyFive, atScale, tallAt, useGroupScale } from '@/lib/choice';
 import { MOST, SHELF, usePrefs } from '@/lib/prefs';
-import { sharePicture, shareTogether } from '@/lib/share';
+import { sharePicture } from '@/lib/share';
 import { roomSupported, type StageRef } from '@/modules/drakey-3d';
 
 import { Picker } from './picker';
 import { Empty, Txt } from './ui';
 
-/** Several models side by side, at one scale so they're in proportion. these: which ones. mine: the ones they own. at and c: the scale and the colours, in a link somebody sent (the website's src/together.js). */
+/** Several models side by side, at one scale so they're in proportion. these: which ones. mine: the ones they own. */
 export default function TogetherScreen() {
-  const { these, mine, at, c } = useLocalSearchParams<{ these: string; mine?: string; at?: string; c?: string }>();
+  const { these, mine } = useLocalSearchParams<{ these: string; mine?: string }>();
   const { bySlug } = useCatalog();
-  const slugs = (these ?? '').split(','), ready = slugs.some(s => bySlug.has(s)), items = [...new Set(slugs)].flatMap(s => bySlug.get(s) ?? []);
-  // the colours it was sent in are the ones these are in now, here, on their own pages and in your room
-  const { pick } = usePrefs(), paint = useEffectEvent(() => (c ?? '').split(',').forEach((colour, n) => { if (bySlug.get(slugs[n])?.colours.includes(colour)) pick(slugs[n], { colour }); }));
-  useEffect(() => { if (c && ready) paint(); }, [these, c, ready]);
+  const items = (these ?? '').split(',').flatMap(s => bySlug.get(s) ?? []);
   if (!items.length) return <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="No Models to Show" text="They may have been taken out of the shop." />;
-  return <Together key={[these, mine, at, c].join()} all={items} mine={!!mine} from={Number(at) > 0 ? Number(at) : null} />;   // another link while this one's open starts afresh
+  return <Together key={`${these}${mine}`} all={items} mine={!!mine} />;   // another link while this one's open starts afresh
 }
 
-function Together({ all, mine, from }: { all: Item[]; mine: boolean; from: number | null }) {
+function Together({ all, mine }: { all: Item[]; mine: boolean }) {
   const router = useRouter();
   const { bySlug, items: every } = useCatalog();
   const { owned, len } = usePrefs(), most = mine ? SHELF : MOST;
   const [these, setThese] = useState(all);
   const [adding, setAdding] = useState(false);
-  const [at, setAt] = useState(from);
+  const [at, setAt] = useState<number | null>(null);
   const [on, setOn] = useState(() => all.slice(0, most).map(i => i.slug));
   const [tab, setTab] = useState(0);
   const [dark, setDark] = useState(false);
   const [mixed, setMixed] = useState(mine && owned.some(o => o.size));   // their shelf stands as they own it
   const view = useRef<StageRef>(null);
   const items = on.flatMap(s => bySlug.get(s) ?? []), own = useGroupScale(all), scale = at ?? own, ratio = mixed ? null : scale;
-  const colours = useColours(items, mine);
   const some = these.length > on.length && these.length > most;
   const odd = ratio ? items.filter(i => !atScale(i, ratio)) : [];   // nobody's written down how big the real one is
   // the last one stays: an empty shelf isn't worth looking at
@@ -54,10 +50,7 @@ function Together({ all, mine, from }: { all: Item[]; mine: boolean; from: numbe
           {items.map(i => <Stack.Toolbar.MenuAction key={i.slug} onPress={() => router.push({ pathname: '/model/[slug]', params: { slug: i.slug } })}>{i.name}</Stack.Toolbar.MenuAction>)}
         </Stack.Toolbar.Menu>
         {!mine && <Stack.Toolbar.Button icon="dice" accessibilityLabel="Five others at random" onPress={() => { const five = anyFive(every, on); setThese(five); setOn(five.map(i => i.slug)); setMixed(false); }} />}
-        <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
-          <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction icon="link" onPress={() => shareTogether(items, ratio, colours)}>Share a Link to These</Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
+        <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel="Share a picture" onPress={() => void sharePicture(view.current)} />
       </Stack.Toolbar>
       <Split wraps stage={
         <Stage ref={view} items={items} on={these} dark={dark} ratio={ratio} mine={mine}>

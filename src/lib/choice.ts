@@ -60,12 +60,6 @@ export function atScale(item: Item, ratio: number) {
 export const anyFive = (items: Item[], out: string[] = []) =>
   items.filter(i => i.card && !i.model.mount && i.category === 'Skyscrapers' && !out.includes(i.slug) && atScale(i, 1000)).map(i => [Math.random(), i] as const).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
 
-/** The colours they're standing in, for a link to them. */
-export function useColours(items: Item[], mine: boolean) {
-  const { picks, owned } = usePrefs();
-  return Object.fromEntries(items.map(i => [i.slug, chosen(i, (mine ? owned.find(o => o.slug === i.slug) : undefined) ?? picks[i.slug]).colour ?? '']));
-}
-
 /** How tall it would be at a scale, to its very top, in cm. */
 export function tallAt(item: Item, ratio: number) {
   const s = atScale(item, ratio), { size: [w, d, h], basis } = item.model;

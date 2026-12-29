@@ -58,6 +58,7 @@
           "category": ["BROWSABLE", "DEFAULT"],
           "data": [
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPrefix": "/concept/" },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "path": "/together" },
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/0..." },
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/1..." },
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/2..." },

@@ -25,7 +25,7 @@ const asDesign = (i: Item, file: string, subtitle: string) => ({
 });
 
 /** Android: a private design on its own page of the website, where the comments and changes are. example: comments already on it, for someone with no design of their own. */
-export function SiteDesign({ item, design, example }: { item: Item; design: NonNullable<Item['design']>; example?: (spot: { point: number[]; normal: number[] }) => Comment[] }) {
+export function SiteDesign({ item, design, quiet, example }: { item: Item; design: NonNullable<Item['design']>; quiet?: boolean; example?: (spot: { point: number[]; normal: number[] }) => Comment[] }) {
   const router = useRouter(), { bottom } = useSafeAreaInsets();
   const { files } = useCatalog();
   const { all } = useComments(item.slug, !!example);
@@ -52,8 +52,8 @@ export function SiteDesign({ item, design, example }: { item: Item; design: NonN
       {!example && (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Menu icon={bar('square.and.arrow.up')} accessibilityLabel="Share">
-            <Stack.Toolbar.MenuAction onPress={() => shareDesign(item.slug)}>Share the Private Link</Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction onPress={() => shareDesign(item.slug, quiet)}>Share the Private Link</Stack.Toolbar.MenuAction>
+            {!quiet && <Stack.Toolbar.MenuAction onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       )}
@@ -61,7 +61,7 @@ export function SiteDesign({ item, design, example }: { item: Item; design: NonN
         : state === 'failed' ? <Empty symbol={{ ios: 'exclamationmark.triangle', android: 'warning' }} title="Design Didn’t Load" text="Something went wrong with this one. Try again in a moment." action="Try Again" onAction={() => { setState('loading'); setAgain(n => n + 1); }} />
         : (
           // the site has no page for the example: it opens on that model, and the script puts the design there
-          <SiteView key={again} ref={web} url={example ? `${SITE}/model/${item.slug}?v=3d` : `${SITE}/concept/${item.slug}`} label={item.name} script={script} onSay={heard}>
+          <SiteView key={again} ref={web} url={example ? `${SITE}/model/${item.slug}?v=3d` : `${SITE}/concept/${item.slug}${quiet ? '?comments=0' : ''}`} label={item.name} script={script} onSay={heard}>
             {state === 'loading' && <View style={styles.middle}><ActivityIndicator size="large" color="#ffffff" /></View>}
           </SiteView>
         )}

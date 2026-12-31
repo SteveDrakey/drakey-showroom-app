@@ -27,7 +27,7 @@ import { SymbolView } from './symbol';
 /** A private design, still being worked on: turn it round, stand it in your room, say what should change, see what has. */
 export default function DesignScreen() {
   const router = useRouter();
-  const { key: at } = useLocalSearchParams<{ key: string }>();
+  const { key: at, comments } = useLocalSearchParams<{ key: string; comments?: string }>();
   // or it's a four-digit code, and the site knows which design that is
   const [known, setKnown] = useState<{ at: string; key: string } | null>(null);
   const key = known?.at === at ? known.key : at;
@@ -37,6 +37,7 @@ export default function DesignScreen() {
   const open = useOpenDesign();
   const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'offline'>('loading');
   const [fresh, setFresh] = useState(0);
+  const [quiet, setQuiet] = useState(false);   // just to look at: the link said comments=0, now or when they first opened it
   // no code: a building from the shop, set out as a design
   const shop = bySlug.get(TRY.slug), example = useMemo(() => (at === TRY.key && shop ? { ...shop, variants: null, design: EXAMPLE } : null), [at, shop]);
   const load = useCallback(() => {
@@ -48,11 +49,12 @@ export default function DesignScreen() {
     }).catch(() => setState('offline'));
     open(key).then(async item => {
       if (!item) { setFinished(await inShop(key).catch(() => null)); return setState('gone'); }
-      const now = item.design!.history.length, old = await remember({ key, name: item.name, image: item.image, seen: now, file: item.model.file });
+      const now = item.design!.history.length, old = await remember({ key, name: item.name, image: item.image, seen: now, file: item.model.file, ...(comments && { quiet: comments === '0' }) });
+      setQuiet(comments ? comments === '0' : !!old?.quiet);
       setFresh(old ? Math.max(now - old.seen, 0) : 0);
       setState('ready');
     }).catch(() => setState('offline'));
-  }, [at, key, open]);
+  }, [at, key, open, comments]);
   useEffect(load, [load]);
 
   const item = bySlug.get(key), sold = state === 'gone' && finished && bySlug.has(finished) ? finished : null;
@@ -60,9 +62,9 @@ export default function DesignScreen() {
   // an Android phone that can't draw it shows the design's page on the website, which has its own comments
   const [own, setOwn] = useState(canDraw), fail = ios ? undefined : () => setOwn(false);
   if (example && !own) return <SiteDesign item={example} design={EXAMPLE} example={starter} />;
-  if (state === 'ready' && item?.design && !own) return <SiteDesign key={key} item={item} design={item.design} />;
+  if (state === 'ready' && item?.design && !own) return <SiteDesign key={`${key} ${quiet}`} item={item} design={item.design} quiet={quiet} />;
   if (example) return <Design item={example} design={EXAMPLE} fresh={0} example onFail={fail} />;
-  if (state === 'ready' && item?.design) return <Design key={key} item={item} design={item.design} fresh={fresh} onFail={fail} />;
+  if (state === 'ready' && item?.design) return <Design key={`${key} ${quiet}`} item={item} design={item.design} fresh={fresh} quiet={quiet} onFail={fail} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Stack.Screen options={{ title: 'Your Design' }} />
@@ -80,7 +82,7 @@ const day = (iso: string) => new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T12
 /** about: said about all of it, or that they're happy with it. The site wants a spot for every comment, so those go on the top. */
 type Writing = { spot: Spot; about?: 'all' | 'happy' } | { answer: Comment } | { edit: Comment };
 
-function Design({ item, design, fresh, example, onFail }: { item: Item; design: NonNullable<Item['design']>; fresh: number; example?: boolean; onFail?: () => void }) {
+function Design({ item, design, fresh, quiet, example, onFail }: { item: Item; design: NonNullable<Item['design']>; fresh: number; quiet?: boolean; example?: boolean; onFail?: () => void }) {
   const router = useRouter();
   const { pick } = useLocalSearchParams<{ pick?: string }>();
   const { bySlug } = useCatalog();
@@ -90,7 +92,7 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
   const { all: wrote, failed, mine, name, post, edit, remove, reload, theirs, isHidden, report, hideFrom, showHidden } = useComments(example ? TRY.key : item.slug);
   const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
   const view = useRef<StageRef>(null);
-  const [tab, setTab] = useState(fresh && design.history.length ? 1 : 0);
+  const [tab, setTab] = useState(quiet ? 2 : fresh && design.history.length ? 1 : 0);
   const [dark, setDark] = useState(false);
   const { show, tiles } = useExplore(item, view);
   const [picking, setPicking] = useState(false);
@@ -159,8 +161,8 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
         <Stack.Toolbar.Menu icon={bar('square.and.arrow.up')} accessibilityLabel="Share">
           <Stack.Toolbar.MenuAction icon="photo" onPress={() => void sharePicture(view.current)}>Share This Picture</Stack.Toolbar.MenuAction>
           {!ios && <Stack.Toolbar.MenuAction onPress={() => void keepPhoto(view.current)}>Save This Picture</Stack.Toolbar.MenuAction>}
-          {!example && <Stack.Toolbar.MenuAction icon="link" onPress={() => shareDesign(item.slug)}>Share the Private Link</Stack.Toolbar.MenuAction>}
-          {!example && <Stack.Toolbar.MenuAction icon="number" onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>}
+          {!example && <Stack.Toolbar.MenuAction icon="link" onPress={() => shareDesign(item.slug, quiet)}>Share the Private Link</Stack.Toolbar.MenuAction>}
+          {!example && !quiet && <Stack.Toolbar.MenuAction icon="number" onPress={() => void shareCode(item.slug)}>Get a 4-Digit Code</Stack.Toolbar.MenuAction>}
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Split stage={
@@ -168,7 +170,7 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
           onPick={setSpot} onFail={onFail} onReady={example ? () => void view.current?.top().then(setTop).catch(() => {}) : undefined}>
           {!(show.prints && !picking) && <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
-            {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
+            {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '', ...(quiet && { quiet: '1' }) } })} />}
           </View>}
         </Stage>
       } fixed={picking} head={open => (picking
@@ -188,7 +190,7 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
           </>
         ) : (
           <>
-          <Segments names={[`Comments${list.length - closed ? ` (${list.length - closed})` : ''}`, 'Changes', 'The Model']} at={tab} onPick={i => { setTab(i); stop(); }} />
+          {!quiet && <Segments names={[`Comments${list.length - closed ? ` (${list.length - closed})` : ''}`, 'Changes', 'The Model']} at={tab} onPick={i => { setTab(i); stop(); }} />}
 
           {tab === 0 && (
             <>
@@ -231,7 +233,7 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
 
           {tab === 2 && <Choices item={item} onVersion={key => router.setParams({ key })} explore={tiles} />}
 
-          <Button label={design.inShop ? 'See It on Etsy' : 'Ask Us on Etsy'} onPress={() => void Linking.openURL(item.url)} />
+          {!quiet && <Button label={design.inShop ? 'See It on Etsy' : 'Ask Us on Etsy'} onPress={() => void Linking.openURL(item.url)} />}
           </>
         )}
       </Split>

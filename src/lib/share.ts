@@ -9,7 +9,7 @@ import type { Pick } from './prefs';
 /** Android shares words, not addresses, so there it's the words. */
 const link = (url: string, name?: string) => (Platform.OS === 'ios' ? { url } : { message: name ? `${name}\n${url}` : url, title: name });
 
-export const shareDesign = (key: string) => void Share.share(link(`${SITE}/concept/${key}`)).catch(() => {});
+export const shareDesign = (key: string, quiet?: boolean) => void Share.share(link(`${SITE}/concept/${key}${quiet ? '?comments=0' : ''}`)).catch(() => {});
 
 /** Four numbers to read out or send, instead of the long link. */
 export async function shareCode(key: string) {

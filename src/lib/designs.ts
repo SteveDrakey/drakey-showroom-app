@@ -8,8 +8,8 @@ import { feedItem } from './app-feed.js';
 import { SITE, useCatalog, type Change, type Design } from './catalog';
 import { savedComments, savedDesigns, savedHidden, savedKeys } from './tidy';
 
-/** A design they've opened. When they last looked: how many changes (seen) and answers from us (said) there were, and the 3D file. */
-export type Opened = { key: string; name: string; image: string; seen: number; said?: number; file?: string };
+/** A design they've opened. quiet: its link was one just to look at (comments=0). When they last looked: how many changes (seen) and answers from us (said) there were, and the 3D file. */
+export type Opened = { key: string; name: string; image: string; seen: number; said?: number; file?: string; quiet?: boolean };
 type Raw = {
   slug: string; name: string; subtitle?: string; in_shop?: { slug: string } | null; variants?: { slug: string }[]; history?: Change[]; done?: string[]; replies?: Design['replies'];
   model: { slots: { default: string; hex?: string; translucent?: boolean }[] };
@@ -25,6 +25,9 @@ export const keyIn = (text: string) => /(?:^|concept\/|\s)([a-z0-9-]{3,80}-[0-9a
 export const isCode = (text: string) => /^\d{4}$/.test(text);
 /** What to open for something they've typed or pasted: a code, the short link with one in it, or a private link. */
 export const designIn = (text: string) => /^(\d{4})$/.exec(text.replace(/\s/g, ''))?.[1] ?? /(?:^|\/|\s)print-showcase\.drakey\.co\.uk\/(\d{4})(?![\w-])/i.exec(text)?.[1] ?? keyIn(text);
+
+/** The same link's comments=0: just to look at, with nothing asking what they think of it or for a price. */
+export const quietIn = (text: string) => ({ comments: /[?&]comments=0(?!\d)/.test(text) ? '0' : '1' });
 
 /** A four-digit code for a design, or the design a code is for. */
 async function ask(body: { key: string } | { code: string }): Promise<{ key?: string; code?: string; until?: string; error?: string }> {
@@ -114,9 +117,9 @@ export function useDesigns() {
   };
   const news = (o: Opened) => {
     const now = bySlug.get(o.key), n = (now?.design?.history.length ?? o.seen) - o.seen, back = (said[o.key] ?? 0) - (o.said ?? said[o.key] ?? 0);
-    return [n > 0 && `${n} new change${n > 1 ? 's' : ''}`, back > 0 && 'We’ve replied', n <= 0 && o.file && now && now.model.file !== o.file && 'The model’s been updated'].filter(Boolean).join(' · ');
+    return [!o.quiet && n > 0 && `${n} new change${n > 1 ? 's' : ''}`, !o.quiet && back > 0 && 'We’ve replied', (o.quiet || n <= 0) && o.file && now && now.model.file !== o.file && 'The model’s been updated'].filter(Boolean).join(' · ');
   };
-  return { list: list.map(o => ({ ...o, news: news(o), wrote: wrote[o.key] ?? 0 })), reload, forget };
+  return { list: list.map(o => ({ ...o, news: news(o), wrote: o.quiet ? 0 : wrote[o.key] ?? 0 })), reload, forget };
 }
 
 export type Comment = {

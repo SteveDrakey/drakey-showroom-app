@@ -7,7 +7,7 @@ import { SearchField } from '@/components/search-field';
 import { Empty, Row, Section } from '@/components/ui';
 import { cityOf, listOf } from '@/lib/arrange';
 import { useCatalog } from '@/lib/catalog';
-import { designIn } from '@/lib/designs';
+import { designIn, isCode, quietIn } from '@/lib/designs';
 import { usePage } from '@/lib/edges';
 import { search, tally } from '@/lib/search';
 import { C } from '@/lib/theme';
@@ -40,7 +40,7 @@ export default function Search() {
       {design && !found.length ? (
         // at the top, clear of the keyboard
         <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" style={{ backgroundColor: C.grouped }} contentContainerStyle={page}>
-          <Section title="Private Design" note="It looks like a code or link we send for something being made for you."><Row label="Open the Design" last onPress={() => router.push({ pathname: '/concept/[key]', params: { key: design } })} /></Section>
+          <Section title="Private Design" note="It looks like a code or link we send for something being made for you."><Row label="Open the Design" last onPress={() => router.push({ pathname: '/concept/[key]', params: { key: design, ...(!isCode(design) && quietIn(query)) } })} /></Section>
         </ScrollView>
       ) : query ? (   // with nothing found, that's at the top as well
         <Grid items={found} ListEmptyComponent={<View style={{ paddingTop: 24 }}><Empty small symbol={{ ios: 'magnifyingglass', android: 'search' }} title={`No Results for “${query}”`} text="Check the spelling, or try a city or country. If we haven’t made it yet, ask us about it." action="Ask Us on Etsy" onAction={() => void Linking.openURL(shop)} /></View>} />

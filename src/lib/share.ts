@@ -4,7 +4,7 @@ import { money, SITE, type Item } from './catalog';
 import { codeFor } from './designs';
 import type { Pick } from './prefs';
 
-export const shareDesign = (key: string) => void Share.share({ url: `${SITE}/concept/${key}` }).catch(() => {});
+export const shareDesign = (key: string, quiet?: boolean) => void Share.share({ url: `${SITE}/concept/${key}${quiet ? '?comments=0' : ''}` }).catch(() => {});
 
 /** Four numbers to read out or send, instead of the long link. */
 export async function shareCode(key: string) {

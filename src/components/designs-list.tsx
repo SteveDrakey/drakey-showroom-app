@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useCatalog } from '@/lib/catalog';
-import { designIn, TRY, useDesigns } from '@/lib/designs';
+import { designIn, isCode, quietIn, TRY, useDesigns } from '@/lib/designs';
 import { C } from '@/lib/theme';
 
 import { Picture } from './picture';
@@ -22,7 +22,7 @@ export function DesignsList() {
     const key = link.trim() ? designIn(link) : TRY.key;   // no code: the example
     setWrong(!key);
     if (key) { setLink(''); Keyboard.dismiss();   // or it's back up over the list afterwards
-      router.push({ pathname: '/concept/[key]', params: { key } }); }
+      router.push({ pathname: '/concept/[key]', params: { key, ...(!isCode(key) && key !== TRY.key && quietIn(link)) } }); }
   };
   return (
     <View style={{ gap: 20 }}>

@@ -16,11 +16,11 @@ import { Drakey3DView, type StageRef, type ViewState } from '@/modules/drakey-3d
 
 /** Your own room, full screen. with: others to stand beside it. at: the scale for all of them. mine: as they own them. Android shows the website's 3D view here. */
 export default function ViewScreen() {
-  const { slug, with: others, at, mine } = useLocalSearchParams<{ slug: string; with?: string; at?: string; mine?: string }>();
+  const { slug, with: others, at, mine, quiet } = useLocalSearchParams<{ slug: string; with?: string; at?: string; mine?: string; quiet?: string }>();
   const { bySlug } = useCatalog();
   const items = [slug, ...(others ? others.split(',') : [])].flatMap(s => bySlug.get(s) ?? []);
   if (!items.length) return <Lost />;
-  return Platform.OS === 'ios' ? <Room items={items} ratio={Number(at) || null} mine={!!mine} /> : <Site item={items[0]} />;
+  return Platform.OS === 'ios' ? <Room items={items} ratio={Number(at) || null} mine={!!mine} quiet={!!quiet} /> : <Site item={items[0]} />;
 }
 
 function Site({ item }: { item: Item }) {
@@ -37,7 +37,7 @@ function Site({ item }: { item: Item }) {
   );
 }
 
-function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; mine: boolean }) {
+function Room({ items, ratio, mine, quiet }: { items: Item[]; ratio: number | null; mine: boolean; quiet: boolean }) {
   const router = useRouter();
   const { refresh } = useCatalog();
   const one = items.length === 1 ? items[0] : null;
@@ -76,7 +76,7 @@ function Room({ items, ratio, mine }: { items: Item[]; ratio: number | null; min
             {one.colours.map(c => <Stack.Toolbar.MenuAction key={c} isOn={c === colour} onPress={() => pickColour(c)}>{c}</Stack.Toolbar.MenuAction>)}
           </Stack.Toolbar.Menu>
         )}
-        {items[0].design && <Stack.Toolbar.Button icon="plus.bubble" accessibilityLabel="Comment on it" onPress={() => router.dismissTo({ pathname: '/concept/[key]', params: { key: items[0].slug, pick: '1' } })} />}
+        {items[0].design && !quiet && <Stack.Toolbar.Button icon="plus.bubble" accessibilityLabel="Comment on it" onPress={() => router.dismissTo({ pathname: '/concept/[key]', params: { key: items[0].slug, pick: '1' } })} />}
         {state === 'placed' && <Stack.Toolbar.Button icon="camera" accessibilityLabel="Take a picture" onPress={() => void sharePicture(view.current)} />}
       </Stack.Toolbar>
 

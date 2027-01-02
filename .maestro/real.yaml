@@ -4,16 +4,14 @@ appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: "Trending", timeout: 90000 }
-- tapOn: "Collection"
-- tapOn: "My Designs"
-- extendedWaitUntil: { visible: ".*Try an example.*", timeout: 20000 }
-- tapOn: "Open Design"
+- openLink: "drakeyshowroom://concept/example"
+- tapOn: { text: "Open", optional: true }
 - extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 180000 }
 - extendedWaitUntil: { visible: "Photo of the real building.*", timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-1-button
 # a quarter turn: another side, another photo
-- swipe: { start: "75%,32%", end: "30%,32%", duration: 900 }
+- swipe: { start: "55%,30%", end: "15%,30%", duration: 900 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ${LOOK}-2-turned
 - tapOn: "Photo of the real building.*"
@@ -30,7 +28,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "Previous photo"
 - waitForAnimationToEnd: { timeout: 8000 }
 # a finger across it
-- swipe: { start: "80%,45%", end: "25%,45%", duration: 250 }
+- swipe: { start: "58%,45%", end: "12%,45%", duration: 250 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: ${LOOK}-6-swiped
 - tapOn: "Back to the 3D Model"
@@ -45,7 +43,7 @@ appId: uk.co.drakey.showroom
 - tapOn: "Photo of the real building.*"
 - extendedWaitUntil: { visible: "Close the photo", timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 5000 }
-- swipe: { start: "60%,35%", end: "60%,75%", duration: 400 }
+- swipe: { start: "35%,30%", end: "35%,70%", duration: 400 }
 - extendedWaitUntil: { visible: "Comment on a Spot", timeout: 20000 }
 # not while they're tapping a spot, or watching it print
 - tapOn: "Comment on a Spot"

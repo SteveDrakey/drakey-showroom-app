@@ -23,13 +23,13 @@ const src = (p: RealPhoto) => (p.img.startsWith('/') ? SITE + p.img : p.img);
  *  with the model small in the corner and turned to the same side. ready: the model's up, and there's nothing else going on over it. */
 export function useRealPhotos(name: string, all: RealPhoto[], view: RefObject<StageRef | null>, ready: boolean) {
   const photos = useMemo(() => inOrder(all), [all]), n = photos.length;
-  const [at, setAt] = useState<number | null>(null), [open, setOpen] = useState(false);
+  const [got, setAt] = useState<number | null>(null), at = got === null || !n ? null : Math.min(got, n - 1), [open, setOpen] = useState(false);   // the design may come back with fewer
   const list = useRef<FlatList<RealPhoto>>(null);
   const watch = ready && !open && n > 0 && (n > 1 || at === null);
   useFocusEffect(useCallback(() => {
     if (!watch) return;
     let on = true;
-    const ask = () => void view.current?.bearing().then(way => { if (on && way) setAt(now => nearest(photos, way, now)); }).catch(() => {});
+    const ask = () => void view.current?.bearing().then(way => { if (on && way) setAt(now => nearest(photos, way, now !== null && now < photos.length ? now : null)); }).catch(() => {});
     ask();
     const t = setInterval(ask, LOOK);
     return () => { on = false; clearInterval(t); };
@@ -42,6 +42,13 @@ export function useRealPhotos(name: string, all: RealPhoto[], view: RefObject<St
   }, [open]);
 
   const turn = (i: number) => { setAt(i); void view.current?.face(wayTo(photos[i])).catch(() => {}); };
+  // once it's small, and again once it isn't: there's a different amount of room round it
+  const was = useRef(false);
+  useEffect(() => {
+    if (at !== null && (open || was.current)) turn(at);
+    was.current = open;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const step = (by: number) => { const i = ((at ?? 0) + by + n) % n; turn(i); list.current?.scrollToIndex({ index: i, animated: Math.abs(i - (at ?? 0)) === 1 }); };
   const close = () => setOpen(false);
   const p = at === null ? null : photos[at];
@@ -49,7 +56,7 @@ export function useRealPhotos(name: string, all: RealPhoto[], view: RefObject<St
   const licence = deed(p.credit.licence);
   return {
     open, close,
-    thumb: ready && !open ? <Thumb photo={p} onPress={() => { setOpen(true); turn(at); }} /> : null,
+    thumb: ready && !open ? <Thumb photo={p} onPress={() => setOpen(true)} /> : null,
     /** in the 3D's place */
     full: open ? <Full list={list} name={name} photos={photos} at={at} onAt={i => { if (i !== at) turn(i); }} onClose={close} /> : undefined,
     /** in the panel under it: which side, with the arrows, then whose photo it is and the way back */

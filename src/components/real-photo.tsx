@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SITE } from '@/lib/catalog';
@@ -35,6 +35,11 @@ export function useRealPhotos(name: string, all: RealPhoto[], view: RefObject<St
     return () => { on = false; clearInterval(t); };
   }, [watch, photos, view]));
   useEffect(() => { if (open) void Image.prefetch(photos.map(src)).catch(() => {}); }, [open, photos]);   // so the next one's there when they get to it
+  useEffect(() => {   // Android's Back
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setOpen(false); return true; });
+    return () => sub.remove();
+  }, [open]);
 
   const turn = (i: number) => { setAt(i); void view.current?.face(wayTo(photos[i])).catch(() => {}); };
   const step = (by: number) => { const i = ((at ?? 0) + by + n) % n; turn(i); list.current?.scrollToIndex({ index: i, animated: Math.abs(i - (at ?? 0)) === 1 }); };

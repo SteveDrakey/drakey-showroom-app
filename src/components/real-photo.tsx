@@ -15,6 +15,7 @@ import { SymbolView } from './symbol';
 import { Button, Disc, Txt } from './ui';
 import { Zoom } from './zoom';
 
+const SETTLE = 80;  // for the 3D to have its new size, in ms
 const LOOK = 400;   // how often it's asked which side they're on, in ms
 const commons = (p: RealPhoto) => /^https:\/\/[a-z]+\.wikimedia\.org\//.test(p.credit.url);
 const src = (p: RealPhoto) => (p.img.startsWith('/') ? SITE + p.img : p.img);
@@ -45,8 +46,11 @@ export function useRealPhotos(name: string, all: RealPhoto[], view: RefObject<St
   // once it's small, and again once it isn't: there's a different amount of room round it
   const was = useRef(false);
   useEffect(() => {
-    if (at !== null && (open || was.current)) turn(at);
+    const before = was.current;
     was.current = open;
+    if (at === null || !(open || before)) return;
+    const t = setTimeout(() => turn(at), SETTLE);
+    return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const step = (by: number) => { const i = ((at ?? 0) + by + n) % n; turn(i); list.current?.scrollToIndex({ index: i, animated: Math.abs(i - (at ?? 0)) === 1 }); };

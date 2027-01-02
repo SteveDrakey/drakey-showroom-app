@@ -63,7 +63,7 @@ function SiteStage({ items, on = items, dark, ratio, mine, show, rides, onReady,
 
   // nothing to give for a picture of it, a spot on it or the way it's facing: only the phone's own 3D knows
   useImperativeHandle(ref, () => ({
-    look: async name => tell(`look('${name}')`), show: async () => {}, top: async () => null, bearing: async () => null, picture: async () => null,
+    look: async name => tell(`look('${name}')`), show: async () => {}, face: async () => {}, top: async () => null, bearing: async () => null, picture: async () => null,
   }), []);
 
   const seat = useRef({ away: setAway }).current;

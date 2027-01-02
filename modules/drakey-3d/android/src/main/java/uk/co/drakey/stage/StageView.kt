@@ -1255,6 +1255,13 @@ class StageView(context: Context) : FrameLayout(context), TextureView.SurfaceTex
     fly(Shot(atan2(away.x, away.z), asin(away.y.coerceIn(-1f, 1f)), d.coerceIn(nearest, furthest), l.out(point)))
   }
 
+  /** Turns to one side of it, with all of it in view: the side a photo was taken from. way: out from it, in the file's own directions. */
+  fun face(way: V3) {
+    val away = (loaded.firstOrNull() ?: return).outward(way).unit
+    if (hanging || (away.x == 0f && away.z == 0f)) return
+    fly(whole(away), 0.9f)
+  }
+
   /** Orange where it's new, faint red where something went. */
   private fun setChange(studio: Studio) {
     if (change == changeShown) return

@@ -6,6 +6,7 @@ import bundled from '@/assets/catalog.json';
 
 import { placeOf } from './areas';
 import { FEED_KEY, packed } from './keys';
+import type { RealPhoto } from './real-photos';
 import { savedFeed, tidyFeed } from './tidy';
 
 export const SITE = 'https://print-showcase.drakey.co.uk';
@@ -30,7 +31,7 @@ export type Item = {
 };
 export type Change = { date: string; text: string; answers?: string[]; pics?: string[]; mesh?: string };
 export type Design = {
-  subtitle: string; inShop: string | null; history: Change[]; done: string[]; replies: Record<string, { text: string; date: string; no?: boolean }>;
+  subtitle: string; inShop: string | null; history: Change[]; done: string[]; replies: Record<string, { text: string; date: string; no?: boolean }>; real: RealPhoto[];
 };
 /** The 3D files the site has now. A model that's been updated gets a new file name, and the old one goes. */
 type Live = { models?: Record<string, { file?: string }> };

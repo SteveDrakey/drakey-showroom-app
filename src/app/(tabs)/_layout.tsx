@@ -1,8 +1,10 @@
+import { useSegments } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { useDesigns } from '@/lib/designs';
+import { useEdges } from '@/lib/edges';
 import { C } from '@/lib/theme';
 
 export default function Tabs() {
@@ -13,8 +15,10 @@ export default function Tabs() {
     const sub = AppState.addEventListener('change', s => { if (s === 'active') void reload(); });
     return () => sub.remove();
   }, [reload]);
+  // on its side a phone hasn't the height for the tabs as well as a model's own buttons, and they'd sit on top of them: they wait until somebody goes back or turns it
+  const { low } = useEdges(), here: string[] = useSegments();
   return (
-    <NativeTabs tintColor={C.tint} labelVisibilityMode="labeled">
+    <NativeTabs tintColor={C.tint} labelVisibilityMode="labeled" hidden={low && (here.includes('model') || here.includes('together'))}>
       <NativeTabs.Trigger name="(browse)">
         <NativeTabs.Trigger.Label>Browse</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="building.2.fill" md="apartment" />

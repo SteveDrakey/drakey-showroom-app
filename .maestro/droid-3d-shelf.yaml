@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - openLink: "drakeyshowroom://together?these=chrysler-building,burj-khalifa,empire-state-building,goldin-finance-117"
 - extendedWaitUntil: { visible: "Turn room lights off", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 01-side-by-side } }
@@ -50,3 +50,12 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 16-my-shelf } }
 - pressKey: Back
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 17-collection-again } }
+# a set somebody was sent: at its scale, in its colours, and sent on
+- openLink: "drakeyshowroom://together?these=the-shard,burj-khalifa&at=2000&c=Black,Silver"
+- extendedWaitUntil: { visible: "All at 1:2000", timeout: 60000 }
+- runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 18-sent } }
+- tapOn: { text: "Share" }
+- extendedWaitUntil: { visible: "Share a Link to These", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { FOR: 1500, PIC: 19-share } }
+- tapOn: { text: "Share a Link to These" }
+- runFlow: { file: wait.yaml, env: { FOR: 4000, PIC: 20-share-sheet } }

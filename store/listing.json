@@ -47,6 +47,8 @@
     "• How It's Made shows the pieces a tall model comes in, how they lie on the printer and how they join, drawn from the file we print."
   ],
   "reviewNotes": [
+    "Build 15 of this version was turned down because it crashed. We couldn't make it crash, and App Store Connect has no crash report for it. In this build we've been through everything that happens as the app opens: a missing or slow connection, or a bad answer from our website, no longer stops it. If it ever can't open it now says so, and sends us a report that we can act on. If you do see it stop, please tell us which device and iOS version it was on.",
+    "",
     "There is no account or sign-in. Everything can be used straight away.",
     "",
     "Drakey 3D Prints and TrueNorth IT Ltd, the seller of this app on the App Store, have the same owner, who is the contact for this review.",
@@ -57,6 +59,6 @@
     "",
     "The Live tab shows photos from the cameras inside our own 3D printers.",
     "",
-    "Collection > My Designs is for customers we're making a design for. We send them a private link or a 4-digit code, and they can leave comments for us on that design. Only people with the link see them, and we read and can remove every one. You don't need a code to try it: leave the box empty and tap 'Open Design' for an example, set out on one of our own models. Comments on the example stay on the phone."
+    "Collection > My Designs is for customers we're making a design for. We send them a private link or a 4-digit code, and they can leave comments for us on that design. Only people with the link see them, and we read and can remove every one. Before their first comment people agree to our rules, and anyone can report a comment or hide everything from the person who wrote it. You don't need a code to try it: leave the box empty and tap 'Open Design' for an example, set out on one of our own models. Comments on the example stay on the phone."
   ]
 }

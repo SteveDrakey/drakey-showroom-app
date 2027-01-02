@@ -2,14 +2,14 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 01-browse } }
 # Back goes back, and doesn't leave the app
-- tapOn: { text: ".*, see all .*", index: 0 }
-- extendedWaitUntil: { notVisible: ".*, see all .*", timeout: 20000 }
+- tapOn: { text: "Around the World, [0-9]+" }
+- extendedWaitUntil: { notVisible: "Around the World, [0-9]+", timeout: 20000 }
 - runFlow: { file: wait.yaml, env: { FOR: 3000, PIC: 01b-row } }
 - pressKey: Back
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 20000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 20000 }
 - openLink: "drakeyshowroom://model/chrysler-building-colour"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000, optional: true }
 - runFlow: { file: wait.yaml, env: { FOR: 20000, PIC: 02-model } }

@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - openLink: "drakeyshowroom://model/burj-khalifa"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 45000, PIC: 14-model } }
@@ -25,7 +25,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 25000, PIC: 19-drawings } }
 - tapOn: "Show inches|Show cm"
 - runFlow: { file: wait.yaml, env: { FOR: 6000, PIC: 20-drawings-unit } }
-- tapOn: "Close"
+- tapOn: "Navigate up"   # a page of its own now, so it has the bar's arrow
 - tapOn: "I own this one"
 - runFlow: { file: wait.yaml, env: { FOR: 2000, PIC: 21-owned } }
 - tapOn: "Share"

@@ -1,9 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
+import { listOf } from '@/lib/arrange';
+import { bothWays, money, priceOf, useCatalog, versionsOf, type Item, type Size } from '@/lib/catalog';
 import { inWords, ratioOf, useChoice } from '@/lib/choice';
+import { useEdges } from '@/lib/edges';
 import { bar } from '@/lib/icons';
 import { usePlace } from '@/lib/places';
 import { usePrefs } from '@/lib/prefs';
@@ -15,7 +17,7 @@ import { Drakey3DView, roomSupported, type StageRef, type View as Look } from '@
 
 import { drawingOf, useExplore } from './explore';
 import { GlassButton } from './glass';
-import { Choices } from './options';
+import { Choices, Ways } from './options';
 import { Picture } from './picture';
 import { Shelf } from './shelf';
 import { Split } from './split';
@@ -31,7 +33,7 @@ export default function ModelScreen() {
   const item = useCatalog().bySlug.get(slug);
   if (!item) {
     return <Empty symbol={{ ios: 'building.2', android: 'apartment' }} title="Model Not Found" text="It may have been taken out of the shop."
-      action="See All Models" onAction={() => router.replace({ pathname: '/list', params: { by: 'all', of: 'All Models' } })} />;
+      action="See All Models" onAction={() => router.replace(listOf('all', 'All Models'))} />;
   }
   return <Model item={item} />;
 }
@@ -48,7 +50,7 @@ function Model({ item }: { item: Item }) {
   const { place, things } = usePlace([item]);
   const [dark, setDark] = useState(false), [ready, setReady] = useState('');
   const { show, tiles } = useExplore(item, view), drawing = drawingOf(item);
-  const big = useWindowDimensions().fontScale > 1.5;
+  const { fontScale, short, side, column } = useEdges(), big = fontScale > 1.5;
   const beside = (picks[item.slug]?.beside ?? []).flatMap(s => bySlug.get(s) ?? []), ratio = beside.length ? ratioOf(item, size) : null;
   const saved = isSaved(item.slug), owned = shelf.find(o => o.slug === item.slug), price = item.soon ? null : priceOf(item, size?.key, colour);
   // some see-through colours aren't sold in the small sizes
@@ -57,10 +59,17 @@ function Model({ item }: { item: Item }) {
   const least = price == null || !size ? undefined : versionsOf(item, bySlug).flatMap(v => v.sizes.flatMap(s => { const p = v.soon ? null : priceOf(v, s.key, v === item ? colour : v.colours[0]); return p != null && p < price ? [{ v, s, p }] : []; })).sort((a, b) => a.p - b.p || a.s.cm - b.s.cm)[0];
   const other = !least || least.v === item ? '' : item.fullColour && !least.v.fullColour ? ' in a single colour' : `, ${item.variants?.find(v => v.slug === least.v.slug)?.label ?? least.v.name}`;
   const cheaper = least && (size && Math.abs(least.s.cm - size.cm) < size.cm / 50 ? `Or ${money(least.p)}${other}` : `Smallest, ${len(least.s.cm)}, is ${money(least.p)}${other}`);
-  // the other version of it, at the same scale and with the same things beside it
+  // the other version of it, at the same scale and with the same things beside it. Not made at that scale, it's the nearest there is, and the way back is to the one they had
+  const both = !!bothWays(item, bySlug), moved = useRef<{ slug: string; size: string } | null>(null), said = useRef<string | null>(null);
+  const called = (s: Size) => (s.ratio ? `1:${s.ratio}` : len(s.cm));
   const version = (to: string, at?: string) => {
-    const same = at ?? bySlug.get(to)?.sizes.find(s => s.ratio && s.ratio === size?.ratio)?.key;
-    pick(to, { beside: picks[item.slug]?.beside, ...(same && { size: same }) });
+    const next = bySlug.get(to), back = !at && moved.current?.slug === item.slug && moved.current.size === size?.key;
+    const same = at ?? next?.sizes.find(s => s.ratio && s.ratio === size?.ratio)?.key;
+    const near = same || back || !next || !size ? undefined : [...next.sizes].sort((a, b) => Math.abs(Math.log(a.cm / size.cm)) - Math.abs(Math.log(b.cm / size.cm)))[0];
+    moved.current = near ? { slug: to, size: near.key } : null;
+    said.current = near && size && next ? `${called(size)} isn’t made in ${next.fullColour ? 'multi-colour' : 'a single colour'}, so this is ${called(near)}` : null;
+    const key = back ? undefined : same ?? near?.key;
+    pick(to, { beside: picks[item.slug]?.beside, ...(key && { size: key }) });
     router.setParams({ slug: to });
   };
   const go = (pathname: '/details/[slug]' | '/photos/[slug]' | '/drawings/[slug]') => () => router.push({ pathname, params: { slug: item.slug } });
@@ -68,7 +77,7 @@ function Model({ item }: { item: Item }) {
   const as = [size && (size.ratio ? `1:${size.ratio}` : sizeLabel(size)), colour].filter(Boolean).join(', ');
   // a word over the picture, for a few seconds. In the dark: the light in a lamp isn't part of what they'd buy
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => { setNote(dark ? item.model.lampNote : null); }, [dark, item]);
+  useEffect(() => { setNote(said.current ?? (dark ? item.model.lampNote : null)); said.current = null; }, [dark, item]);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 6000);
@@ -109,13 +118,14 @@ function Model({ item }: { item: Item }) {
         ) : <Stack.Toolbar.Button icon={bar('cabinet')} accessibilityLabel="I own this one" onPress={mine} />}
         {!owned && <Stack.Toolbar.Button icon={bar(saved ? 'heart.fill' : 'heart')} accessibilityLabel={saved ? 'Take it off my wish list' : 'Add it to my wish list'} onPress={() => { toggle(item.slug, saved ? undefined : { size: size?.key, colour }); setNote(saved ? null : ['On your wish list', as].filter(Boolean).join(': ')); }} />}
       </Stack.Toolbar>
-      <Split more={others.items.length > 0 && !show.prints && (
-        <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} />
+      <Split peek={both ? 36 : undefined} more={others.items.length > 0 && !show.prints && (
+        <Shelf small title={others.bought ? 'People Who Bought This Also Bought' : 'Goes Well With It'} items={others.items} onAll={() => router.push(listOf('also', item.slug))} />
       )} stage={
         <Stage ref={view} items={[item, ...beside]} on={[item]} dark={dark} ratio={ratio} show={show} rides onReady={() => setReady(item.slug)}>
           {note && <View pointerEvents="none" style={styles.note}><Txt type="footnote" bold accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Txt></View>}
           <Tip id={item.slug} words={tipFor(item, unit)} when={ready === item.slug && !note && !dark && !show.prints && !show.measure && !show.lines && !show.apart} />
-          {!show.prints && <View pointerEvents="box-none" style={styles.over}>
+          {!show.prints && <View pointerEvents="box-none" style={[styles.over, short && { left: 10, right: 10, gap: 6 }]}>
+            <View style={[styles.photos, short && { gap: 6 }, side && column > 0 && { flexDirection: 'column', alignItems: 'flex-start' }]}>
             {item.photos.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Photos, ${item.photos.length}`} onPress={go('/photos/[slug]')} style={styles.photo}>
                 <Picture source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -126,12 +136,13 @@ function Model({ item }: { item: Item }) {
                 <Picture source={drawing} style={StyleSheet.absoluteFill} contentFit="cover" />
               </Pressable>
             )}
+            </View>
             <View style={{ flex: 1 }} pointerEvents="none" />
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
-            {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={room} />}
+            {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words={short ? undefined : 'In Your Room'} onPress={room} />}
           </View>}
         </Stage>
-      } head={(open, show) => (
+      } head={(open, show) => (<>
         <Pressable accessibilityRole="button" accessibilityHint={open ? 'Photos, description and reviews' : 'Brings back the sizes, colours and price'}
           accessibilityLabel={[item.name, item.place?.city ?? item.place?.country, item.rating?.count && `rated ${item.rating.avg.toFixed(1)} out of 5 on Etsy, ${item.rating.count} reviews`].filter(Boolean).join(', ')} onPress={open ? go('/details/[slug]') : show} style={({ pressed }) => [styles.top, pressed && { opacity: 0.6 }]}>
           <View style={{ flex: 1 }}>
@@ -140,7 +151,8 @@ function Model({ item }: { item: Item }) {
           </View>
           <SymbolView name={open ? { ios: 'info.circle', android: 'info' } : { ios: 'chevron.up', android: 'keyboard_arrow_up' }} size={open ? 24 : 20} tintColor={C.tint} />
         </Pressable>
-      )}>
+        {both && <Ways item={item} onVersion={version} />}
+      </>)}>
         <Choices item={item} onVersion={version} explore={tiles} />
         <View style={[styles.buy, big && styles.stacked]}>
           <View style={big ? undefined : { flex: 1 }}>
@@ -163,7 +175,9 @@ function Model({ item }: { item: Item }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }, buy: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  over: { position: 'absolute', left: 16, right: 16, bottom: 36, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  over: { position: 'absolute', left: 16, right: 16, bottom: 36, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  // one above the other on an open Duo, so neither's on the fold
+  photos: { flexDirection: 'row', gap: 10 },
   note: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
   noteText: { color: '#ffffff', textAlign: 'center', backgroundColor: 'rgba(0,0,0,.6)', borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 8 },
   photo: { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1.5, borderColor: '#ffffff' }, drawing: { width: 62 },

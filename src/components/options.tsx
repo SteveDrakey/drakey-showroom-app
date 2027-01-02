@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { use, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageRequireSource, type ScrollViewInstance } from 'react-native';
 
-import { money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
+import { bothWays, money, priceOf, useCatalog, versionsOf, type Item } from '@/lib/catalog';
 import { atScale, measures, useChoice } from '@/lib/choice';
 import { usePlace } from '@/lib/places';
 import { MOST, usePrefs } from '@/lib/prefs';
@@ -10,8 +10,10 @@ import { SCALES, useTowers } from '@/lib/towers';
 import { C } from '@/lib/theme';
 import { SegmentsView } from '@/modules/drakey-3d';
 
+import { EdgeGap } from './edge-back';
 import { Picker } from './picker';
 import { Picture as Photo } from './picture';
+import { Wraps } from './split';
 import { Txt, type Symbol } from './ui';
 import { SymbolView } from './symbol';
 
@@ -24,7 +26,7 @@ function Tabs({ names, at, onPick }: { names: string[]; at: number; onPick: (i: 
   const row = useRef<ScrollViewInstance>(null), from = useRef<number[]>([]);
   useEffect(() => row.current?.scrollTo({ x: Math.max((from.current[at] ?? 0) - 60, 0) }), [at]);
   return (
-    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.tabs}>
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} style={[styles.bleed, { flexGrow: 0 }]} contentContainerStyle={styles.tabs}>
       {names.map((n, i) => (
         <Pressable key={n} onLayout={e => { from.current[i] = e.nativeEvent.layout.x; }} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => { tick(); onPick(i); }} android_ripple={{ color: '#ffffff20' }} style={[styles.tab, i === at && styles.picked]}>
           <Txt type="subheadline" bold={i === at} dim={i !== at}>{n}</Txt>
@@ -34,9 +36,10 @@ function Tabs({ names, at, onPick }: { names: string[]; at: number; onPick: (i: 
   );
 }
 
-/** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. */
+/** A row that scrolls sideways, as tall as its tallest so nothing below it moves when the row changes. short: only as tall as what's in it. In a panel with the height to spare it's as many rows as it needs. */
 export function Strip({ children, short, ref }: { children: ReactNode; short?: boolean; ref?: Ref<ScrollViewInstance> }) {
-  return <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView>;
+  if (use(Wraps)) return <View style={styles.rows}>{children}</View>;
+  return <View style={styles.bleed}><ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={[styles.strip, short && { minHeight: 0 }]}>{children}</ScrollView><EdgeGap /></View>;
 }
 
 const tick = () => void Haptics.selectionAsync().catch(() => {});
@@ -97,12 +100,33 @@ export function Sizes({ item, onVersion }: { item: Item; onVersion: (slug: strin
 }
 
 /** The colours of the plastic, as bands of the disc when there's more than one. */
-export function Swatch({ item, colour, on }: { item: Item; colour: string; on: boolean }) {
+function Bands({ item, colour }: { item: Item; colour: string }) {
   const { palette } = useCatalog();
   const bands = [...new Set((item.paint[colour] ?? item.paint[''] ?? []).map(n => palette[n]?.hex).filter(Boolean))].slice(0, 4);
+  return <View style={styles.disc}>{bands.map(hex => <View key={hex} style={{ flex: 1, backgroundColor: hex }} />)}</View>;
+}
+
+export function Swatch({ item, colour, on }: { item: Item; colour: string; on: boolean }) {
+  return <View style={[styles.ring, styles.round, { borderColor: on ? C.tint : 'transparent' }]}><Bands item={item} colour={colour} /></View>;
+}
+
+/** In one colour or in several, for a model that's sold both ways: always in sight, whichever choices are open. */
+export function Ways({ item, onVersion }: { item: Item; onVersion: (slug: string) => void }) {
+  const { bySlug } = useCatalog();
+  const { picks } = usePrefs();
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={[styles.ring, styles.round, { borderColor: on ? C.tint : 'transparent' }]}>
-      <View style={styles.disc}>{bands.map(hex => <View key={hex} style={{ flex: 1, backgroundColor: hex }} />)}</View>
+    <View style={[styles.ways, fontScale > 1.5 && { flexDirection: 'column' }]}>
+      {bothWays(item, bySlug)?.map(v => {
+        const on = v.slug === item.slug;
+        return (
+          <Pressable key={v.slug} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { if (!on) { tick(); onVersion(v.slug); } }}
+            style={({ pressed }) => [styles.ring, styles.way, fontScale <= 1.5 && { flex: 1 }, { borderColor: on ? C.tint : 'transparent' }, pressed && styles.pressed]}>
+            <View style={styles.dot}><Bands item={v} colour={picks[v.slug]?.colour ?? v.colours[0] ?? ''} /></View>
+            <Txt type="subheadline" bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1 }}>{v.fullColour ? 'Multi-Colour' : 'Single Colour'}</Txt>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -110,10 +134,12 @@ export function Swatch({ item, colour, on }: { item: Item; colour: string; on: b
 export function Colours({ item, onVersion }: { item: Item; onVersion: (slug: string) => void }) {
   const { bySlug } = useCatalog();
   const { colour, pickColour } = useChoice(item);
-  const others = (item.variants ?? []).filter(v => v.slug !== item.slug && bySlug.has(v.slug));
+  const others = bothWays(item, bySlug) ? [] : (item.variants ?? []).filter(v => v.slug !== item.slug && bySlug.has(v.slug));   // Ways has them
+  const plastics = item.colours.length ? [] : [...new Set(item.paint[''] ?? [])];
   return (
     <Strip>
       {item.colours.length === 0 && <Tile label={item.variants?.find(v => v.slug === item.slug)?.label ?? 'As shown'} on onPress={() => {}}><Swatch item={item} colour="" on /></Tile>}
+      {plastics.length > 1 && <Txt type="subheadline" dim style={styles.plastics}>{`Made in ${plastics.slice(0, -1).join(', ')} and ${plastics.at(-1)}.`}</Txt>}
       {item.colours.map(c => <Tile key={c} label={c} on={c === colour} onPress={() => pickColour(c)}><Swatch item={item} colour={c} on={c === colour} /></Tile>)}
       {others.map(v => <Tile key={v.slug} label={v.label} on={false} onPress={() => onVersion(v.slug)}><Swatch item={bySlug.get(v.slug)!} colour="" on={false} /></Tile>)}
     </Strip>
@@ -202,12 +228,14 @@ export function Things({ items }: { items: Item[] }) {
 }
 
 const styles = StyleSheet.create({
-  segments: { height: 36 }, tabs: { flexGrow: 1, paddingHorizontal: 16 }, tab: { flexGrow: 1, minHeight: 48, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderColor: C.line }, picked: { borderColor: C.tint }, bleed: { marginHorizontal: -16, flexGrow: 0 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
+  segments: { height: 36 }, tabs: { flexGrow: 1, paddingHorizontal: 16 }, tab: { flexGrow: 1, minHeight: 48, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderColor: C.line }, picked: { borderColor: C.tint }, rows: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 14 }, bleed: { marginHorizontal: -16 }, strip: { paddingHorizontal: 16, gap: 10, minHeight: 112, alignItems: 'flex-start' },
   tile: { alignItems: 'center', gap: 4 }, name: { textAlign: 'center' }, pressed: { opacity: 0.6 },
   ring: { borderWidth: 2.5, padding: 3, borderCurve: 'continuous' }, square: { width: 76, height: 76, borderRadius: 20 }, round: { width: 60, height: 60, borderRadius: 30, marginVertical: 4 },
   picture: { flex: 1, borderRadius: 15, backgroundColor: C.soft }, check: { position: 'absolute', right: 2, bottom: 2, borderRadius: 10, backgroundColor: C.bg },
   disc: { flex: 1, borderRadius: 26, overflow: 'hidden', flexDirection: 'row', borderWidth: StyleSheet.hairlineWidth, borderColor: C.dim },
   size: { minWidth: 92, minHeight: 84, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.soft, justifyContent: 'center', gap: 1 },
   more: { alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft, borderCurve: 'continuous' },
+  plastics: { width: 220, paddingTop: 12 },
+  ways: { flexDirection: 'row', gap: 10, marginTop: 12 }, way: { minHeight: 44, borderRadius: 22, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.soft }, dot: { width: 22, height: 22 },
   unit: { minHeight: 84, justifyContent: 'center', paddingHorizontal: 8 },
 });

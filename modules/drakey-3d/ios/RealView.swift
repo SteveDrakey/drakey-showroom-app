@@ -2,7 +2,7 @@ import MapKit
 import UIKit
 
 /// The real building on Apple's 3D map, from the side the model was being looked at.
-final class RealView: UIView {
+final class RealView: UIView, UIGestureRecognizerDelegate {
   var at = CLLocationCoordinate2D()
   /// metres away, degrees from north, and degrees up from straight down
   var distance = 800.0, heading = 0.0, pitch = 60.0
@@ -18,8 +18,18 @@ final class RealView: UIView {
     map.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     map.frame = bounds
     addSubview(map)
+    // does nothing itself: it's there for the page's swipe back to give way to
+    let drag = UIPanGestureRecognizer()
+    drag.cancelsTouchesInView = false
+    drag.delaysTouchesEnded = false
+    drag.delegate = self
+    map.addGestureRecognizer(drag)
   }
   required init?(coder: NSCoder) { fatalError() }
+
+  /// Dragging moves the map, and never the page as well.
+  func gestureRecognizer(_ ours: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { other.goesBack }
+  func gestureRecognizer(_ ours: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { !other.goesBack }
 
   func refresh() {
     guard at.latitude != shown?.latitude || at.longitude != shown?.longitude else { return }
@@ -37,5 +47,15 @@ final class RealView: UIView {
       }
       self?.onStreet(false)
     }
+  }
+}
+
+extension UIGestureRecognizer {
+  /// Whether it's the page's own swipe back, the one that starts anywhere (iOS 26 on).
+  var goesBack: Bool {
+    guard #available(iOS 26.0, *) else { return false }
+    var at: UIResponder? = view
+    while let here = at, !(here is UINavigationController) { at = here.next }
+    return (at as? UINavigationController)?.interactiveContentPopGestureRecognizer === self
   }
 }

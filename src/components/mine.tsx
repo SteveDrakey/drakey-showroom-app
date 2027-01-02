@@ -47,7 +47,7 @@ function Which({ item, all, as, onPick }: { item: Item; all?: boolean; as: Pick;
 export function MineSheet({ item, wish, onClose }: { item: Item | null; wish?: Pick; onClose: () => void }) {
   const { own, toggle, want } = usePrefs();
   return (
-    <Modal visible={!!item} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={!!item} animationType="slide" presentationStyle="pageSheet" allowSwipeDismissal onRequestClose={onClose}>
       {item && (
         <SafeAreaProvider>
           <SafeAreaView edges={Platform.OS === 'ios' ? ['left', 'right', 'bottom'] : ['left', 'right', 'bottom', 'top']} style={styles.sheet}>

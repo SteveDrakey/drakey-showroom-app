@@ -1,4 +1,5 @@
 import type { Feed, Item } from './catalog';
+import type { RealPhoto } from './real-photos';
 
 // The list of models comes from the site, and what's saved comes from the phone. One bad line in either mustn't stop the app opening.
 
@@ -52,6 +53,11 @@ export function tidyFeed(v: unknown): Feed | null {
     joint: picture(v.joint) ? v.joint as Feed['joint'] : undefined, trending: Array.isArray(v.trending) ? [...new Set(v.trending.filter(text) as string[])] : undefined, items: [...new Map(items.map(i => [i.slug, i])).values()],
   };
 }
+
+const web: Is = v => typeof v === 'string' && /^https:\/\//.test(v), facing: Is = v => list(number, 2)(v) && Math.hypot(...(v as number[]).slice(0, 2)) > 0;
+const photo = has({ img: v => web(v) || (typeof v === 'string' && /^\/[^/]/.test(v)), dir: facing, credit: has({ author: text, licence: text, url: web, title: maybe(text) }), el: maybe(number), side: maybe(text), view: maybe(text), edit: maybe(text) });
+/** A design's photos of the real building. One with nobody's name on it can't be shown. */
+export const realPhotos = (v: unknown) => some(photo)(v) as RealPhoto[];
 
 /** What was saved on the phone, or null if it can't be read. */
 function saved(s: string | null): unknown {

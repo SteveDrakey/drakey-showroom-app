@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - openLink: "drakeyshowroom://model/burj-khalifa"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 15000, PIC: 01-model } }
@@ -66,7 +66,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: "Sharing image", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 12000, PIC: 26-drawings-shared } }
 - pressKey: Back
-- tapOn: "Close"
+- tapOn: "Navigate up"
 - openLink: "drakeyshowroom://model/st-peters-square"
 - extendedWaitUntil: { visible: "Buy on Etsy", timeout: 60000 }
 - tapOn: { text: "Explore", optional: true }

@@ -105,6 +105,7 @@ class Drakey3DModule : Module() {
       OnViewDestroys { view: Drakey3DView -> view.stage.close() }
       AsyncFunction("look") { view: Drakey3DView, name: String -> view.stage.look(name) }
       AsyncFunction("show") { view: Drakey3DView, point: List<Double>, normal: List<Double> -> view.stage.show(point.v, normal.v) }
+      AsyncFunction("face") { view: Drakey3DView, way: List<Double> -> view.stage.face(way.v) }
       AsyncFunction("top") { view: Drakey3DView -> view.stage.top()?.map }
       AsyncFunction("bearing") { view: Drakey3DView -> view.stage.bearing()?.list }
       AsyncFunction("picture") { view: Drakey3DView, promise: Promise ->

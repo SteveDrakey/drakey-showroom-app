@@ -6,12 +6,12 @@ import type { Spot } from '@/modules/drakey-3d';
 
 import { feedItem } from './app-feed.js';
 import { SITE, useCatalog, type Change, type Design } from './catalog';
-import { savedComments, savedDesigns, savedHidden, savedKeys } from './tidy';
+import { realPhotos, savedComments, savedDesigns, savedHidden, savedKeys } from './tidy';
 
 /** A design they've opened. When they last looked: how many changes (seen) and answers from us (said) there were, and the 3D file. */
 export type Opened = { key: string; name: string; image: string; seen: number; said?: number; file?: string };
 type Raw = {
-  slug: string; name: string; subtitle?: string; in_shop?: { slug: string } | null; variants?: { slug: string }[]; history?: Change[]; done?: string[]; replies?: Design['replies'];
+  slug: string; name: string; subtitle?: string; in_shop?: { slug: string } | null; variants?: { slug: string }[]; history?: Change[]; done?: string[]; replies?: Design['replies']; real_photos?: unknown;
   model: { slots: { default: string; hex?: string; translucent?: boolean }[] };
 };
 
@@ -58,7 +58,7 @@ export function useOpenDesign() {
     if (!raw) return null;
     const add = (r: Raw) => {
       const item = feedItem(r, SITE);
-      item.design = { subtitle: r.subtitle ?? '', inShop: r.in_shop?.slug ?? null, history: r.history ?? [], done: r.done ?? [], replies: r.replies ?? {} };
+      item.design = { subtitle: r.subtitle ?? '', inShop: r.in_shop?.slug ?? null, history: r.history ?? [], done: r.done ?? [], replies: r.replies ?? {}, real: realPhotos(r.real_photos) };
       addDesign(item, Object.fromEntries(r.model.slots.map(s => [s.default, { hex: s.hex ?? '#D1D3D5', finish: s.translucent ? 'clear' : 'basic' }])));
       return item;
     };

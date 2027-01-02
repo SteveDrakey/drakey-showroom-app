@@ -2,7 +2,7 @@
   "expo": {
     "name": "Drakey Showroom",
     "slug": "drakey-showroom",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "scheme": "drakeyshowroom",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -58,6 +58,7 @@
           "category": ["BROWSABLE", "DEFAULT"],
           "data": [
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPrefix": "/concept/" },
+            { "scheme": "https", "host": "print-showcase.drakey.co.uk", "path": "/together" },
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/0..." },
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/1..." },
             { "scheme": "https", "host": "print-showcase.drakey.co.uk", "pathPattern": "/2..." },

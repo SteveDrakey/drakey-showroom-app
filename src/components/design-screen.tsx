@@ -18,6 +18,7 @@ import { GlassButton } from './glass';
 import { VIEWS } from './model-screen';
 import { Choices, Segments } from './options';
 import { Picture } from './picture';
+import { useRealPhotos } from './real-photo';
 import { SiteDesign } from './site-design';
 import { Split } from './split';
 import { Stage } from './stage';
@@ -74,7 +75,11 @@ export default function DesignScreen() {
 }
 
 const ios = Platform.OS === 'ios';
-const EXAMPLE: NonNullable<Item['design']> = { subtitle: 'An example, to show how a private design works', inShop: null, history: [], done: [], replies: {} };
+const EXAMPLE: NonNullable<Item['design']> = { subtitle: 'An example, to show how a private design works', inShop: null, history: [], done: [], replies: {}, real: [   // only to test with: the sides are a guess
+  { img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Empire_State_Building_from_Rockefeller_Center_%2851197886181%29_%28cropped%29.jpg/960px-Empire_State_Building_from_Rockefeller_Center_%2851197886181%29_%28cropped%29.jpg', dir: [0, 1], el: 2, side: 'north', credit: { author: 'Domenico Convertini', licence: 'CC BY-SA 2.0', title: 'File:Empire State Building from Rockefeller Center (51197886181) (cropped).jpg', url: 'https://commons.wikimedia.org/wiki/File:Empire_State_Building_from_Rockefeller_Center_(51197886181)_(cropped).jpg' } },
+  { img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Empire_State_Building_-_51687827484.jpg/960px-Empire_State_Building_-_51687827484.jpg', dir: [-1, 0.6], el: 25, tilt: true, side: 'west', view: 'From above, at night', edit: 'not changed', credit: { author: 'UKinUSA', licence: 'CC BY-SA 2.0', title: 'File:Empire State Building - 51687827484.jpg', url: 'https://commons.wikimedia.org/wiki/File:Empire_State_Building_-_51687827484.jpg' } },
+  { img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Empire_State_Building_day.jpg/960px-Empire_State_Building_day.jpg', dir: [1, 0.25], el: -40, tilt: true, side: 'east', view: 'Looking up from the street', edit: 'not changed', credit: { author: 'Kai Pilger', licence: 'CC BY-SA 4.0', title: 'File:Empire State Building day.jpg', url: 'https://commons.wikimedia.org/wiki/File:Empire_State_Building_day.jpg' } },
+] };
 const FEW = 10;
 const day = (iso: string) => new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T12:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 /** about: said about all of it, or that they're happy with it. The site wants a spot for every comment, so those go on the top. */
@@ -94,6 +99,8 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
   const [dark, setDark] = useState(false);
   const { show, tiles } = useExplore(item, view);
   const [picking, setPicking] = useState(false);
+  const [up, setUp] = useState(false);   // the model's there to turn
+  const real = useRealPhotos(item.name, design.real, view, up && !picking && !show.prints);
   const [spot, setSpot] = useState<Spot | null>(null);   // tapped, not written about yet
   const [writing, setWriting] = useState<Writing | null>(null);
   const [reading, setReading] = useState<string | null>(null);
@@ -151,9 +158,9 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
 
   return (
     <>
-      <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: ios, fullScreenGestureEnabled: false }} />
+      <Stack.Screen options={{ title: item.name, headerTitle: size && !(ios && real.open) ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: ios }} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon={bar('rotate.3d')} title="Look at It From" accessibilityLabel="Views">
+        <Stack.Toolbar.Menu hidden={real.open} icon={bar('rotate.3d')} title="Look at It From" accessibilityLabel="Views">
           {VIEWS.map(([id, label]) => <Stack.Toolbar.MenuAction key={id} onPress={() => void view.current?.look(id)}>{label}</Stack.Toolbar.MenuAction>)}
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Menu icon={bar('square.and.arrow.up')} accessibilityLabel="Share">
@@ -164,14 +171,15 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Split stage={
-        <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides show={picking ? undefined : show} pins={pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
-          onPick={setSpot} onFail={onFail} onReady={example ? () => void view.current?.top().then(setTop).catch(() => {}) : undefined}>
-          {!(show.prints && !picking) && <View pointerEvents="box-none" style={styles.over}>
+        <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides={!real.open} photo={real.full} onPhotoClose={real.close} show={picking || real.open ? undefined : show} pins={real.open ? [] : pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
+          onPick={setSpot} onFail={onFail} onReady={() => { setUp(true); if (example) void view.current?.top().then(setTop).catch(() => {}); }}>
+          {real.thumb}
+          {!(show.prints && !picking) && !real.open && <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
           </View>}
         </Stage>
-      } fixed={picking} head={open => (picking
+      } fixed={picking || real.open} head={open => (real.open ? real.head : picking
         ? <Txt type="headline" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>{spot ? 'This part? Tap again if not.' : 'Tap the Part You Mean'}</Txt>
         : (
           <View>
@@ -180,7 +188,7 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
           </View>
         ))}>
         {/* only what's needed while they tap, so there's more of the model to tap on */}
-        {picking ? (
+        {real.open ? real.words : picking ? (
           <>
             {!spot && <Txt type="subheadline" dim style={{ textAlign: 'center' }}>You can still turn it. Two fingers move in closer.</Txt>}
             {spot && <Button prominent symbol={{ ios: 'square.and.pencil', android: 'edit' }} label="Write About This Spot" onPress={() => setWriting({ spot })} />}
@@ -201,7 +209,8 @@ function Design({ item, design, fresh, example, onFail }: { item: Item; design: 
               {shown.map(({ c, n, thread, done, no }) => {
                 const on = reading === c.id, ours = design.replies[c.id];
                 return (
-                  <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="Shows it on the model" onPress={() => go(c.id)} style={({ pressed }) => [styles.card, on && { borderColor: C.tint }, pressed && { opacity: 0.7 }]}>
+                  // open, it isn't one big button any more: VoiceOver has to get to the ones inside it
+                  <Pressable key={c.id} accessible={!on} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityHint="Shows it on the model" onPress={() => go(c.id)} style={({ pressed }) => [styles.card, on && { borderColor: C.tint }, pressed && { opacity: 0.7 }]}>
                     <Txt type="footnote" dim>{[`${n}`, c.name, day(c.created), c.edited && 'edited', done ? 'Done ✓' : no ? 'Not changing' : null].filter(Boolean).join(' · ')}</Txt>
                     <Txt numberOfLines={on ? undefined : 3}>{c.text}</Txt>
                     {ours && <Said who="Drakey 3D Prints" text={ours.text} />}
@@ -318,7 +327,7 @@ function Form({ closing, writing, name, start, example, onClose, onPost }: { clo
     onPost(text, by).then(onClose).catch((e: Error) => { setError(e.message); setBusy(false); });
   };
   return (
-    <SafeAreaView edges={ios ? ['bottom'] : ['top', 'bottom']} style={{ flex: 1, backgroundColor: C.grouped }}>
+    <SafeAreaView edges={ios ? ['left', 'right', 'bottom'] : ['left', 'right', 'bottom', 'top']} style={{ flex: 1, backgroundColor: C.grouped }}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, padding: 16, gap: 14 }}>
         <View style={styles.bar}>
           <Word label="Cancel" onPress={close} />

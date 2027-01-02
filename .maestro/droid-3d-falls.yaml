@@ -2,7 +2,7 @@
 appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: ".*, see all .*", timeout: 180000 }
+- extendedWaitUntil: { visible: "Around the World, [0-9]+", timeout: 180000 }
 - openLink: "drakeyshowroom://together?these=chrysler-building,empire-state-building"
 - extendedWaitUntil: { visible: "Turn room lights off", timeout: 60000 }
 - tapOn: { text: "Place", index: 0 }

@@ -41,7 +41,8 @@ const base = `https://androidpublisher.googleapis.com/androidpublisher/v3/applic
 const { id } = await ask('New edit', base, json('POST', {}, auth));
 const edit = `${base}/${id}`;
 const release = (code, status) => ask('Release', `${edit}/tracks/${TRACK}`, json('PUT', { track: TRACK, releases: [{ versionCodes: [String(code)], status }] }, auth));
-const finish = how => ask(how, `${edit}:${how}`, { method: 'POST', headers: auth });
+// Left to itself Google cancels a review that's under way and starts again with everything. This way it says so and changes nothing: run this job again once that review is over
+const finish = how => ask(how, `${edit}:${how}${how === 'commit' ? '?changesInReviewBehavior=ERROR_IF_IN_REVIEW' : ''}`, { method: 'POST', headers: auth });
 const draftOnly = e => /draft/i.test(e.message);   // Google may only take a draft until the app's first review. A draft waits for somebody to press the button
 
 try {

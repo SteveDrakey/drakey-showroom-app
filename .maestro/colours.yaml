@@ -1,0 +1,49 @@
+# One colour or several, on a model that's sold both ways: there and back, at a scale that's only made in one, and with the choices put away ([colours] on the branch look).
+appId: uk.co.drakey.showroom
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Trending", timeout: 90000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/chrysler-building", SEE: "Options" } }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-01-single
+- tapOn: { text: "1:600.*", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: "Multi-Colour"
+- extendedWaitUntil: { visible: "1:600 isn.t made in multi-colour.*", timeout: 5000, optional: true }
+- takeScreenshot: ${LOOK}-02-not-at-that-scale
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-03-multi
+- tapOn: "Colour"
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: ${LOOK}-04-multi-colours
+- tapOn: "Single Colour"
+- waitForAnimationToEnd: { timeout: 20000 }
+- assertVisible: "1:600"   # the size it was before
+- takeScreenshot: ${LOOK}-05-back
+- tapOn: "Options"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-06-away
+- tapOn: "Multi-Colour"
+- waitForAnimationToEnd: { timeout: 15000 }
+- takeScreenshot: ${LOOK}-07-away-multi
+- tapOn: "Options"
+- extendedWaitUntil: { visible: "Buy on Etsy", timeout: 8000, optional: true }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/cn-tower-colour", SEE: "CN Tower.*, .*" } }
+- waitForAnimationToEnd: { timeout: 20000 }
+- takeScreenshot: ${LOOK}-08-cn-tower
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: ${LOOK}-09-turned
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd: { timeout: 6000 }
+# one that's only made in one colour has no switch
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://model/burj-khalifa", SEE: "Burj Khalifa.*" } }
+- waitForAnimationToEnd: { timeout: 20000 }
+- assertNotVisible: "Multi-Colour"
+- takeScreenshot: ${LOOK}-10-only-one
+- tapOn: "Search"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "Buildings, cities, countries", optional: true }
+- inputText: "big ben"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ${LOOK}-11-big-ben

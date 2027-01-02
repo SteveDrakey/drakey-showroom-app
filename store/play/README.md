@@ -20,12 +20,12 @@ sign in as `play-upload`. In the Play Console that account can see this app and 
 
 ## First time
 
-Done on 24 December 2026, up to number 1: Google wants the first bundle put in by hand. The next one, with the 3D drawn by the app, went by itself on the 25th.
+Done on 24 December 2026, up to number 1: Google wants the first bundle put in by hand. The next one, with the 3D drawn by the app, went by itself on the 25th. That one, 2.1.0, has been public since 28 December 2026.
 
 1. Test and release > Internal testing > new release. Take Google's offer to hold the app signing key (Play App Signing), then upload the `.aab`.
 2. Try it on a real phone from the internal testing link.
 3. Test and release > App integrity > App signing: copy the **app signing key's** SHA-256 into `assetlinks.draft.json` and put the file on the website at
-   `/.well-known/assetlinks.json`. Until then, links to a design open the website and not the app. Everything else works without it.
+   `/.well-known/assetlinks.json`, or links to a design open the website and not the app. Done on 28 December 2026: the real one's there, and the draft is only its shape.
 4. Fill in the pages below, then send it for review.
 
 Google's rule about 12 testers for 14 days is for personal accounts. This is an organisation's account, so it doesn't apply.
@@ -35,6 +35,7 @@ Google's rule about 12 testers for 14 days is for personal accounts. This is an 
 `images/phoneScreenshots` came from the `droid-store` tap-through (its artifact in "Android - 3D" and "Android - look" runs), 1080 x 2400, on 25 December 2026. The app draws the 3D in them itself.
 Some runs keep the test phone's real clock and icons in the top bar: take the pictures from one that says 10:00. None of them shows the printers' cameras, and none should: what's on the bed is
 somebody's order.
+`images/tenInchScreenshots` is the same from `droid-store-tablet`, 1920 x 1080.
 
 ## Store settings
 
@@ -106,4 +107,4 @@ News app: no. Government app: no. Financial features: none. Health: none. Photo 
 
 ## Countries
 
-Everywhere Google offers except the 27 EU countries, the same as on the App Store. China is on its list too: that one is off as well. Set on 25 December 2026.
+Everywhere Google offers except China, the same as on the App Store. It started on 25 December 2026 without the 27 EU countries; they were added on 28 December 2026, and Google has that to review.

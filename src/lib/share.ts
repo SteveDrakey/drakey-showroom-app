@@ -28,6 +28,13 @@ export function shareModel(item: Item, query = 'v=3d') {
   void Share.share(Platform.OS === 'ios' ? { url } : { message: `${item.name}\n${url}`, title: item.name }).catch(() => {});
 }
 
+/** Several models side by side, as one link: it opens them here in the app, or on the website without it. */
+export function shareTogether(items: Item[], ratio: number | null, colours: Record<string, string>) {
+  const names = items.map(i => (colours[i.slug]?.includes(',') ? '' : colours[i.slug] ?? ''));   // a colour with a comma in its own name comes in the usual one
+  const url = `${SITE}/together?these=${items.map(i => i.slug).join()}${ratio ? `&at=${ratio}` : ''}${names.some(Boolean) ? `&c=${names.map(encodeURIComponent).join()}` : ''}`;
+  void Share.share(Platform.OS === 'ios' ? { url } : { message: url, title: 'Models side by side' }).catch(() => {});
+}
+
 /** Their wish list as a message, with each one's page on the website at the size and colour they want. */
 export function shareWishes(list: { item: Item; as: Pick; price: number | null; words: string }[]) {
   const line = (w: (typeof list)[number]) => {

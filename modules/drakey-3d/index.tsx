@@ -15,6 +15,8 @@ export type StageRef = {
   look(name: View): Promise<void>;
   /** goes to a spot on the first model (file mm) */
   show(point: number[], normal: number[]): Promise<void>;
+  /** turns to one side of the first model, all of it in view. way: out from it, in the file's own directions */
+  face(way: number[]): Promise<void>;
   /** the top of the first model, for a comment about all of it */
   top(): Promise<Spot | null>;
   /** the way you're looking, in the file's own directions */

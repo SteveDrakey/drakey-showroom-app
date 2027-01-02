@@ -86,6 +86,7 @@ public class Drakey3DModule: Module {
       OnViewDidUpdateProps { (view: Drakey3DView) in view.stage.refresh() }
       AsyncFunction("look") { (view: Drakey3DView, name: String) in view.stage.look(name) }
       AsyncFunction("show") { (view: Drakey3DView, point: [Double], normal: [Double]) in view.stage.show(point.vector, normal.vector) }
+      AsyncFunction("face") { (view: Drakey3DView, way: [Double]) in view.stage.face(way.vector) }
       AsyncFunction("top") { (view: Drakey3DView) -> [String: [Double]]? in view.stage.top().map { Drakey3DView.spot($0.point, $0.normal, $0.from, $0.at) } }
       AsyncFunction("bearing") { (view: Drakey3DView) -> [Double]? in view.stage.bearing().map { [Double($0.x), Double($0.y), Double($0.z)] } }
       AsyncFunction("picture") { (view: Drakey3DView, promise: Promise) in view.stage.picture { promise.resolve($0?.absoluteString) } }

@@ -1204,6 +1204,14 @@ final class StageView: UIView, UIGestureRecognizerDelegate {
     fly(Shot(angle: atan2(away.x, away.z), tilt: asin(min(max(away.y, -1), 1)), distance: min(max(d, reach.lowerBound), reach.upperBound), target: file.convert(position: point, to: nil)))
   }
 
+  /// Turns to one side of it, with all of it in view: the side a photo was taken from. way: out from it, in the file's own directions.
+  func face(_ way: SIMD3<Float>) {
+    guard !camera, !hanging, let file = loaded.first?.parts.first?.entity else { return }
+    let away = file.convert(direction: way, to: nil)
+    guard simd_length(SIMD2(away.x, away.z)) > 0 else { return }
+    fly(whole(from: simd_normalize(away)), 0.9)
+  }
+
   /// Orange where it's new, faint red where something went.
   private func setChange() {
     guard change != changeShown else { return }

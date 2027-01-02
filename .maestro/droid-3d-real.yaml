@@ -8,7 +8,7 @@ appId: uk.co.drakey.showroom
 - extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 180000 }
 - extendedWaitUntil: { visible: "Photo of the real building.*", timeout: 60000 }
 - runFlow: { file: wait.yaml, env: { FOR: 9000, PIC: 01-button } }
-- swipe: { start: "75%,32%", end: "30%,32%", duration: 900 }
+- swipe: { start: "55%,30%", end: "15%,30%", duration: 900 }
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 02-turned } }
 - tapOn: "Photo of the real building.*"
 - extendedWaitUntil: { visible: "Back to the 3D Model", timeout: 20000 }
@@ -20,7 +20,7 @@ appId: uk.co.drakey.showroom
 - runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 05-next } }
 - tapOn: "Previous photo"
 - runFlow: { file: wait.yaml, env: { FOR: 5000, PIC: 05b-previous } }
-- swipe: { start: "85%,45%", end: "20%,45%", duration: 250 }
+- swipe: { start: "58%,45%", end: "12%,45%", duration: 250 }
 - runFlow: { file: wait.yaml, env: { FOR: 8000, PIC: 06-swiped } }
 - tapOn: "Back to the 3D Model"
 - extendedWaitUntil: { visible: "Comment on a Spot", timeout: 20000 }

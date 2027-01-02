@@ -18,6 +18,7 @@ import { GlassButton } from './glass';
 import { VIEWS } from './model-screen';
 import { Choices, Segments } from './options';
 import { Picture } from './picture';
+import { useRealPhotos } from './real-photo';
 import { Split } from './split';
 import { Stage } from './stage';
 import { Button, Empty, Offline, Txt } from './ui';
@@ -67,7 +68,7 @@ export default function DesignScreen() {
   );
 }
 
-const EXAMPLE: NonNullable<Item['design']> = { subtitle: 'An example, to show how a private design works', inShop: null, history: [], done: [], replies: {} };
+const EXAMPLE: NonNullable<Item['design']> = { subtitle: 'An example, to show how a private design works', inShop: null, history: [], done: [], replies: {}, real: [] };
 const FEW = 10;
 const day = (iso: string) => new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T12:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 /** about: said about all of it, or that they're happy with it. The site wants a spot for every comment, so those go on the top. */
@@ -87,6 +88,8 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
   const [dark, setDark] = useState(false);
   const { show, tiles } = useExplore(item, view);
   const [picking, setPicking] = useState(false);
+  const [up, setUp] = useState(false);   // the model's there to turn
+  const real = useRealPhotos(item.name, design.real, view, up && !picking && !show.prints);
   const [spot, setSpot] = useState<Spot | null>(null);   // tapped, not written about yet
   const [writing, setWriting] = useState<Writing | null>(null);
   const [reading, setReading] = useState<string | null>(null);
@@ -144,9 +147,9 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
 
   return (
     <>
-      <Stack.Screen options={{ title: item.name, headerTitle: size ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: true }} />
+      <Stack.Screen options={{ title: item.name, headerTitle: size && !real.open ? (size.ratio ? `1:${size.ratio}` : sizeLabel(size)) : '', headerTransparent: true }} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon="rotate.3d" title="Look at It From" accessibilityLabel="Views">
+        <Stack.Toolbar.Menu hidden={real.open} icon="rotate.3d" title="Look at It From" accessibilityLabel="Views">
           {VIEWS.map(([id, label]) => <Stack.Toolbar.MenuAction key={id} onPress={() => void view.current?.look(id)}>{label}</Stack.Toolbar.MenuAction>)}
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Share">
@@ -156,14 +159,15 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Split stage={
-        <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides show={picking ? undefined : show} pins={pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
-          onPick={setSpot} onReady={example ? () => void view.current?.top().then(setTop).catch(() => {}) : undefined}>
-          {!(show.prints && !picking) && <View pointerEvents="box-none" style={styles.over}>
+        <Stage ref={view} items={[item, ...beside]} on={[item]} ratio={ratio} dark={dark} rides={!real.open} photo={real.full} onPhotoClose={real.close} show={picking || real.open ? undefined : show} pins={real.open ? [] : pins} onPin={go} picking={picking} change={tab === 1 && lit ? `${SITE}/${lit}` : undefined}
+          onPick={setSpot} onReady={() => { setUp(true); if (example) void view.current?.top().then(setTop).catch(() => {}); }}>
+          {real.thumb}
+          {!(show.prints && !picking) && !real.open && <View pointerEvents="box-none" style={styles.over}>
             <GlassButton symbol={{ ios: dark ? 'lightbulb.slash.fill' : 'lightbulb.fill', android: 'lightbulb' }} label={dark ? 'Turn room lights on' : 'Turn room lights off'} onPress={() => setDark(!dark)} />
             {roomSupported && <GlassButton symbol={{ ios: 'arkit', android: 'view_in_ar' }} label="View in your room" words="In Your Room" onPress={() => router.push({ pathname: '/view/[slug]', params: { slug: item.slug, with: beside.map(i => i.slug).join(), at: ratio ?? '' } })} />}
           </View>}
         </Stage>
-      } fixed={picking} head={open => (picking
+      } fixed={picking || real.open} head={open => (real.open ? real.head : picking
         ? <Txt type="headline" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>{spot ? 'This part? Tap again if not.' : 'Tap the Part You Mean'}</Txt>
         : (
           <View>
@@ -172,7 +176,7 @@ function Design({ item, design, fresh, example }: { item: Item; design: NonNulla
           </View>
         ))}>
         {/* only what's needed while they tap, so there's more of the model to tap on */}
-        {picking ? (
+        {real.open ? real.words : picking ? (
           <>
             {!spot && <Txt type="subheadline" dim style={{ textAlign: 'center' }}>You can still turn it. Two fingers move in closer.</Txt>}
             {spot && <Button prominent symbol={{ ios: 'square.and.pencil', android: 'edit' }} label="Write About This Spot" onPress={() => setWriting({ spot })} />}

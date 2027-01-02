@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { use, useCallback, useState, type ReactNode, type Ref } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalog, type Item } from '@/lib/catalog';
@@ -18,7 +18,7 @@ import { Empty, Offline } from './ui';
 const DARK_WALLS = ['mantel', 'christmas'];
 
 /** The models standing in the place that's picked, with the things picked beside them. children sit over the picture. */
-export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picking, onPick, change, show, rides, onReady, ref, children }: {
+export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picking, onPick, change, show, rides, photo, onPhotoClose, onReady, ref, children }: {
   items: Item[];
   /** whose place it is, when others stand beside it */
   on?: Item[];
@@ -26,6 +26,8 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   pins?: Pin[]; onPin?: (id: string) => void; picking?: boolean; onPick?: (spot: Spot) => void; change?: string;
   /** the closer looks (explore.tsx), and a slider up a tall one */
   show?: { measure: string; lines: boolean; apart: boolean; prints: boolean; minutes: number; onStop: () => void }; rides?: boolean; onReady?: () => void;
+  /** has the 3D's place, with the 3D small in the corner (real-photo.tsx). Tapping that closes it */
+  photo?: ReactNode; onPhotoClose?: () => void;
   dark?: boolean; ratio?: number | null; mine?: boolean; ref?: Ref<StageRef>; children?: ReactNode }) {
   const { refresh } = useCatalog();
   const openDesign = useOpenDesign();
@@ -38,15 +40,21 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
   const retry = () => { setState('loading'); setAgain(n => n + 1); };
   const stuck = state === 'offline' || state === 'missing' || state === 'failed';
   // the clock and battery sit on the wall behind the model, not on the app's own background
-  const clock = stuck ? undefined : dark || state === 'loading' || DARK_WALLS.includes(place) ? 'light' : 'dark';
+  const clock = stuck ? undefined : photo || dark || state === 'loading' || DARK_WALLS.includes(place) ? 'light' : 'dark';
   useFocusEffect(useCallback(() => setClock(clock), [clock]));
+  // it's only drawn smaller: its own size stays as it was, so nothing in it is laid out again
+  const [box, setBox] = useState<{ width: number; height: number }>(), small = photo && box ? Math.min(92 / Math.min(box.width, box.height), 170 / Math.max(box.width, box.height)) : 0;
   if (!Drakey3DView) return null;
   return (
     <View style={styles.fill}>
+      {photo && <View onLayout={e => { const { width, height } = e.nativeEvent.layout; if (width && height) setBox(old => (old?.width === width && old.height === height ? old : { width, height })); }} style={styles.photo}><View style={[styles.over, clear]}>{photo}</View></View>}
+      <View collapsable={false} style={[StyleSheet.absoluteFill, !!small && [styles.small, { borderRadius: 14 / small, transform: [{ translateX: clear.left + 16 }, { translateY: -36 }, { scale: small }] }]]}>
       {/* under a Duo's buttons on one side, and as far again out of sight on the other, so the model's in the middle of what's clear */}
       <Drakey3DView key={again} ref={ref} style={[StyleSheet.absoluteFill, { left: -column, right: short ? -left : 0 }]} edge={column || (short ? left : 0)} models={models} label={items.map(i => i.name).join(', ')} place={place} things={things} dark={dark}
         pins={show?.prints ? [] : pins} picking={picking} change={change} {...show} rides={rides} onPin={e => onPin?.(e.nativeEvent.id)} onPick={e => onPick?.(e.nativeEvent)}
         onState={e => { const s = e.nativeEvent.state; setState(s); if (s === 'ready') onReady?.(); if (s === 'missing') { void refresh(); items.forEach(i => { if (i.design) void openDesign(i.slug).catch(() => {}); }); } }} />
+        {!!small && <Pressable accessibilityRole="button" accessibilityLabel="Close the photo" onPress={onPhotoClose} style={[StyleSheet.absoluteFill, { borderRadius: 14 / small, borderWidth: 2 / small, borderColor: '#ffffff' }]} />}
+      </View>
       {clock && <Stack.Screen options={{ statusBarStyle: clock, headerTitleStyle: { color: named ? C.text as string : clock === 'light' ? '#ffffff' : '#000000' } }} />}
       {state === 'loading' && <View pointerEvents="none" style={[styles.middle, { left: short ? left : 0, right: column }]}><ActivityIndicator size="large" color="#ffffff" style={styles.spinner} /></View>}
       {stuck ? (
@@ -61,6 +69,6 @@ export function Stage({ items, on = items, dark, ratio, mine, pins, onPin, picki
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: '#1a1b1e', overflow: 'hidden' },
-  over: { position: 'absolute', top: 0, bottom: 0 }, words: { flexGrow: 1 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  over: { position: 'absolute', top: 0, bottom: 0 }, photo: { ...StyleSheet.absoluteFill, backgroundColor: '#000000' }, small: { overflow: 'hidden', transformOrigin: 'left bottom' }, words: { flexGrow: 1 }, middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   spinner: { padding: 14, borderRadius: 32, backgroundColor: 'rgba(0,0,0,.45)' },
 });

@@ -4,9 +4,7 @@ appId: uk.co.drakey.showroom
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: "Trending", timeout: 90000 }
-- openLink: "drakeyshowroom://concept/example"
-- tapOn: { text: "Open", optional: true }
-- extendedWaitUntil: { visible: ".*yours go wherever you tap.*", timeout: 180000 }
+- runFlow: { file: open.yaml, env: { LINK: "drakeyshowroom://concept/example", SEE: "Comment on a Spot" } }
 - extendedWaitUntil: { visible: "Photo of the real building.*", timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ${LOOK}-1-button
